@@ -95,6 +95,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1191,6 +1192,7 @@ class MainActivity : ComponentActivity() {
                                             // Use graphicsLayer instead of offset to avoid recomposition
                                             // graphicsLayer runs during draw phase, not composition phase
                                             .graphicsLayer {
+                                                compositingStrategy = CompositingStrategy.Offscreen
                                                 val navBarHeightPx = navigationBarHeight.toPx()
                                                 val totalHeightPx = navBarTotalHeight.toPx()
 
