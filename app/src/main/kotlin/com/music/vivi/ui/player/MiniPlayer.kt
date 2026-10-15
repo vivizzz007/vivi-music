@@ -130,6 +130,10 @@ import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.utils.resize
+import com.music.vivi.ui.utils.backgroundBlur
+import com.music.vivi.ui.utils.backgroundSize
+import com.music.vivi.ui.utils.rememberReduceBackgroundEffects
+import com.music.vivi.ui.utils.rememberReducedBackgroundStyle
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.vivimusic.AudioDeviceBottomSheet
@@ -1019,9 +1023,10 @@ internal fun MiniPlayerColorExtractor(
 ) {
     val context = LocalContext.current
     val fallbackColor = MaterialTheme.colorScheme.surfaceContainer.toArgb()
+    val effectiveMiniPlayerBackground = rememberReducedBackgroundStyle(miniPlayerBackground)
 
-    LaunchedEffect(mediaMetadata?.id, miniPlayerBackground) {
-        if (miniPlayerBackground == PlayerBackgroundStyle.GRADIENT || miniPlayerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
+    LaunchedEffect(mediaMetadata?.id, effectiveMiniPlayerBackground) {
+        if (effectiveMiniPlayerBackground == PlayerBackgroundStyle.GRADIENT || effectiveMiniPlayerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
             val currentMetadata = mediaMetadata
             if (currentMetadata?.thumbnailUrl != null) {
                 withContext(Dispatchers.IO) {
@@ -1041,7 +1046,7 @@ internal fun MiniPlayerColorExtractor(
                                     .resizeBitmapArea(100 * 100)
                                     .generate()
                             }
-                            val extractedColors = if (miniPlayerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
+                            val extractedColors = if (effectiveMiniPlayerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
                                 listOfNotNull(
                                     palette.getVibrantColor(fallbackColor).let { Color(it) },
                                     palette.getLightVibrantColor(fallbackColor).let { Color(it) },
@@ -1075,8 +1080,10 @@ internal fun MiniPlayerBackgroundLayer(
     isPlaying: Boolean = true
 ) {
     val context = LocalContext.current
-    
-    when (style) {
+    val effectiveStyle = rememberReducedBackgroundStyle(style)
+    val reduceBackgroundEffects = rememberReduceBackgroundEffects()
+
+    when (effectiveStyle) {
         PlayerBackgroundStyle.BLUR -> {
             PlayerBlurBackdrop(
                 artworkUri = mediaMetadata?.thumbnailUrl?.toUri(),
