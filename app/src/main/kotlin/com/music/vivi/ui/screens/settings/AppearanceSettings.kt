@@ -89,7 +89,7 @@ import com.music.vivi.ui.utils.LiveMeshConfig
 import com.music.vivi.ui.utils.MiniLiveMeshKeys
 import com.music.vivi.ui.utils.PlayerLiveMeshKeys
 import com.music.vivi.ui.utils.rememberLiveMeshStore
-import com.music.vivi.ui.utils.shouldShowLiveMeshSettings
+import com.music.vivi.ui.utils.liveMeshRowVisibility
 import com.music.vivi.ui.utils.clamped
 import com.music.vivi.constants.BackgroundEffectsModeKey
 import com.music.vivi.constants.PlayerBackgroundStyle
@@ -283,7 +283,7 @@ fun AppearanceSettings(
     )
     val playerLiveMesh = rememberLiveMeshStore(PlayerLiveMeshKeys, LiveMeshConfig.Default)
     val miniLiveMesh = rememberLiveMeshStore(MiniLiveMeshKeys, LiveMeshConfig.MiniDefault)
-    val showLiveMeshSettings = shouldShowLiveMeshSettings(playerBackground, miniPlayerBackground)
+    val liveMeshRows = liveMeshRowVisibility(playerBackground, miniPlayerBackground, liveMeshSeparateMini)
 
     val (defaultOpenTab, onDefaultOpenTabChange) = rememberEnumPreference(
         DefaultOpenTabKey,
@@ -1281,14 +1281,14 @@ fun AppearanceSettings(
                     title = { Text(stringResource(R.string.live_mesh_presets)) },
                     description = { Text(stringResource(R.string.live_mesh_presets_desc)) },
                     onClick = { navController.navigate("settings/appearance/live_mesh_presets") },
-                    visible = showLiveMeshSettings,
+                    visible = liveMeshRows.presets,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.gradient),
                     title = { Text(stringResource(R.string.live_mesh_settings)) },
                     description = { Text(stringResource(R.string.live_mesh_settings_desc)) },
                     onClick = { showPlayerLiveMeshDialog = true },
-                    visible = showLiveMeshSettings,
+                    visible = liveMeshRows.playerSettings,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.tune),
@@ -1301,7 +1301,7 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onLiveMeshSeparateMiniChange(!liveMeshSeparateMini) },
-                    visible = showLiveMeshSettings,
+                    visible = liveMeshRows.separateMini,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.speed),
@@ -1314,7 +1314,7 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onLiveMeshAutoTempoChange(!liveMeshAutoTempo) },
-                    visible = showLiveMeshSettings,
+                    visible = liveMeshRows.autoTempo,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.tune),
@@ -1327,7 +1327,7 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onLiveMeshAdaptiveQualityChange(!liveMeshAdaptiveQuality) },
-                    visible = showLiveMeshSettings,
+                    visible = liveMeshRows.adaptiveQuality,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.speed),
@@ -1340,14 +1340,14 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onLiveMeshShakeChange(!liveMeshShake) },
-                    visible = showLiveMeshSettings,
+                    visible = liveMeshRows.shake,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.gradient),
                     title = { Text(stringResource(R.string.live_mesh_settings_mini)) },
                     description = { Text(stringResource(R.string.live_mesh_settings_mini_desc)) },
                     onClick = { showMiniLiveMeshDialog = true },
-                    visible = showLiveMeshSettings && liveMeshSeparateMini,
+                    visible = liveMeshRows.miniSettings,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.hide_image),
