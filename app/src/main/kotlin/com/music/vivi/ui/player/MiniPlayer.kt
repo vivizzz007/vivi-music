@@ -130,8 +130,10 @@ import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.utils.resize
-import com.music.vivi.ui.utils.LOW_RES_FACTOR
-import com.music.vivi.ui.utils.LowResolutionLayer
+import com.music.vivi.ui.utils.liveMeshPeriodMillis
+import com.music.vivi.ui.utils.rememberMiniLiveMeshStore
+import com.music.vivi.ui.utils.reactiveZoom
+import com.music.vivi.audio.AudioPulse
 import com.music.vivi.ui.utils.backgroundBlur
 import com.music.vivi.ui.utils.backgroundSize
 import com.music.vivi.ui.utils.rememberReduceBackgroundEffects
@@ -1165,8 +1167,51 @@ internal fun MiniPlayerBackgroundLayer(
             }
         }
         PlayerBackgroundStyle.LIVE_MESH -> {
-            val thumbnailUrl = mediaMetadata?.thumbnailUrl
-            AndroidView<BlendView>(factory = { ctx -> BlendView(ctx, isMiniPlayer = true).apply { setBlurRadius(BlendView.SHALLOW_BLUR_RADIUS) } }, update = { blendView -> if (isPlaying) blendView.startRotationAnimation() else blendView.stopRotationAnimation(); blendView.setImageUrl(thumbnailUrl) }, modifier = Modifier.fillMaxSize())
+            val liveMesh = rememberMiniLiveMeshStore().config
+            val spin = if (liveMesh.reverseDirection) -1f else 1f
+            val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
+            val rotation = infiniteTransition.animateFloat(
+                initialValue = 0f,
+                targetValue = 360f * spin,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(liveMeshPeriodMillis(60000, liveMesh.speed), easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "rotation"
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val zoom = reactiveZoom(
+                            baseZoom = liveMesh.zoom,
+                            beat = AudioPulse.beat(),
+                            lyric = AudioPulse.lyric(),
+                            beatReactivity = liveMesh.beatReactivity,
+                            lyricReactivity = liveMesh.lyricReactivity,
+                        )
+                        scaleX = zoom
+                        scaleY = zoom
+                    }
+            ) {
+                val matrix = remember(liveMesh.saturation) { ColorMatrix().apply { setToSaturation(liveMesh.saturation) } }
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(mediaMetadata?.thumbnailUrl)
+                        .size(liveMesh.textureSize, liveMesh.textureSize)
+                        .allowHardware(false)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    colorFilter = ColorFilter.colorMatrix(matrix),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(40.dp * liveMesh.blurStrength)
+                        .graphicsLayer { rotationZ = rotation.value }
+                )
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = liveMesh.darkTint)))
+            }
         }
         else -> {}
     }
