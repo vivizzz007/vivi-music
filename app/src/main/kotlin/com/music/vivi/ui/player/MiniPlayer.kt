@@ -1168,7 +1168,6 @@ internal fun MiniPlayerBackgroundLayer(
             LiveMeshBackground(
                 config = liveMesh,
                 adaptiveQuality = false,
-                expanded = false,
                 lowResolution = false,
                 clock = liveMeshClock,
             ) { layerModifier, alignment, colorFilter ->
