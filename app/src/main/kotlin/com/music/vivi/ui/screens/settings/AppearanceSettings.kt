@@ -270,7 +270,7 @@ fun AppearanceSettings(
     )
     val (liveMeshAutoTempo, onLiveMeshAutoTempoChange) = rememberPreference(
         LiveMeshAutoTempoKey,
-        defaultValue = false,
+        defaultValue = true,
     )
     val (liveMeshAdaptiveQuality, onLiveMeshAdaptiveQualityChange) = rememberPreference(
         LiveMeshAdaptiveQualityKey,
@@ -1283,13 +1283,6 @@ fun AppearanceSettings(
                     title = { Text(stringResource(R.string.live_mesh_motion_title)) },
                     description = { Text(stringResource(R.string.live_mesh_motion_settings_desc)) },
                     onClick = { navController.navigate("settings/appearance/live_mesh_motion") },
-                    visible = liveMeshRows.motion,
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.play),
-                    title = { Text(stringResource(R.string.live_mesh_preview_title)) },
-                    description = { Text(stringResource(R.string.live_mesh_preview_settings_desc)) },
-                    onClick = { navController.navigate("settings/appearance/live_mesh_preview") },
                     visible = liveMeshRows.motion,
                 ),
                 Material3SettingsItem(
