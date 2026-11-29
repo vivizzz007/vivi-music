@@ -1087,6 +1087,9 @@ fun BottomSheetPlayer(
         label = "canvasControlsAlpha"
     )
 
+    // True when canvas controls are fully hidden — used to block touch events on faded controls
+    val canvasControlsBlocked = isCanvasActive && !showCanvasControls && !showInlineLyrics && !queueSheetState.isExpanded
+
     val bottomSheetBackgroundColor = when {
         useNewPlayerDesign && spotifyCanvasUrl != null -> Color.Black
         playerBackground == PlayerBackgroundStyle.BLUR ||
@@ -3354,6 +3357,11 @@ fun BottomSheetPlayer(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .graphicsLayer { alpha = canvasControlsAlpha }
+                                    .then(
+                                        if (canvasControlsBlocked) {
+                                            Modifier.pointerInput(Unit) {}
+                                        } else Modifier
+                                    )
                             ) {
                                 controlsContent(it)
                             }
@@ -3937,7 +3945,13 @@ fun BottomSheetPlayer(
             Queue(
                 state = queueSheetState,
                 playerBottomSheetState = state,
-                modifier = Modifier.graphicsLayer { alpha = canvasControlsAlpha },
+                modifier = Modifier
+                    .graphicsLayer { alpha = canvasControlsAlpha }
+                    .then(
+                        if (canvasControlsBlocked) {
+                            Modifier.pointerInput(Unit) {}
+                        } else Modifier
+                    ),
             navController = navController,
             background =
             if (useBlackBackground) {
