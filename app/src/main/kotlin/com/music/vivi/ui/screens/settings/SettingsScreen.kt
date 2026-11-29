@@ -9,6 +9,7 @@ import com.music.vivi.R
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -21,30 +22,42 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
+import com.music.innertube.utils.parseCookieString
 import com.music.vivi.LocalPlayerAwareWindowInsets
+import com.music.vivi.constants.InnerTubeCookieKey
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.screens.Screens
 import com.music.vivi.ui.utils.backToMain
+import com.music.vivi.utils.rememberPreference
+import com.music.vivi.viewmodels.HomeViewModel
 import com.music.vivi.vivimusic.updater.getUpdateAvailableState
 import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
 import com.music.vivi.vivimusic.updater.checkForUpdate
@@ -56,12 +69,19 @@ import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
 fun SettingsScreen(
     navController: NavController,
     scrollBehavior: TopAppBarScrollBehavior,
+    homeViewModel: HomeViewModel,
 ) {
     val context = LocalContext.current
     val isAndroid12OrLater = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val autoUpdateSetting = remember { getAutoUpdateCheckSetting(context) }
     var isUpdateAvailable by remember { mutableStateOf(getUpdateAvailableState(context)) }
+    var searchQuery by remember { mutableStateOf("") }
+    val (innerTubeCookie, _) = rememberPreference(InnerTubeCookieKey, "")
+    val isLoggedIn = remember(innerTubeCookie) {
+        "SAPISID" in parseCookieString(innerTubeCookie)
+    }
+    val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
 
     DisposableEffect(context) {
         val sharedPrefs = context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
@@ -105,6 +125,116 @@ fun SettingsScreen(
             modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp)
         )
 
+        val showAvatar = isLoggedIn && !accountImageUrl.isNullOrBlank()
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = if (showAvatar) 8.dp else 16.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showAvatar) {
+                    AsyncImage(
+                        model = accountImageUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.search),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.search),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (searchQuery.isNotEmpty()) {
+                    androidx.compose.material3.IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.close),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        val trimmedQuery = searchQuery.trim()
+        if (trimmedQuery.isNotEmpty()) {
+            val tokens = remember(trimmedQuery) {
+                trimmedQuery.lowercase().split(" ").filter { it.isNotEmpty() }
+            }
+            val matches = remember(tokens, context) {
+                settingsSearchItems.filter { item ->
+                    val title = context.getString(item.titleRes)
+                    val breadcrumb = item.breadcrumbRes?.let { context.getString(it) }.orEmpty()
+                    val haystack = "$title $breadcrumb ${item.keywords}".lowercase()
+                    tokens.all { token -> haystack.contains(token) }
+                }
+            }
+            if (matches.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.no_results_found),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 32.dp)
+                )
+            } else {
+                ExpressiveSettingGroup(
+                    itemMinHeight = 64.dp,
+                    items = matches.map { item ->
+                        Material3SettingsItem(
+                            icon = painterResource(item.iconRes),
+                            title = { Text(stringResource(item.titleRes)) },
+                            description = item.breadcrumbRes?.let { { Text(stringResource(it)) } },
+                            onClick = {
+                                pendingSettingHighlightRes = item.titleRes
+                                navController.navigate(item.route)
+                            }
+                        )
+                    }
+                )
+            }
+        } else {
         // Group 1: Important / Account
         ExpressiveSettingGroup(
             itemMinHeight = 64.dp,
@@ -237,6 +367,7 @@ fun SettingsScreen(
                 )
             }
         )
+        }
         
         Spacer(modifier = Modifier.height(50.dp))
     }

@@ -1282,6 +1282,26 @@
     <string name="enable_lrccx">LrcAPI</string>
     <string name="enable_lrccx_desc">Fetch synced lyrics from api.lrc.cx</string>
 
+    <!-- Extra Lyrics Providers -->
+    <string name="enable_spotify_lyrics">Spotify Lyrics</string>
+    <string name="enable_spotify_lyrics_desc">Requires Spotify account login (via sp_dc cookie)</string>
+    <string name="enable_youlyplus">YouLyPlus</string>
+    <string name="enable_youlyplus_desc">LyricsPlus multi-server provider (YouLy+ extension backend)</string>
+    <string name="enable_paxsenix">PaxSenix</string>
+    <string name="enable_paxsenix_desc">Apple Music quality synced lyrics with syllable-level timing</string>
+    <string name="enable_unison">Unison</string>
+    <string name="enable_unison_desc">Crowdsourced community lyrics with voting &amp; confidence scores</string>
+    <string name="enable_bini_lyrics">Bini Lyrics</string>
+    <string name="enable_bini_lyrics_desc">Binimum/KPoe LyricsPlus (Apple Music, Spotify &amp; more — word-synced)</string>
+
+    <!-- Misc Settings & About -->
+    <string name="enable_settings_dropdown">Enable Settings Dropdown</string>
+    <string name="enable_settings_dropdown_desc">Show a Material 3 dropdown menu when clicking the settings icon on the home screen</string>
+    <string name="github_stars">GitHub Stars</string>
+    <string name="paypal">PayPal</string>
+    <string name="upi">UPI</string>
+    <string name="kofi">Ko-fi</string>
+
     <!-- Announcements & News -->
     <string name="announcement_tag_news">News</string>
     <string name="announcement_read_more">Tap to read more</string>

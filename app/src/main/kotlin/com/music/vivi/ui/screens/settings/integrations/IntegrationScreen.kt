@@ -46,6 +46,7 @@ fun IntegrationScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.discord),
                     title = { Text(stringResource(R.string.discord_integration)) },
+                    searchKey = R.string.discord_integration,
                     onClick = {
                         navController.navigate("settings/integrations/discord")
                     }
@@ -53,6 +54,7 @@ fun IntegrationScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lastfm),
                     title = { Text(stringResource(R.string.lastfm_integration)) },
+                    searchKey = R.string.lastfm_integration,
                     onClick = {
                         navController.navigate("settings/integrations/lastfm")
                     }
@@ -60,6 +62,7 @@ fun IntegrationScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.spotify),
                     title = { Text(stringResource(R.string.spotify)) },
+                    searchKey = R.string.spotify,
                     onClick = {
                         navController.navigate("settings/integrations/spotify")
                     }

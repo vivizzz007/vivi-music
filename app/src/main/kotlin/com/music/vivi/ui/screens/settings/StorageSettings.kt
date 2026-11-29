@@ -382,6 +382,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.storage),
                     title = { Text(stringResource(R.string.downloaded_songs)) },
+                    searchKey = R.string.downloaded_songs,
                     trailingContent = {
                         Text(text = formatFileSize(downloadCacheSize))
                     }
@@ -389,6 +390,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.clear_all),
                     title = { Text(stringResource(R.string.clear_all_downloads)) },
+                    searchKey = R.string.clear_all_downloads,
                     onClick = {
                         clearDownloads = true
                     }
@@ -402,6 +404,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.cached),
                     title = { Text(stringResource(R.string.max_song_cache_size)) },
+                    searchKey = R.string.max_song_cache_size,
                     description = {
                         val songCacheValues =
                             remember { listOf(0, 128, 256, 512, 1024, 2048, 4096, 8192, -1) }
@@ -459,6 +462,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.clear_all),
                     title = { Text(stringResource(R.string.clear_song_cache)) },
+                    searchKey = R.string.clear_song_cache,
                     onClick = {
                         clearCacheDialog = true
                     }
@@ -471,6 +475,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.cached),
                     title = { Text(stringResource(R.string.max_spotify_canvas_cache_size)) },
+                    searchKey = R.string.max_spotify_canvas_cache_size,
                     description = {
                         val canvasCacheValues = remember { listOf(0, 128, 256, 512, 1024, 2048, -1) }
                         Column {
@@ -511,6 +516,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.clear_all),
                     title = { Text(stringResource(R.string.clear_spotify_canvas_cache)) },
+                    searchKey = R.string.clear_spotify_canvas_cache,
                     onClick = { clearSpotifyCanvasCacheDialog = true }
                 )
             )
@@ -522,6 +528,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.cached),
                     title = { Text(stringResource(R.string.max_motion_artwork_cache_size)) },
+                    searchKey = R.string.max_motion_artwork_cache_size,
                     description = {
                         val motionCacheValues = remember { listOf(0, 128, 256, 512, 1024, 2048, -1) }
                         Column {
@@ -566,6 +573,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.clear_all),
                     title = { Text(stringResource(R.string.clear_motion_artwork_cache)) },
+                    searchKey = R.string.clear_motion_artwork_cache,
                     onClick = { clearMotionArtworkCacheDialog = true }
                 )
             )
@@ -577,6 +585,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.manage_search),
                     title = { Text(stringResource(R.string.max_image_cache_size)) },
+                    searchKey = R.string.max_image_cache_size,
                     description = {
                         val imageCacheValues =
                             remember { listOf(0, 128, 256, 512, 1024, 2048, 4096, 8192) }
@@ -625,6 +634,7 @@ fun StorageSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.clear_all),
                     title = { Text(stringResource(R.string.clear_image_cache)) },
+                    searchKey = R.string.clear_image_cache,
                     onClick = {
                         android.util.Log.d("StorageSettings", "Clear image cache button clicked!")
                         clearImageCacheDialog = true

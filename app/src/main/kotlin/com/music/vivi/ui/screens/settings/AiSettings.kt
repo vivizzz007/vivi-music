@@ -395,6 +395,7 @@ fun AiSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.explore_outlined),
                     title = { Text(stringResource(R.string.ai_provider)) },
+                    searchKey = R.string.ai_provider,
                     description = { Text(aiProvider) },
                     onClick = { showProviderDialog = true },
                     trailingContent = {
@@ -411,6 +412,7 @@ fun AiSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.link),
                         title = { Text(stringResource(R.string.ai_base_url)) },
+                        searchKey = R.string.ai_base_url,
                         description = { Text(openRouterBaseUrl.ifBlank { stringResource(R.string.not_set) }) },
                         onClick = { showBaseUrlDialog = true }
                     )
@@ -445,6 +447,7 @@ fun AiSettings(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.tune),
                             title = { Text(stringResource(R.string.ai_deepl_formality)) },
+                            searchKey = R.string.ai_deepl_formality,
                             trailingContent = {
                                 Text(
                                     when (deeplFormality) {
@@ -463,6 +466,7 @@ fun AiSettings(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.key),
                             title = { Text(stringResource(R.string.ai_api_key)) },
+                            searchKey = R.string.ai_api_key,
                             trailingContent = {
                                 Text(
                                     if (openRouterApiKey.isNotEmpty()) 
@@ -479,6 +483,7 @@ fun AiSettings(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.discover_tune),
                                 title = { Text(stringResource(R.string.ai_model)) },
+                                searchKey = R.string.ai_model,
                                 trailingContent = { Text(openRouterModel.ifBlank { stringResource(R.string.not_set) }) },
                                 onClick = { showModelDialog = true }
                             )
@@ -498,6 +503,7 @@ fun AiSettings(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.translate),
                             title = { Text(stringResource(R.string.ai_translation_mode)) },
+                            searchKey = R.string.ai_translation_mode,
                             description = {
                                 Text(
                                     when (translateMode) {
@@ -524,6 +530,7 @@ fun AiSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.language),
                         title = { Text(stringResource(R.string.ai_target_language)) },
+                        searchKey = R.string.ai_target_language,
                         trailingContent = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
                         onClick = { showLanguageDialog = true }
                     )

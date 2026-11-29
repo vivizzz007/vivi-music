@@ -222,6 +222,7 @@ fun AccountSettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.add_circle),
                             title = { Text(stringResource(R.string.more_content)) },
+                            searchKey = R.string.more_content,
                             trailingContent = {
                                 Switch(
                                     checked = useLoginForBrowse,
@@ -249,6 +250,7 @@ fun AccountSettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.cached),
                             title = { Text(stringResource(R.string.yt_sync)) },
+                            searchKey = R.string.yt_sync,
                             trailingContent = {
                                 Switch(
                                     checked = ytmSync,
@@ -325,6 +327,7 @@ fun AccountSettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.logout),
                             title = { Text(stringResource(R.string.action_logout)) },
+                            searchKey = R.string.action_logout,
                             onClick = { showLogoutDialog = true }
                         )
                     )
@@ -337,6 +340,7 @@ fun AccountSettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.integration),
                             title = { Text(stringResource(R.string.integrations)) },
+                            searchKey = R.string.integrations,
                             onClick = { navController.navigate("settings/integrations") }
                         )
                     )
@@ -446,11 +450,13 @@ fun AccountSettingsScreen(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.token),
                             title = { Text(stringResource(R.string.advanced_login)) },
+                            searchKey = R.string.advanced_login,
                             onClick = { showTokenEditor = true }
                         ),
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.integration),
                             title = { Text(stringResource(R.string.integrations)) },
+                            searchKey = R.string.integrations,
                             onClick = { navController.navigate("settings/integrations") }
                         )
                     )

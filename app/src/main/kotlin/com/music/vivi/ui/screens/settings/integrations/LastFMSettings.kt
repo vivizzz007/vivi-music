@@ -552,6 +552,7 @@ fun LastFMSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.check),
                     title = { Text(stringResource(R.string.enable_scrobbling)) },
+                    searchKey = R.string.enable_scrobbling,
                     description = { Text(stringResource(R.string.lastfm_enable_scrobbling_desc)) },
                     enabled = isLoggedIn,
                     trailingContent = {
@@ -575,6 +576,7 @@ fun LastFMSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.play),
                     title = { Text(stringResource(R.string.lastfm_now_playing)) },
+                    searchKey = R.string.lastfm_now_playing,
                     description = { Text(stringResource(R.string.lastfm_now_playing_desc)) },
                     enabled = isLoggedIn && lastfmScrobbling,
                     trailingContent = {
@@ -598,6 +600,7 @@ fun LastFMSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.thumb_up_like),
                     title = { Text(stringResource(R.string.last_fm_send_likes)) },
+                    searchKey = R.string.last_fm_send_likes,
                     description = { Text(stringResource(R.string.last_fm_send_likes_description)) },
                     enabled = isLoggedIn,
                     trailingContent = {

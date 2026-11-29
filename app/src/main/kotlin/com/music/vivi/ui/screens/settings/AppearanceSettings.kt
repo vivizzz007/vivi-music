@@ -933,6 +933,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.palette),
                         title = { Text(stringResource(R.string.theme)) },
+                        searchKey = R.string.theme,
                         onClick = { navController.navigate("settings/appearance/theme") }
                     )
                 )
@@ -940,6 +941,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.alphabet_cyrillic),
                         title = { Text(stringResource(R.string.app_font)) },
+                        searchKey = R.string.app_font,
                         description = {
                             val fontLabel = when (AppFont.fromValue(selectedFontValue)) {
                                 AppFont.POPPINS -> stringResource(R.string.font_poppins)
@@ -957,6 +959,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.speed),
                         title = { Text(stringResource(R.string.enable_high_refresh_rate)) },
+                        searchKey = R.string.enable_high_refresh_rate,
                         description = { Text(stringResource(R.string.enable_high_refresh_rate_desc)) },
                         trailingContent = {
                             Switch(
@@ -980,8 +983,9 @@ fun AppearanceSettings(
                 add(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.settings), // Or tuning/setting generic icon
-                        title = { Text("Enable Settings Dropdown") },
-                        description = { Text("Show a Material 3 dropdown menu when clicking the settings icon on the home screen") },
+                        title = { Text(stringResource(R.string.enable_settings_dropdown)) },
+                        searchKey = R.string.enable_settings_dropdown,
+                        description = { Text(stringResource(R.string.enable_settings_dropdown_desc)) },
                         trailingContent = {
                             Switch(
                                 checked = enableSettingsPopup,
@@ -1019,6 +1023,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.nav_bar),
                         title = { Text(stringResource(R.string.mini_player)) },
+                        searchKey = R.string.mini_player,
                         description = {
                             Text(
                                 text = when (currentMiniPlayerDesign) {
@@ -1035,6 +1040,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.contrast),
                         title = { Text(stringResource(R.string.pure_black_mini_player)) },
+                        searchKey = R.string.pure_black_mini_player,
                         trailingContent = {
                             Switch(
                                 checked = pureBlackMiniPlayer,
@@ -1057,6 +1063,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.palette),
                         title = { Text(stringResource(R.string.miniplayer_background_style)) },
+                        searchKey = R.string.miniplayer_background_style,
                         description = {
                             Text(
                                 when (miniPlayerBackground) {
@@ -1091,6 +1098,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.palette),
                     title = { Text(stringResource(R.string.player_design)) },
+                    searchKey = R.string.player_design,
                     description = {
                         Text(
                             when (currentPlayerDesign) {
@@ -1104,6 +1112,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.gradient),
                     title = { Text(stringResource(R.string.player_background_style)) },
+                    searchKey = R.string.player_background_style,
                     description = {
                         Text(
                             when (playerBackground) {
@@ -1121,6 +1130,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.hide_image),
                     title = { Text(stringResource(R.string.hide_player_thumbnail)) },
+                    searchKey = R.string.hide_player_thumbnail,
                     description = { Text(stringResource(R.string.hide_player_thumbnail_desc)) },
                     trailingContent = {
                         Switch(
@@ -1142,6 +1152,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.contrast),
                     title = { Text(stringResource(R.string.show_player_thumbnail_shadow)) },
+                    searchKey = R.string.show_player_thumbnail_shadow,
                     description = { Text(stringResource(R.string.show_player_thumbnail_shadow_desc)) },
                     trailingContent = {
                         Switch(
@@ -1164,6 +1175,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.sliders),
                         title = { Text(stringResource(R.string.player_thumbnail_shadow_depth)) },
+                        searchKey = R.string.player_thumbnail_shadow_depth,
                         description = {
                             Column {
                                 Text(stringResource(R.string.player_thumbnail_shadow_depth_desc))
@@ -1188,6 +1200,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.image),
                     title = { Text(stringResource(R.string.thumbnail_corner_radius)) },
+                    searchKey = R.string.thumbnail_corner_radius,
                     description = { Text(stringResource(R.string.thumbnail_corner_radius_desc)) },
                     trailingContent = {
                         Text(
@@ -1201,6 +1214,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.crop),
                     title = { Text(stringResource(R.string.crop_album_art)) },
+                    searchKey = R.string.crop_album_art,
                     description = { Text(stringResource(R.string.crop_album_art_desc)) },
                     trailingContent = {
                         Switch(
@@ -1222,6 +1236,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.palette),
                     title = { Text(stringResource(R.string.player_buttons_style)) },
+                    searchKey = R.string.player_buttons_style,
                     description = {
                         Text(
                             when (playerButtonsStyle) {
@@ -1236,6 +1251,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.sliders),
                     title = { Text(stringResource(R.string.player_slider_style)) },
+                    searchKey = R.string.player_slider_style,
                     description = {
                         Text(
                             if (useNewPlayerDesign) {
@@ -1259,6 +1275,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.swipe),
                     title = { Text(stringResource(R.string.enable_swipe_thumbnail)) },
+                    searchKey = R.string.enable_swipe_thumbnail,
                     trailingContent = {
                         Switch(
                             checked = swipeThumbnail,
@@ -1281,6 +1298,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.image),
                         title = { Text(stringResource(R.string.rotating_thumbnail)) },
+                        searchKey = R.string.rotating_thumbnail,
                         description = { Text(stringResource(R.string.rotating_thumbnail_desc)) },
                         trailingContent = {
                             Switch(
@@ -1303,6 +1321,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.chat_msg),
                     title = { Text(stringResource(R.string.show_comment_button)) },
+                    searchKey = R.string.show_comment_button,
                     description = { Text(stringResource(R.string.show_comment_button_description)) },
                     trailingContent = {
                         Switch(
@@ -1325,6 +1344,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.tune),
                     title = { Text(stringResource(R.string.swipe_sensitivity)) },
+                    searchKey = R.string.swipe_sensitivity,
                     description = {
                         Text(
                             stringResource(
@@ -1424,6 +1444,7 @@ fun AppearanceSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.album),
                         title = { Text(stringResource(R.string.use_expressive_album_design)) },
+                        searchKey = R.string.use_expressive_album_design,
                         description = { Text(stringResource(R.string.use_expressive_album_design_desc)) },
                         trailingContent = {
                             Switch(
@@ -1448,6 +1469,7 @@ fun AppearanceSettings(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.image),
                             title = { Text(stringResource(R.string.show_song_thumbnail_in_list)) },
+                            searchKey = R.string.show_song_thumbnail_in_list,
                             description = { Text(stringResource(R.string.show_song_thumbnail_in_list_desc)) },
                             trailingContent = {
                                 Checkbox(
@@ -1470,6 +1492,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_text_position)) },
+                    searchKey = R.string.lyrics_text_position,
                     description = {
                         Text(
                             when (lyricsPosition) {
@@ -1484,6 +1507,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_animation_style)) },
+                    searchKey = R.string.lyrics_animation_style,
                     description = {
                         Text(
                             when (lyricsAnimationStyle) {
@@ -1498,6 +1522,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_click_change)) },
+                    searchKey = R.string.lyrics_click_change,
                     trailingContent = {
                         Switch(
                             checked = lyricsClick,
@@ -1518,6 +1543,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_auto_scroll)) },
+                    searchKey = R.string.lyrics_auto_scroll,
                     trailingContent = {
                         Switch(
                             checked = lyricsScroll,
@@ -1538,6 +1564,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.swipe),
                     title = { Text(stringResource(R.string.lyrics_swipe_to_change_song)) },
+                    searchKey = R.string.lyrics_swipe_to_change_song,
                     description = { Text(stringResource(R.string.lyrics_swipe_to_change_song_desc)) },
                     trailingContent = {
                         Switch(
@@ -1559,6 +1586,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.play),
                     title = { Text(stringResource(R.string.lyrics_thumbnail_play_pause)) },
+                    searchKey = R.string.lyrics_thumbnail_play_pause,
                     description = { Text(stringResource(R.string.lyrics_thumbnail_play_pause_desc)) },
                     trailingContent = {
                         Switch(
@@ -1588,6 +1616,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.nav_bar),
                     title = { Text(stringResource(R.string.default_open_tab)) },
+                    searchKey = R.string.default_open_tab,
                     description = {
                         Text(
                             when (defaultOpenTab) {
@@ -1603,6 +1632,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.swipe),
                     title = { Text(stringResource(R.string.swipe_song_to_add)) },
+                    searchKey = R.string.swipe_song_to_add,
                     trailingContent = {
                         Switch(
                             checked = swipeToSong,
@@ -1623,6 +1653,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.swipe),
                     title = { Text(stringResource(R.string.swipe_song_to_remove)) },
+                    searchKey = R.string.swipe_song_to_remove,
                     trailingContent = {
                         Switch(
                             checked = swipeToRemoveSong,
@@ -1643,6 +1674,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.nav_bar),
                     title = { Text(stringResource(R.string.slim_navbar)) },
+                    searchKey = R.string.slim_navbar,
                     trailingContent = {
                         Switch(
                             checked = slimNav,
@@ -1663,6 +1695,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.nav_bar),
                     title = { Text(stringResource(R.string.floating_navbar)) },
+                    searchKey = R.string.floating_navbar,
                     description = { Text(stringResource(R.string.floating_navbar_desc)) },
                     trailingContent = {
                         Switch(
@@ -1684,6 +1717,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.group_outlined),
                     title = { Text(stringResource(R.string.listen_together_in_top_bar)) },
+                    searchKey = R.string.listen_together_in_top_bar,
                     description = { Text(stringResource(R.string.listen_together_in_top_bar_desc)) },
                     trailingContent = {
                         Switch(
@@ -1705,6 +1739,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.grid_view),
                     title = { Text(stringResource(R.string.grid_cell_size)) },
+                    searchKey = R.string.grid_cell_size,
                     description = {
                         Text(
                             when (gridItemSize) {
@@ -1718,6 +1753,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.grid_view),
                     title = { Text(stringResource(R.string.display_density)) },
+                    searchKey = R.string.display_density,
                     description = {
                         Text(stringResource(densityScaleLabelRes(DensityScale.fromValue(densityScale))))
                     },
@@ -1726,6 +1762,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.grid_view),
                     title = { Text(stringResource(R.string.enable_landscape_scaling)) },
+                    searchKey = R.string.enable_landscape_scaling,
                     description = { Text(stringResource(R.string.enable_landscape_scaling_desc)) },
                     trailingContent = {
                         Switch(
@@ -1755,6 +1792,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.favorite),
                     title = { Text(stringResource(R.string.show_liked_playlist)) },
+                    searchKey = R.string.show_liked_playlist,
                     trailingContent = {
                         Switch(
                             checked = showLikedPlaylist,
@@ -1775,6 +1813,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.offline),
                     title = { Text(stringResource(R.string.show_downloaded_playlist)) },
+                    searchKey = R.string.show_downloaded_playlist,
                     trailingContent = {
                         Switch(
                             checked = showDownloadedPlaylist,
@@ -1795,6 +1834,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.trending_up),
                     title = { Text(stringResource(R.string.show_top_playlist)) },
+                    searchKey = R.string.show_top_playlist,
                     trailingContent = {
                         Switch(
                             checked = showTopPlaylist,
@@ -1815,6 +1855,7 @@ fun AppearanceSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.cached),
                     title = { Text(stringResource(R.string.show_cached_playlist)) },
+                    searchKey = R.string.show_cached_playlist,
                     trailingContent = {
                         Switch(
                             checked = showCachedPlaylist,
