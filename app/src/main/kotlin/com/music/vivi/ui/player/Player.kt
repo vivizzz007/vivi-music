@@ -104,6 +104,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -117,6 +118,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -204,6 +206,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
@@ -334,6 +337,7 @@ import com.music.spotify.Spotify
 import com.music.spotify.SpotifyCanvasProvider
 import com.music.vivi.constants.CanvasLoadOnlyWifiKey
 import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
+import com.music.vivi.constants.HidePlayerStatusBarKey
 import com.music.vivi.constants.PlayerThumbnailShadowElevationKey
 import com.music.vivi.constants.ShowPlayerThumbnailShadowKey
 import com.music.vivi.extensions.metadata
@@ -343,7 +347,7 @@ import com.music.vivi.ui.player.MotionartworkPlaybackCache
 import com.music.vivi.utils.isWifiConnected
 import com.music.vivi.utils.SpotifySessionManager
 import java.util.Locale
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetPlayer(
     state: BottomSheetState,
@@ -414,6 +418,24 @@ fun BottomSheetPlayer(
     val swipeLyrics by rememberPreference(SwipeLyricsKey, false)
     val enableLyricsThumbnailPlayPause by rememberPreference(EnableLyricsThumbnailPlayPauseKey, false)
     val isKeepScreenOn by rememberPreference(KeepScreenOn, false)
+    val hidePlayerStatusBar by rememberPreference(HidePlayerStatusBarKey, false)
+    val shouldHideStatusBar = hidePlayerStatusBar && state.progress >= 0.97f
+
+    DisposableEffect(shouldHideStatusBar) {
+        val window = (context as? android.app.Activity)?.window
+        if (window != null && shouldHideStatusBar) {
+            val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+            insetsController.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insetsController.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        onDispose {
+            if (window != null && shouldHideStatusBar) {
+                WindowCompat.getInsetsController(window, window.decorView)
+                    .show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+    }
 
     DisposableEffect(playerBackground, state.isExpanded, useDarkTheme) {
         val window = (context as? android.app.Activity)?.window
@@ -2941,7 +2963,7 @@ fun BottomSheetPlayer(
                 // Calculate vertical padding like OuterTune
                 val density = LocalDensity.current
                 val verticalPadding = max(
-                    WindowInsets.systemBars.getTop(density),
+                    WindowInsets.systemBarsIgnoringVisibility.getTop(density),
                     WindowInsets.systemBars.getBottom(density)
                 )
                 val verticalPaddingDp = with(density) { verticalPadding.toDp() }
@@ -3255,7 +3277,7 @@ fun BottomSheetPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                                        .windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility.only(WindowInsetsSides.Top))
                                 ) {
                                     Spacer(Modifier.weight(1f))
 
@@ -3359,7 +3381,7 @@ fun BottomSheetPlayer(
                         var oldControlsHeightDp by remember { mutableStateOf(300.dp) }
                         var expandedControlsHeightDp by remember { mutableStateOf(300.dp) }
 
-                        val normalTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + 8.dp
+                        val normalTopPadding = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() + 8.dp
                         val artworkTopBound = normalTopPadding + 16.dp
                         val controlsTop = (maxHeight - expandedControlsHeightDp).coerceAtLeast(artworkTopBound + 116.dp)
                         val topSectionHeight = (controlsTop - artworkTopBound - 16.dp).coerceAtLeast(100.dp)
@@ -3450,7 +3472,7 @@ fun BottomSheetPlayer(
                             exit = fadeOut(tween(200)),
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + 4.dp)
+                                .padding(top = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() + 4.dp)
                                 .zIndex(2f)
                         ) {
                             Box(

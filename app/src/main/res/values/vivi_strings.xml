@@ -103,6 +103,8 @@
     <string name="maximum_volume">Maximum Volume</string>
     <string name="hide_player_thumbnail">Hide Player Thumbnail</string>
     <string name="hide_player_thumbnail_desc">Replace album artwork with app logo in player</string>
+    <string name="hide_player_status_bar">Hide status bar in player</string>
+    <string name="hide_player_status_bar_desc">Hide the Android status bar when the full-screen player is open</string>
     <string name="show_player_thumbnail_shadow">Player Thumbnail Shadow</string>
     <string name="show_player_thumbnail_shadow_desc">Show shadow around the player thumbnail image</string>
     <string name="player_thumbnail_shadow_depth">Shadow Depth</string>

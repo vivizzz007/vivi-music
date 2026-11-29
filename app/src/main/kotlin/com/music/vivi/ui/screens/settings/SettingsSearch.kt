@@ -69,6 +69,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.player_design, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_background_style, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.hide_player_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.hide_player_status_bar, R.string.appearance, "settings/appearance", R.drawable.palette, "topbar system bar"),
     SettingSearchItem(R.string.show_player_thumbnail_shadow, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_thumbnail_shadow_depth, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.thumbnail_corner_radius, R.string.appearance, "settings/appearance", R.drawable.palette),

@@ -70,6 +70,7 @@ import com.music.vivi.constants.EnableLandscapeScalingKey
 import com.music.vivi.constants.EnableLyricsThumbnailPlayPauseKey
 import com.music.vivi.constants.GridItemSize
 import com.music.vivi.constants.GridItemsSizeKey
+import com.music.vivi.constants.HidePlayerStatusBarKey
 import com.music.vivi.constants.HidePlayerThumbnailKey
 import com.music.vivi.constants.ShowPlayerThumbnailShadowKey
 import com.music.vivi.constants.PlayerThumbnailShadowElevationKey
@@ -221,6 +222,10 @@ fun AppearanceSettings(
     var showMiniPlayerDesignDialog by rememberSaveable { mutableStateOf(false) }
     val (hidePlayerThumbnail, onHidePlayerThumbnailChange) = rememberPreference(
         HidePlayerThumbnailKey,
+        defaultValue = false
+    )
+    val (hidePlayerStatusBar, onHidePlayerStatusBarChange) = rememberPreference(
+        HidePlayerStatusBarKey,
         defaultValue = false
     )
     val (showPlayerThumbnailShadow, onShowPlayerThumbnailShadowChange) = rememberPreference(
@@ -1148,6 +1153,28 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onHidePlayerThumbnailChange(!hidePlayerThumbnail) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.hide_image),
+                    title = { Text(stringResource(R.string.hide_player_status_bar)) },
+                    searchKey = R.string.hide_player_status_bar,
+                    description = { Text(stringResource(R.string.hide_player_status_bar_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = hidePlayerStatusBar,
+                            onCheckedChange = onHidePlayerStatusBarChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (hidePlayerStatusBar) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onHidePlayerStatusBarChange(!hidePlayerStatusBar) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.contrast),
