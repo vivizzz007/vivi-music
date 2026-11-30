@@ -53,6 +53,8 @@ import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
 import com.music.vivi.constants.MaxSongCacheSizeKey
 import com.music.vivi.constants.MaxSpotifyCanvasCacheSizeKey
 import com.music.vivi.extensions.tryOrNull
+import com.music.vivi.lyrics.LyricsRomanizationHelper
+import com.music.vivi.lyrics.LyricsTranslationHelper
 import com.music.vivi.ui.component.ActionPromptDialog
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
@@ -66,6 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.encodeUtf8
 import timber.log.Timber
 import kotlin.math.roundToInt
@@ -104,10 +107,12 @@ fun StorageSettings(
     
     val spotifyCanvasCache = LocalPlayerConnection.current?.service?.spotifyCanvasCache
     val motionArtworkCache = LocalPlayerConnection.current?.service?.motionArtworkCache
+    val lyricsHelper = LocalPlayerConnection.current?.service?.lyricsHelper
 
     var clearDownloads by remember { mutableStateOf(false) }
     var clearCacheDialog by remember { mutableStateOf(false) }
     var clearImageCacheDialog by remember { mutableStateOf(false) }
+    var clearLyricsCacheDialog by remember { mutableStateOf(false) }
     android.util.Log.d("StorageSettings", "Recomposed: clearImageCacheDialog = $clearImageCacheDialog")
 
     // State for the confirmation dialog
@@ -195,6 +200,27 @@ fun StorageSettings(
     }
     var motionArtworkCacheSize by remember {
         mutableLongStateOf(tryOrNull { motionArtworkCache?.cacheSpace } ?: 0L)
+    }
+    var lyricsCacheSize by remember { mutableLongStateOf(0L) }
+    var lyricsCacheCount by remember { mutableLongStateOf(0L) }
+
+    suspend fun loadLyricsCacheStats(): Pair<Long, Long> = withContext(Dispatchers.IO) {
+        val (dbCount, dbBytes) = try {
+            val db = database.openHelper.readableDatabase
+            db.query("SELECT COUNT(*), COALESCE(SUM(LENGTH(CAST(lyrics AS BLOB))), 0) FROM lyrics").use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getLong(1) else 0L to 0L
+            }
+        } catch (_: Exception) {
+            0L to 0L
+        }
+        val romanizationBytes = LyricsRomanizationHelper.getCacheSizeBytes(context.cacheDir)
+        dbCount to (dbBytes + romanizationBytes)
+    }
+
+    LaunchedEffect(Unit) {
+        val (count, size) = loadLyricsCacheStats()
+        lyricsCacheCount = count
+        lyricsCacheSize = size
     }
 
     LaunchedEffect(downloadCache) {
@@ -320,6 +346,31 @@ fun StorageSettings(
             onCancel = { clearImageCacheDialog = false },
             content = {
                 Text(text = stringResource(R.string.clear_image_cache_dialog))
+            }
+        )
+    }
+    if (clearLyricsCacheDialog) {
+        ActionPromptDialog(
+            title = stringResource(R.string.clear_lyrics_cache),
+            onDismiss = { clearLyricsCacheDialog = false },
+            onConfirm = {
+                coroutineScope.launch(Dispatchers.IO) {
+                    database.clearLyricsCache()
+                    lyricsHelper?.clearAllCache()
+                    LyricsRomanizationHelper.clearCache(context.cacheDir)
+                    LyricsTranslationHelper.clearCache()
+                    LyricsTranslationHelper.triggerClearTranslations()
+                    val (count, size) = loadLyricsCacheStats()
+                    withContext(Dispatchers.Main) {
+                        lyricsCacheCount = count
+                        lyricsCacheSize = size
+                    }
+                }
+                clearLyricsCacheDialog = false
+            },
+            onCancel = { clearLyricsCacheDialog = false },
+            content = {
+                Text(text = stringResource(R.string.clear_lyrics_cache_dialog))
             }
         )
     }
@@ -638,6 +689,36 @@ fun StorageSettings(
                     onClick = {
                         android.util.Log.d("StorageSettings", "Clear image cache button clicked!")
                         clearImageCacheDialog = true
+                    }
+                )
+            )
+        )
+
+        ExpressiveSettingGroup(
+            title = stringResource(R.string.lyrics_cache),
+            items = listOf(
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.lyrics)) },
+                    description = {
+                        Text(
+                            text = if (lyricsCacheCount == 1L) {
+                                stringResource(R.string.lyrics_cache_entry_single)
+                            } else {
+                                stringResource(R.string.lyrics_cache_entries, lyricsCacheCount.toInt())
+                            }
+                        )
+                    },
+                    trailingContent = {
+                        Text(text = formatFileSize(lyricsCacheSize))
+                    }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.clear_all),
+                    title = { Text(stringResource(R.string.clear_lyrics_cache)) },
+                    searchKey = R.string.clear_lyrics_cache,
+                    onClick = {
+                        clearLyricsCacheDialog = true
                     }
                 )
             )

@@ -193,6 +193,34 @@ object LyricsRomanizationHelper {
         }
     }
 
+    /**
+     * Returns the total size in bytes of the on-disk romanization cache directory.
+     */
+    suspend fun getCacheSizeBytes(cacheDir: File?): Long = withContext(Dispatchers.IO) {
+        diskMutex.withLock {
+            val root = cacheDir ?: return@withLock 0L
+            val directory = File(root, CACHE_DIRECTORY)
+            if (!directory.isDirectory) return@withLock 0L
+            directory.listFiles()?.sumOf { if (it.isFile) it.length() else 0L } ?: 0L
+        }
+    }
+
+    /**
+     * Clears both the in-memory LRU cache and all gzipped on-disk romanization cache files.
+     */
+    suspend fun clearCache(cacheDir: File?) = withContext(Dispatchers.IO) {
+        memoryCache.clear()
+        diskMutex.withLock {
+            val root = cacheDir ?: return@withLock
+            val directory = File(root, CACHE_DIRECTORY)
+            if (directory.isDirectory) {
+                directory.listFiles()?.forEach { file ->
+                    runCatching { file.delete() }
+                }
+            }
+        }
+    }
+
     private suspend fun Call.awaitBody(): String = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
