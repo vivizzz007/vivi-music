@@ -243,4 +243,97 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
         }
         return@withContext Result.failure(Exception("Max retries exceeded"))
     }
+
+    fun deriveModelsUrl(baseUrl: String): String {
+        var normalized = baseUrl.trim().trimEnd('/')
+        if (normalized.isEmpty()) return ""
+        val suffixes = listOf("/chat/completions", "/completions", "/messages")
+        for (suffix in suffixes) {
+            if (normalized.endsWith(suffix, ignoreCase = true)) {
+                normalized = normalized.dropLast(suffix.length).trimEnd('/')
+                break
+            }
+        }
+        return if (normalized.endsWith("/models", ignoreCase = true)) {
+            normalized
+        } else {
+            "$normalized/models"
+        }
+    }
+
+    suspend fun fetchModels(
+        baseUrl: String,
+        apiKey: String,
+    ): Result<List<String>> = withContext(Dispatchers.IO) {
+        val modelsUrl = deriveModelsUrl(baseUrl)
+        if (modelsUrl.isBlank()) {
+            return@withContext Result.failure(Exception("Base URL is empty"))
+        }
+
+        try {
+            val request = Request.Builder()
+                .url(modelsUrl)
+                .apply {
+                    if (apiKey.isNotBlank()) {
+                        addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                    }
+                }
+                .addHeader("Accept", "application/json")
+                .addHeader("X-Title", "vivimusic")
+                .get()
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string()
+                if (!response.isSuccessful) {
+                    val errorMsg = try {
+                        JSONObject(body ?: "").optJSONObject("error")?.optString("message")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "HTTP ${response.code}: ${response.message}"
+                    } catch (_: Exception) {
+                        "HTTP ${response.code}: ${response.message}"
+                    }
+                    return@withContext Result.failure(Exception(errorMsg))
+                }
+
+                if (body.isNullOrBlank()) {
+                    return@withContext Result.success(emptyList())
+                }
+
+                val trimmed = body.trim()
+                val models = linkedSetOf<String>()
+
+                fun extractFromArray(array: JSONArray) {
+                    for (i in 0 until array.length()) {
+                        val item = array.opt(i)
+                        when (item) {
+                            is String -> if (item.isNotBlank()) models.add(item.trim())
+                            is JSONObject -> {
+                                val id = item.optString("id").takeIf { it.isNotBlank() }
+                                    ?: item.optString("name").takeIf { it.isNotBlank() }
+                                    ?: item.optString("model").takeIf { it.isNotBlank() }
+                                if (id != null) {
+                                    models.add(id.removePrefix("models/").trim())
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (trimmed.startsWith("[")) {
+                    extractFromArray(JSONArray(trimmed))
+                } else {
+                    val root = JSONObject(trimmed)
+                    root.optJSONArray("data")?.let { extractFromArray(it) }
+                    if (models.isEmpty()) {
+                        root.optJSONArray("models")?.let { extractFromArray(it) }
+                    }
+                }
+
+                Result.success(models.toList().sorted())
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

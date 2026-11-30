@@ -313,7 +313,7 @@ fun SettingsScreen(
                 add(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.translate),
-                        title = { Text(stringResource(R.string.ai_lyrics_translation)) },
+                        title = { Text(stringResource(R.string.ai_integration_settings)) },
                         description = { Text(stringResource(R.string.setting_ai_lyrics_translation_desc)) },
                         onClick = { navController.navigate("settings/ai") }
                     )

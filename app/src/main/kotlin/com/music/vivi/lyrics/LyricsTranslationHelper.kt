@@ -25,28 +25,37 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import timber.log.Timber
 import java.util.Locale
 
 object LyricsTranslationHelper {
+    const val MODE_TRANSLATION = "Literal"
+    const val MODE_TRANSCRIPTION = "Transcribed"
+    private const val MODE_DUAL_V2 = "DualV2"
+
     private val _status = MutableStateFlow<TranslationStatus>(TranslationStatus.Idle)
     val status: StateFlow<TranslationStatus> = _status.asStateFlow()
 
-    // Single source of truth for whether translations are currently active in the UI
+    // Authoritative active flags for AI translation and AI transcription
     private val _hasActiveTranslations = MutableStateFlow(false)
     val hasActiveTranslations: StateFlow<Boolean> = _hasActiveTranslations.asStateFlow()
 
-    private val _manualTrigger = MutableSharedFlow<Unit>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
-    )
-    val manualTrigger: SharedFlow<Unit> = _manualTrigger.asSharedFlow()
+    private val _hasActiveTranscriptions = MutableStateFlow(false)
+    val hasActiveTranscriptions: StateFlow<Boolean> = _hasActiveTranscriptions.asStateFlow()
 
     private val _clearTranslationsTrigger = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
     )
     val clearTranslationsTrigger: SharedFlow<Unit> = _clearTranslationsTrigger.asSharedFlow()
+
+    private val _clearTranscriptionsTrigger = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    val clearTranscriptionsTrigger: SharedFlow<Unit> = _clearTranscriptionsTrigger.asSharedFlow()
 
     private val _translationSaved = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
@@ -55,13 +64,26 @@ object LyricsTranslationHelper {
     val translationSaved: SharedFlow<Unit> = _translationSaved.asSharedFlow()
 
     private var translationJob: Job? = null
+    private var transcriptionJob: Job? = null
     private var isCompositionActive = true
 
-    // Cache for translations: key = hash of (lyrics content + mode + language), value = list of translations
+    // Cache for AI outputs: key = hash of (lyrics content + mode + language)
     private val translationCache = mutableMapOf<String, List<String>>()
 
     private fun getCacheKey(lyricsText: String, mode: String, language: String): String =
         "${lyricsText.hashCode()}_${mode}_$language"
+
+    fun isAiConfigured(
+        provider: String,
+        openRouterApiKey: String,
+        deeplApiKey: String,
+        baseUrl: String,
+        model: String,
+    ): Boolean = when (provider) {
+        "DeepL" -> deeplApiKey.isNotBlank()
+        "Custom" -> baseUrl.isNotBlank() && (openRouterApiKey.isNotBlank() || model.isNotBlank())
+        else -> openRouterApiKey.isNotBlank()
+    }
 
     /**
      * Try to parse partial JSON array from streaming content.
@@ -111,37 +133,146 @@ object LyricsTranslationHelper {
         return result
     }
 
-    fun getCachedTranslations(lyrics: List<LyricsEntry>, mode: String, language: String): List<String>? {
-        val lyricsText = lyrics.filter { it.text.isNotBlank() }.joinToString("\n") { it.text }
-        val key = getCacheKey(lyricsText, mode, language)
-        return translationCache[key]
+    private data class StoredAiPayloads(
+        val translation: List<String>? = null,
+        val transcription: List<String>? = null,
+    )
+
+    private fun decodeStoredPayloads(entity: LyricsEntity?, targetLanguage: String): StoredAiPayloads {
+        if (entity == null || entity.translatedLyrics.isBlank()) return StoredAiPayloads()
+        if (entity.translationLanguage != targetLanguage) return StoredAiPayloads()
+
+        return when (entity.translationMode) {
+            MODE_DUAL_V2 -> {
+                try {
+                    val obj = JSONObject(entity.translatedLyrics)
+                    val transArr = obj.optJSONArray("translation")
+                    val trscrArr = obj.optJSONArray("transcription")
+                    val translation = transArr?.let { arr ->
+                        List(arr.length()) { i -> arr.optString(i) }
+                    }?.takeIf { it.isNotEmpty() }
+                    val transcription = trscrArr?.let { arr ->
+                        List(arr.length()) { i -> arr.optString(i) }
+                    }?.takeIf { it.isNotEmpty() }
+                    StoredAiPayloads(translation = translation, transcription = transcription)
+                } catch (_: Exception) {
+                    StoredAiPayloads()
+                }
+            }
+            MODE_TRANSCRIPTION -> {
+                StoredAiPayloads(transcription = entity.translatedLyrics.lines())
+            }
+            MODE_TRANSLATION, "" -> {
+                StoredAiPayloads(translation = entity.translatedLyrics.lines())
+            }
+            else -> StoredAiPayloads()
+        }
     }
 
-    fun applyCachedTranslations(lyrics: List<LyricsEntry>, mode: String, language: String): Boolean {
-        val cached = getCachedTranslations(lyrics, mode, language) ?: return false
+    private fun encodeStoredPayloads(
+        entity: LyricsEntity,
+        targetLanguage: String,
+        payloads: StoredAiPayloads,
+    ): LyricsEntity {
+        val hasTrans = !payloads.translation.isNullOrEmpty()
+        val hasTrscr = !payloads.transcription.isNullOrEmpty()
+        return when {
+            !hasTrans && !hasTrscr -> entity.copy(
+                translatedLyrics = "",
+                translationLanguage = "",
+                translationMode = "",
+            )
+            hasTrans && !hasTrscr -> entity.copy(
+                translatedLyrics = payloads.translation!!.joinToString("\n"),
+                translationLanguage = targetLanguage,
+                translationMode = MODE_TRANSLATION,
+            )
+            !hasTrans && hasTrscr -> entity.copy(
+                translatedLyrics = payloads.transcription!!.joinToString("\n"),
+                translationLanguage = targetLanguage,
+                translationMode = MODE_TRANSCRIPTION,
+            )
+            else -> {
+                val obj = JSONObject().apply {
+                    put("translation", JSONArray(payloads.translation!!))
+                    put("transcription", JSONArray(payloads.transcription!!))
+                }
+                entity.copy(
+                    translatedLyrics = obj.toString(),
+                    translationLanguage = targetLanguage,
+                    translationMode = MODE_DUAL_V2,
+                )
+            }
+        }
+    }
+
+    private fun applyLinesToEntries(
+        lyrics: List<LyricsEntry>,
+        lines: List<String>,
+        mode: String,
+    ) {
         val nonEmptyEntries = lyrics.mapIndexedNotNull { index, entry ->
             if (entry.text.isNotBlank()) index to entry else null
         }
-
-        if (cached.size >= nonEmptyEntries.size) {
-            nonEmptyEntries.forEachIndexed { idx, (originalIndex, _) ->
-                lyrics[originalIndex].translatedTextFlow.value = cached[idx]
+        nonEmptyEntries.forEachIndexed { idx, (originalIndex, _) ->
+            if (idx < lines.size) {
+                val value = lines[idx]
+                if (mode == MODE_TRANSCRIPTION) {
+                    lyrics[originalIndex].transcribedTextFlow.value = value
+                } else {
+                    lyrics[originalIndex].translatedTextFlow.value = value
+                }
             }
-            return true
         }
-        return false
     }
 
-    fun triggerManualTranslation() {
-        _manualTrigger.tryEmit(Unit)
+    private fun clearEntriesForMode(lyrics: List<LyricsEntry>, mode: String) {
+        if (mode == MODE_TRANSCRIPTION) {
+            lyrics.forEach { it.transcribedTextFlow.value = null }
+        } else {
+            lyrics.forEach { it.translatedTextFlow.value = null }
+        }
     }
 
-    fun triggerClearTranslations() {
+    fun triggerClearTranslationOnly() {
+        translationJob?.cancel()
+        translationJob = null
         _hasActiveTranslations.value = false
         _clearTranslationsTrigger.tryEmit(Unit)
     }
 
-    fun hasTranslations(lyricsEntity: LyricsEntity?): Boolean = !lyricsEntity?.translatedLyrics.isNullOrBlank()
+    fun triggerClearTranscriptionOnly() {
+        transcriptionJob?.cancel()
+        transcriptionJob = null
+        _hasActiveTranscriptions.value = false
+        _clearTranscriptionsTrigger.tryEmit(Unit)
+    }
+
+    /** Clears both AI translation and AI transcription state (e.g., when clearing lyrics cache). */
+    fun triggerClearTranslations() {
+        translationJob?.cancel()
+        translationJob = null
+        transcriptionJob?.cancel()
+        transcriptionJob = null
+        _hasActiveTranslations.value = false
+        _hasActiveTranscriptions.value = false
+        _clearTranslationsTrigger.tryEmit(Unit)
+        _clearTranscriptionsTrigger.tryEmit(Unit)
+    }
+
+    fun clearModeFromEntity(
+        lyricsEntity: LyricsEntity,
+        mode: String,
+        targetLanguage: String,
+    ): LyricsEntity {
+        val existing = decodeStoredPayloads(lyricsEntity, targetLanguage)
+        val updated = if (mode == MODE_TRANSCRIPTION) {
+            existing.copy(transcription = null)
+        } else {
+            existing.copy(translation = null)
+        }
+        return encodeStoredPayloads(lyricsEntity, targetLanguage, updated)
+    }
 
     fun clearTranslations(lyricsEntity: LyricsEntity): LyricsEntity =
         lyricsEntity.copy(
@@ -166,52 +297,67 @@ object LyricsTranslationHelper {
         isCompositionActive = false
         translationJob?.cancel()
         translationJob = null
+        transcriptionJob?.cancel()
+        transcriptionJob = null
+    }
+
+    fun cancelMode(mode: String) {
+        if (mode == MODE_TRANSCRIPTION) {
+            transcriptionJob?.cancel()
+            transcriptionJob = null
+            _hasActiveTranscriptions.value = false
+        } else {
+            translationJob?.cancel()
+            translationJob = null
+            _hasActiveTranslations.value = false
+        }
     }
 
     /**
-     * Load translations from database into lyrics entries.
+     * Attempts to load cached or persisted AI lines for [mode] without triggering network calls.
+     * Returns true if valid data was loaded and applied.
      */
-    fun loadTranslationsFromDatabase(
+    fun loadModeFromCacheOrDatabase(
         lyrics: List<LyricsEntry>,
         lyricsEntity: LyricsEntity?,
         targetLanguage: String,
         mode: String,
-    ) {
-        // Always clear translations first
-        lyrics.forEach { it.translatedTextFlow.value = null }
-
-        // Only load if all conditions are met
-        if (lyricsEntity?.translatedLyrics.isNullOrBlank()) {
-            _hasActiveTranslations.value = false
-            return
-        }
-        if (lyricsEntity.translationLanguage != targetLanguage) {
-            _hasActiveTranslations.value = false
-            return
-        }
-        if (lyricsEntity.translationMode != mode) {
-            _hasActiveTranslations.value = false
-            return
-        }
-
-        val translatedLines = lyricsEntity.translatedLyrics.lines()
+    ): Boolean {
         val nonEmptyEntries = lyrics.mapIndexedNotNull { index, entry ->
             if (entry.text.isNotBlank()) index to entry else null
         }
-
-        nonEmptyEntries.forEachIndexed { idx, (originalIndex, _) ->
-            if (idx < translatedLines.size) {
-                lyrics[originalIndex].translatedTextFlow.value = translatedLines[idx]
-            }
+        if (nonEmptyEntries.isEmpty()) {
+            clearEntriesForMode(lyrics, mode)
+            if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = false
+            else _hasActiveTranslations.value = false
+            return false
         }
 
-        // Also populate the cache with these translations so future re-translations
-        // don't need API calls. This ensures translations persist through app restarts
-        // (loaded from DB) without wasting API calls.
-        val lyricsText = lyrics.filter { it.text.isNotBlank() }.joinToString("\n") { it.text }
+        val lyricsText = nonEmptyEntries.joinToString("\n") { it.second.text }
         val cacheKey = getCacheKey(lyricsText, mode, targetLanguage)
-        translationCache[cacheKey] = translatedLines
-        _hasActiveTranslations.value = true
+
+        val memCached = translationCache[cacheKey]
+        if (memCached != null && memCached.size >= nonEmptyEntries.size) {
+            applyLinesToEntries(lyrics, memCached, mode)
+            if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = true
+            else _hasActiveTranslations.value = true
+            return true
+        }
+
+        val stored = decodeStoredPayloads(lyricsEntity, targetLanguage)
+        val storedLines = if (mode == MODE_TRANSCRIPTION) stored.transcription else stored.translation
+        if (!storedLines.isNullOrEmpty()) {
+            applyLinesToEntries(lyrics, storedLines, mode)
+            translationCache[cacheKey] = storedLines
+            if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = true
+            else _hasActiveTranslations.value = true
+            return true
+        }
+
+        clearEntriesForMode(lyrics, mode)
+        if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = false
+        else _hasActiveTranslations.value = false
+        return false
     }
 
     fun translateLyrics(
@@ -230,17 +376,19 @@ object LyricsTranslationHelper {
         songId: String = "",
         database: MusicDatabase? = null,
     ) {
-        translationJob?.cancel()
-        _status.value = TranslationStatus.Translating
+        val isTranscription = mode == MODE_TRANSCRIPTION
+        if (isTranscription) {
+            transcriptionJob?.cancel()
+        } else {
+            translationJob?.cancel()
+        }
 
-        // Clear existing translations to indicate re-translation
-        lyrics.forEach { it.translatedTextFlow.value = null }
+        _status.value = TranslationStatus.Translating(isTranscription = isTranscription)
+        clearEntriesForMode(lyrics, mode)
 
-        translationJob = scope.launch(Dispatchers.IO) {
+        val job = scope.launch(Dispatchers.IO) {
             try {
-                // Validate inputs
-                val effectiveApiKey = if (provider == "DeepL") deeplApiKey else apiKey
-                if (effectiveApiKey.isBlank()) {
+                if (!isAiConfigured(provider, apiKey, deeplApiKey, baseUrl, model)) {
                     _status.value = TranslationStatus.Error(context.getString(com.music.vivi.R.string.ai_error_api_key_required))
                     return@launch
                 }
@@ -250,7 +398,6 @@ object LyricsTranslationHelper {
                     return@launch
                 }
 
-                // Filter out empty lines and keep track of their indices
                 val nonEmptyEntries = lyrics.mapIndexedNotNull { index, entry ->
                     if (entry.text.isNotBlank()) index to entry else null
                 }
@@ -260,62 +407,43 @@ object LyricsTranslationHelper {
                     return@launch
                 }
 
-                // Create text from non-empty lines only
                 val fullText = nonEmptyEntries.joinToString("\n") { it.second.text }
 
                 // Check cache first
                 val cacheKey = getCacheKey(fullText, mode, targetLanguage)
-                val cachedTranslations = translationCache[cacheKey]
-                if (cachedTranslations != null && cachedTranslations.size >= nonEmptyEntries.size) {
-                    // Use cached translations
-                    nonEmptyEntries.forEachIndexed { idx, (originalIndex, _) ->
-                        if (idx < cachedTranslations.size) {
-                            lyrics[originalIndex].translatedTextFlow.value = cachedTranslations[idx]
-                        }
-                    }
-                    _hasActiveTranslations.value = true
-                    _status.value = TranslationStatus.Success
+                val cachedLines = translationCache[cacheKey]
+                if (cachedLines != null && cachedLines.size >= nonEmptyEntries.size) {
+                    applyLinesToEntries(lyrics, cachedLines, mode)
+                    if (isTranscription) _hasActiveTranscriptions.value = true
+                    else _hasActiveTranslations.value = true
+                    _status.value = TranslationStatus.Success(isTranscription = isTranscription)
 
-                    // Persist cached translations to DB so loadTranslationsFromDatabase can't
-                    // overwrite them with a stale empty entity (e.g. after an untranslate race).
-                    if (songId.isNotBlank() && database != null) {
-                        try {
-                            val currentLyrics = database.lyrics(songId).first()
-                            if (currentLyrics != null && currentLyrics.translatedLyrics.isNullOrBlank()) {
-                                database.query {
-                                    upsert(
-                                        currentLyrics.copy(
-                                            translatedLyrics = cachedTranslations.joinToString("\n"),
-                                            translationLanguage = targetLanguage,
-                                            translationMode = mode,
-                                        ),
-                                    )
-                                }
-                                _translationSaved.tryEmit(Unit)
-                            }
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to persist cached translations to database")
-                        }
-                    }
+                    persistModeToDatabase(
+                        songId = songId,
+                        database = database,
+                        targetLanguage = targetLanguage,
+                        mode = mode,
+                        lines = cachedLines,
+                    )
 
-                    delay(3000)
+                    delay(2500)
                     if (_status.value is TranslationStatus.Success && isCompositionActive) {
                         _status.value = TranslationStatus.Idle
                     }
                     return@launch
                 }
 
-                // Validate language for all modes
                 if (targetLanguage.isBlank()) {
                     _status.value = TranslationStatus.Error(context.getString(com.music.vivi.R.string.ai_error_language_required))
                     return@launch
                 }
 
-                // Convert language code to full language name for better AI understanding
                 val fullLanguageName = LanguageCodeToName[targetLanguage]
                     ?: try {
                         Locale.forLanguageTag(targetLanguage).displayLanguage.takeIf { it.isNotBlank() && it != targetLanguage }
-                    } catch (e: Exception) { null }
+                    } catch (_: Exception) {
+                        null
+                    }
                     ?: targetLanguage
 
                 val result = if (provider == "DeepL") {
@@ -327,7 +455,7 @@ object LyricsTranslationHelper {
                         formality = deeplFormality,
                     )
                 } else if (provider == "Mistral") {
-                    Timber.d("Using Mistral for translation")
+                    Timber.d("Using Mistral for $mode")
                     MistralService.translate(
                         text = fullText,
                         targetLanguage = fullLanguageName,
@@ -336,8 +464,8 @@ object LyricsTranslationHelper {
                         mode = mode,
                     )
                 } else if (useStreaming && provider != "Custom") {
-                    Timber.d("Using streaming for translation with provider: $provider")
-                    var translatedLines: List<String>? = null
+                    Timber.d("Using streaming for $mode with provider: $provider")
+                    var outputLines: List<String>? = null
                     var hasError = false
                     var errorMessage = ""
                     val contentAccumulator = StringBuilder()
@@ -358,18 +486,24 @@ object LyricsTranslationHelper {
                                 val partialContent = contentAccumulator.toString()
                                 val partialResult = tryParsePartialTranslation(partialContent, nonEmptyEntries.size)
                                 if (partialResult.isNotEmpty()) {
-                                    partialResult.forEachIndexed { idx, translation ->
-                                        if (idx < nonEmptyEntries.size && translation.isNotBlank()) {
+                                    partialResult.forEachIndexed { idx, line ->
+                                        if (idx < nonEmptyEntries.size && line.isNotBlank()) {
                                             val originalIndex = nonEmptyEntries[idx].first
-                                            lyrics[originalIndex].translatedTextFlow.value = translation
+                                            if (isTranscription) {
+                                                lyrics[originalIndex].transcribedTextFlow.value = line
+                                            } else {
+                                                lyrics[originalIndex].translatedTextFlow.value = line
+                                            }
                                         }
                                     }
-                                    _status.value = TranslationStatus.Translating
+                                    if (isTranscription) _hasActiveTranscriptions.value = true
+                                    else _hasActiveTranslations.value = true
+                                    _status.value = TranslationStatus.Translating(isTranscription = isTranscription)
                                 }
                             }
                             is OpenRouterStreamingService.StreamChunk.Complete -> {
                                 Timber.d("Streaming complete with ${chunk.translatedLines.size} lines")
-                                translatedLines = chunk.translatedLines
+                                outputLines = chunk.translatedLines
                             }
                             is OpenRouterStreamingService.StreamChunk.Error -> {
                                 Timber.e("Streaming error: ${chunk.message}")
@@ -379,16 +513,15 @@ object LyricsTranslationHelper {
                         }
                     }
 
-                    Timber.d("Streaming collection complete. hasError=$hasError, translatedLines=${translatedLines?.size}")
                     if (hasError) {
                         Result.failure(Exception(errorMessage))
-                    } else if (translatedLines != null) {
-                        Result.success(translatedLines)
+                    } else if (outputLines != null) {
+                        Result.success(outputLines!!)
                     } else {
-                        Result.failure(Exception("No translation received"))
+                        Result.failure(Exception("No result received"))
                     }
                 } else {
-                    Timber.d("Using non-streaming for translation")
+                    Timber.d("Using non-streaming for $mode")
                     OpenRouterService.translate(
                         text = fullText,
                         targetLanguage = fullLanguageName,
@@ -399,67 +532,27 @@ object LyricsTranslationHelper {
                     )
                 }
 
-                result.onSuccess { translatedLines ->
+                result.onSuccess { outputLines ->
                     if (!isCompositionActive) {
                         return@onSuccess
                     }
 
-                    // Cache the translations
-                    val cacheKey2 = getCacheKey(fullText, mode, targetLanguage)
-                    translationCache[cacheKey2] = translatedLines
+                    translationCache[cacheKey] = outputLines
 
-                    // Save to database if songId is provided
-                    if (songId.isNotBlank() && database != null) {
-                        scope.launch(Dispatchers.IO) {
-                            try {
-                                val currentLyrics = database.lyrics(songId).first()
-                                if (currentLyrics != null) {
-                                    database.query {
-                                        upsert(
-                                            currentLyrics.copy(
-                                                translatedLyrics = translatedLines.joinToString("\n"),
-                                                translationLanguage = targetLanguage,
-                                                translationMode = mode,
-                                            ),
-                                        )
-                                    }
-                                    // Signal that translations have been saved
-                                    _translationSaved.tryEmit(Unit)
-                                }
-                            } catch (e: Exception) {
-                                timber.log.Timber.e(e, "Failed to save translated lyrics to database")
-                            }
-                        }
-                    }
+                    persistModeToDatabase(
+                        songId = songId,
+                        database = database,
+                        targetLanguage = targetLanguage,
+                        mode = mode,
+                        lines = outputLines,
+                    )
 
-                    // Map translations back to original non-empty entries only
-                    val expectedCount = nonEmptyEntries.size
+                    applyLinesToEntries(lyrics, outputLines, mode)
+                    if (isTranscription) _hasActiveTranscriptions.value = true
+                    else _hasActiveTranslations.value = true
+                    _status.value = TranslationStatus.Success(isTranscription = isTranscription)
 
-                    when {
-                        translatedLines.size >= expectedCount -> {
-                            nonEmptyEntries.forEachIndexed { idx, (originalIndex, _) ->
-                                lyrics[originalIndex].translatedTextFlow.value = translatedLines[idx]
-                            }
-                            _hasActiveTranslations.value = true
-                            _status.value = TranslationStatus.Success
-                        }
-                        translatedLines.size < expectedCount -> {
-                            translatedLines.forEachIndexed { idx, translation ->
-                                if (idx < nonEmptyEntries.size) {
-                                    val originalIndex = nonEmptyEntries[idx].first
-                                    lyrics[originalIndex].translatedTextFlow.value = translation
-                                }
-                            }
-                            _hasActiveTranslations.value = true
-                            _status.value = TranslationStatus.Success
-                        }
-                        else -> {
-                            _status.value = TranslationStatus.Error(context.getString(com.music.vivi.R.string.ai_error_unexpected))
-                        }
-                    }
-
-                    // Auto-hide success message after 3 seconds
-                    delay(3000)
+                    delay(2500)
                     if (_status.value is TranslationStatus.Success && isCompositionActive) {
                         _status.value = TranslationStatus.Idle
                     }
@@ -478,12 +571,44 @@ object LyricsTranslationHelper {
                 }
             }
         }
+
+        if (isTranscription) {
+            transcriptionJob = job
+        } else {
+            translationJob = job
+        }
+    }
+
+    private suspend fun persistModeToDatabase(
+        songId: String,
+        database: MusicDatabase?,
+        targetLanguage: String,
+        mode: String,
+        lines: List<String>,
+    ) {
+        if (songId.isBlank() || database == null) return
+        try {
+            val currentLyrics = database.lyrics(songId).first() ?: return
+            val existing = decodeStoredPayloads(currentLyrics, targetLanguage)
+            val updated = if (mode == MODE_TRANSCRIPTION) {
+                existing.copy(transcription = lines)
+            } else {
+                existing.copy(translation = lines)
+            }
+            val encoded = encodeStoredPayloads(currentLyrics, targetLanguage, updated)
+            database.query {
+                upsert(encoded)
+            }
+            _translationSaved.tryEmit(Unit)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to save AI lyrics ($mode) to database")
+        }
     }
 
     sealed class TranslationStatus {
         data object Idle : TranslationStatus()
-        data object Translating : TranslationStatus()
-        data object Success : TranslationStatus()
+        data class Translating(val isTranscription: Boolean = false) : TranslationStatus()
+        data class Success(val isTranscription: Boolean = false) : TranslationStatus()
         data class Error(val message: String) : TranslationStatus()
     }
 }
