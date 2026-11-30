@@ -2,6 +2,7 @@ package com.music.vivi.ui.player.lyricsanimation
 
 import androidx.compose.ui.unit.dp
 import com.music.vivi.lyrics.LyricsEntry
+import java.text.Normalizer
 
 val WORD_RISE = 2.dp
 val WIPE_FEATHER = 30.dp
@@ -138,19 +139,16 @@ class ViviLyricLine(
     val text: String,
     val words: List<LyricWord> = emptyList(),
     val sungUntilMs: Long? = null,
+    private val precomputedSpans: List<IntRange>? = null,
 ) {
     val isGap: Boolean get() = text.isBlank()
     val isWordSynced: Boolean get() = words.isNotEmpty()
 
     val wordSpans: List<IntRange> by lazy(LazyThreadSafetyMode.NONE) {
-        var offset = 0
-        words.map { word ->
-            val start = text.indexOf(word.text, offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: text.indexOf(word.text.trim(), offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: offset.coerceAtMost(text.length)
-            val end = (start + word.text.length).coerceAtMost(text.length)
-            offset = end
-            start until end
+        if (precomputedSpans != null && precomputedSpans.size == words.size) {
+            precomputedSpans
+        } else {
+            resolveWordSpans(text, words.map { it.text })
         }
     }
 
@@ -160,7 +158,11 @@ class ViviLyricLine(
             if (word.syllables.isEmpty()) {
                 listOf(span)
             } else {
-                word.syllables.map { (span.first + it.startChar) until (span.first + it.endChar) }
+                word.syllables.map {
+                    val s = (span.first + it.startChar).coerceIn(0, text.length)
+                    val e = (span.first + it.endChar).coerceIn(s, text.length)
+                    s until e
+                }
             }
         }
     }
@@ -213,47 +215,216 @@ class ViviLyricLine(
 
     fun revealedChars(positionMs: Long): Float {
         if (words.isEmpty()) return if (positionMs >= timeMs) text.length.toFloat() else 0f
-        var offset = 0
         words.forEachIndexed { index, word ->
-            val start = text.indexOf(word.text, offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: text.indexOf(word.text.trim(), offset, ignoreCase = true).takeIf { it >= 0 }
-                ?: offset.coerceAtMost(text.length)
-            val end = (start + word.text.length).coerceAtMost(text.length)
+            val span = wordSpans.getOrNull(index) ?: (0 until 0)
+            val start = span.first
+            val end = (span.last + 1).coerceIn(start, text.length)
             if (positionMs < word.startMs) return start.toFloat()
-            if (positionMs < word.endMs) return start + word.charsSungAt(positionMs)
+            if (positionMs < word.endMs) {
+                val spanLen = (end - start).coerceAtLeast(0)
+                val wordLen = word.text.length.coerceAtLeast(1)
+                val sung = word.charsSungAt(positionMs) * spanLen / wordLen
+                return start + sung
+            }
             val next = words.getOrNull(index + 1)
             if (next != null && positionMs < next.startMs) {
-                val gapStart = text.indexOf(next.text, end, ignoreCase = true).takeIf { it >= 0 } ?: end
+                val nextSpan = wordSpans.getOrNull(index + 1)
+                val gapStart = nextSpan?.first?.coerceAtLeast(end) ?: end
                 val pause = (next.startMs - word.endMs).coerceAtLeast(1L)
                 val through = (positionMs - word.endMs).toFloat() / pause
                 return end + through * (gapStart - end)
             }
-            offset = end
         }
         return text.length.toFloat()
     }
 }
 
 fun LyricsEntry.toViviLyricLine(nextEntryTime: Long?): ViviLyricLine {
-    val wordList = if (words != null && words.isNotEmpty()) {
-        words.map { wt ->
-            val startMs = (wt.startTime * 1000).toLong()
-            val endMs = maxOf(startMs + 50L, (wt.endTime * 1000).toLong())
-            LyricWord(
-                startMs = startMs,
-                endMs = endMs,
-                text = wt.text,
-            )
-        }
-    } else {
-        emptyList()
+    if (words.isNullOrEmpty()) {
+        return ViviLyricLine(
+            timeMs = time,
+            text = text,
+            words = emptyList(),
+            sungUntilMs = nextEntryTime,
+        )
     }
+
+    val rawSpans = resolveWordSpans(text, words.map { it.text })
+    val groupedWords = ArrayList<LyricWord>(words.size)
+    val groupedSpans = ArrayList<IntRange>(words.size)
+
+    var i = 0
+    while (i < words.size) {
+        val firstWt = words[i]
+        val firstSpan = rawSpans[i]
+        val groupStart = firstSpan.first
+        var groupEnd = (firstSpan.last + 1).coerceIn(groupStart, text.length)
+        val groupStartMs = (firstWt.startTime * 1000).toLong()
+        var groupEndMs = maxOf(groupStartMs + 50L, (firstWt.endTime * 1000).toLong())
+
+        var j = i + 1
+        while (j < words.size) {
+            val nextSpan = rawSpans[j]
+            val nextStart = nextSpan.first
+            val nextEnd = (nextSpan.last + 1).coerceIn(nextStart, text.length)
+            if (nextStart == groupEnd && nextEnd > nextStart && groupEnd > groupStart) {
+                val prevChar = text[groupEnd - 1]
+                val nextChar = text[nextStart]
+                val canJoin = if (prevChar.isSpacelessScript() || nextChar.isSpacelessScript()) {
+                    nextChar.isCombiningMark()
+                } else {
+                    !prevChar.isWhitespace() && !nextChar.isWhitespace()
+                }
+                if (canJoin) {
+                    val nextStartMs = (words[j].startTime * 1000).toLong()
+                    val nextEndMs = maxOf(nextStartMs + 20L, (words[j].endTime * 1000).toLong())
+                    groupEnd = nextEnd
+                    groupEndMs = maxOf(groupEndMs, nextEndMs)
+                    j++
+                    continue
+                }
+            }
+            break
+        }
+
+        if (j == i + 1) {
+            val matchedText = if (groupEnd > groupStart) text.substring(groupStart, groupEnd) else firstWt.text
+            groupedWords.add(
+                LyricWord(
+                    startMs = groupStartMs,
+                    endMs = groupEndMs,
+                    text = matchedText,
+                )
+            )
+            groupedSpans.add(groupStart until groupEnd)
+        } else {
+            val mergedText = text.substring(groupStart, groupEnd)
+            val syllables = ArrayList<LyricSyllable>(j - i)
+            for (k in i until j) {
+                val kSpan = rawSpans[k]
+                val sStart = (kSpan.first - groupStart).coerceIn(0, mergedText.length)
+                val sEnd = ((kSpan.last + 1) - groupStart).coerceIn(sStart, mergedText.length)
+                val sStartMs = (words[k].startTime * 1000).toLong()
+                val sEndMs = maxOf(sStartMs + 20L, (words[k].endTime * 1000).toLong())
+                syllables.add(
+                    LyricSyllable(
+                        startMs = sStartMs,
+                        endMs = sEndMs,
+                        startChar = sStart,
+                        endChar = sEnd,
+                    )
+                )
+            }
+            groupedWords.add(
+                LyricWord(
+                    startMs = groupStartMs,
+                    endMs = maxOf(groupStartMs + 50L, groupEndMs),
+                    text = mergedText,
+                    syllables = syllables,
+                )
+            )
+            groupedSpans.add(groupStart until groupEnd)
+        }
+        i = j
+    }
+
     return ViviLyricLine(
         timeMs = time,
         text = text,
-        words = wordList,
+        words = groupedWords,
         sungUntilMs = nextEntryTime,
+        precomputedSpans = groupedSpans,
     )
+}
+
+internal fun resolveWordSpans(text: String, wordTexts: List<String>): List<IntRange> {
+    if (wordTexts.isEmpty()) return emptyList()
+    val tokenSpans = buildList {
+        var idx = 0
+        while (idx < text.length) {
+            while (idx < text.length && text[idx].isWhitespace()) idx++
+            if (idx >= text.length) break
+            val start = idx
+            while (idx < text.length && !text[idx].isWhitespace()) idx++
+            add(start until idx)
+        }
+    }
+
+    var offset = 0
+    var fallbackTokenIdx = 0
+    return wordTexts.map { rawWord ->
+        val trimmed = rawWord.trim()
+        var searchFrom = offset
+        if (trimmed.isNotEmpty()) {
+            while (searchFrom < text.length && text[searchFrom].isWhitespace()) searchFrom++
+        }
+
+        val directStart = if (trimmed.isNotEmpty()) {
+            text.indexOf(trimmed, searchFrom, ignoreCase = true)
+        } else {
+            text.indexOf(rawWord, offset, ignoreCase = true)
+        }
+
+        val range: IntRange = if (directStart >= 0) {
+            val len = if (trimmed.isNotEmpty()) trimmed.length else rawWord.length
+            val end = (directStart + len).coerceAtMost(text.length)
+            directStart until end
+        } else if (trimmed.isNotEmpty()) {
+            val targetNfc = normalizeForSpanMatch(trimmed)
+            var matched: IntRange? = null
+            for (tIdx in fallbackTokenIdx until tokenSpans.size) {
+                val candidateRange = tokenSpans[tIdx]
+                if (candidateRange.last + 1 <= searchFrom) continue
+                val candidateText = text.substring(candidateRange.first, candidateRange.last + 1)
+                val candidateNfc = normalizeForSpanMatch(candidateText)
+                if (candidateNfc.equals(targetNfc, ignoreCase = true) ||
+                    (targetNfc.isNotEmpty() && (candidateNfc.contains(targetNfc, ignoreCase = true) || targetNfc.contains(candidateNfc, ignoreCase = true)))
+                ) {
+                    matched = candidateRange
+                    fallbackTokenIdx = tIdx + 1
+                    break
+                }
+            }
+            matched ?: if (wordTexts.size == tokenSpans.size && fallbackTokenIdx < tokenSpans.size) {
+                val tok = tokenSpans[fallbackTokenIdx]
+                fallbackTokenIdx++
+                tok
+            } else {
+                val start = searchFrom.coerceAtMost(text.length)
+                val end = (start + trimmed.length).coerceAtMost(text.length)
+                start until end
+            }
+        } else {
+            val start = offset.coerceAtMost(text.length)
+            val end = (start + rawWord.length).coerceAtMost(text.length)
+            start until end
+        }
+
+        val resolvedEnd = (range.last + 1).coerceIn(0, text.length)
+        offset = maxOf(offset, resolvedEnd)
+        while (fallbackTokenIdx < tokenSpans.size && tokenSpans[fallbackTokenIdx].last < offset) {
+            fallbackTokenIdx++
+        }
+        range
+    }
+}
+
+private fun normalizeForSpanMatch(s: String): String {
+    val nfc = Normalizer.normalize(s, Normalizer.Form.NFC)
+    val sb = StringBuilder(nfc.length)
+    for (c in nfc) {
+        val code = c.code
+        // Ignore zero-width joiners and optional Arabic/Urdu harakat marks during fallback comparison
+        if (code == 0x200C || code == 0x200D ||
+            code in 0x064B..0x065F ||
+            code == 0x0670 ||
+            code in 0x06D6..0x06ED
+        ) {
+            continue
+        }
+        sb.append(c)
+    }
+    return sb.toString()
 }
 
 private const val RISE_MS = 700f
@@ -298,12 +469,63 @@ private fun decayRate(length: Int, heldMs: Float): Float {
     return minOf(strength, GROW_DECAY_MAX)
 }
 
+internal fun String.containsRtlScript(): Boolean {
+    for (c in this) {
+        val dir = Character.getDirectionality(c)
+        if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
+            dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+        ) {
+            return true
+        }
+    }
+    return false
+}
+
+internal fun String.containsComplexIndicOrSeaScript(): Boolean {
+    for (c in this) {
+        val code = c.code
+        if (code in 0x0900..0x0FFF || // Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, Sinhala, Thai, Lao, Tibetan
+            code in 0x1000..0x109F || // Myanmar
+            code in 0x1780..0x17FF || // Khmer
+            code in 0x1CD0..0x1CFF || // Vedic Extensions
+            code in 0xA8E0..0xA8FF    // Devanagari Extended
+        ) {
+            return true
+        }
+    }
+    return false
+}
+
 private fun Char.isBlockScript(): Boolean =
     this in '一'..'鿿' || this in '぀'..'ゟ' ||
         this in '゠'..'ヿ' || this in '가'..'힯'
 
+private fun Char.isSpacelessScript(): Boolean =
+    isBlockScript() ||
+        this in '\u0E00'..'\u0FFF' || // Thai, Lao, Tibetan
+        this in '\u1000'..'\u109F' || // Myanmar
+        this in '\u1780'..'\u17FF'    // Khmer
+
+private fun Char.isCombiningMark(): Boolean {
+    val type = Character.getType(this)
+    return type == Character.NON_SPACING_MARK.toInt() ||
+        type == Character.COMBINING_SPACING_MARK.toInt() ||
+        type == Character.ENCLOSING_MARK.toInt()
+}
+
 private fun Char.isJoinedScript(): Boolean =
-    this in '\u0590'..'\u08FF' || this in '\u0900'..'\u0DFF'
+    this in '\u0300'..'\u036F' ||
+        this in '\u0590'..'\u08FF' ||
+        this in '\u0900'..'\u0FFF' ||
+        this in '\u1000'..'\u109F' ||
+        this in '\u1780'..'\u17FF' ||
+        this in '\u1CD0'..'\u1CFF' ||
+        this in '\uA8E0'..'\uA8FF' ||
+        this in '\uFB50'..'\uFDFF' ||
+        this in '\uFE70'..'\uFEFF' ||
+        this == '\u200C' ||
+        this == '\u200D' ||
+        isSurrogate()
 
 private const val GROW_MAX_CHARS = 7
 private const val GROW_MIN_SOLO_MS = 1_100L

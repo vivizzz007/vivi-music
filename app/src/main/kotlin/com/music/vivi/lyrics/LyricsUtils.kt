@@ -23,6 +23,9 @@ object LyricsUtils {
     // Regex for agent and background markers
     private val AGENT_REGEX = "\\{agent:([^}]+)\\}".toRegex()
     private val BACKGROUND_REGEX = "^\\{bg\\}".toRegex()
+    // Matches leading LRC/placeholder timestamps like [00:00:00], [00:00.00], [00:00.000], [00:00]
+    private val LEADING_TIMESTAMP_PREFIX_REGEX = "^\\s*(?:\\[\\d{1,2}:\\d{2}(?:[:.]\\d{2,3})?\\]\\s*)+".toRegex()
+    private val INLINE_WORD_TIMESTAMP_REGEX = "<\\d{1,2}:\\d{2}(?:[:.]\\d{2,3})?>\\s*".toRegex()
 
     private val KANA_ROMAJI_MAP: Map<String, String> = mapOf(
         // Digraphs (Yōon - combinations like kya, sho)
@@ -399,6 +402,43 @@ object LyricsUtils {
             parseRichSyncLyrics(lines)
         } else {
             parseStandardLyrics(lines)
+        }
+    }
+
+    /**
+     * Returns true only when [lyrics] contains real non-zero LRC timestamps.
+     * Placeholder zero-timestamped lines such as "[00:00:00] abcd" or "[00:00.00] abcd"
+     * across the entire track are treated as non-synced plain lyrics.
+     */
+    fun isSyncedLyrics(lyrics: String?): Boolean {
+        val trimmed = lyrics?.trim() ?: return false
+        if (trimmed.isEmpty() || !trimmed.startsWith("[")) return false
+        val parsed = parseLyrics(trimmed)
+        if (parsed.isEmpty()) return false
+        return parsed.any { entry ->
+            entry.time > 0L || (entry.words?.any { it.startTime > 0.0 || it.endTime > 0.0 } == true)
+        }
+    }
+
+    /**
+     * Parses plain (non-synced) lyrics, stripping any zero/placeholder timestamp prefixes
+     * such as "[00:00:00]" or "[00:00.00]" and metadata tags so lines render cleanly.
+     */
+    fun parsePlainLyrics(lyrics: String): List<LyricsEntry> {
+        val cleanedLines = lyrics.lines().mapNotNull { rawLine ->
+            val trimmed = rawLine.trim()
+            // Skip companion word-timing metadata lines if present
+            if (trimmed.startsWith("<") && trimmed.endsWith(">") && trimmed.contains("|")) {
+                return@mapNotNull null
+            }
+            var text = rawLine.replaceFirst(LEADING_TIMESTAMP_PREFIX_REGEX, "")
+            text = text.replace(INLINE_WORD_TIMESTAMP_REGEX, "")
+            text = text.replaceFirst(AGENT_REGEX, "")
+            text = text.replaceFirst(BACKGROUND_REGEX, "")
+            text.trim()
+        }
+        return cleanedLines.mapIndexed { index, line ->
+            LyricsEntry(index * 100L, line)
         }
     }
     

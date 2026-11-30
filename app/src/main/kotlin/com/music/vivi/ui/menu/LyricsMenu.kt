@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,16 +78,18 @@ import com.music.vivi.viewmodels.LyricsMenuViewModel
 import com.music.vivi.constants.OpenRouterApiKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
+import com.music.vivi.constants.EnableAiTranslationKey
+import com.music.vivi.constants.EnableAiTranscriptionKey
 import com.music.vivi.constants.TranslateLanguageKey
 import com.music.vivi.constants.TranslateLyricsKey
-import com.music.vivi.constants.TranslateModeKey
 import com.music.vivi.constants.LyricsRomanizeKey
 import com.music.vivi.constants.OpenRouterBaseUrlKey
 import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.DeeplFormalityKey
+import com.music.vivi.lyrics.LyricsRomanizationHelper
 import com.music.vivi.lyrics.LyricsTranslationHelper
+import com.music.vivi.lyrics.LyricsUtils
 import com.music.vivi.utils.rememberPreference
-import androidx.compose.runtime.collectAsState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,17 +108,24 @@ fun LyricsMenu(
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
     val aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
-    val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     val openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
+    var enableAiTranslation by rememberPreference(EnableAiTranslationKey, false)
+    var enableAiTranscription by rememberPreference(EnableAiTranscriptionKey, false)
     val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
 
-    val hasApiKey = if (aiProvider == "DeepL") deeplApiKey.isNotBlank() else openRouterApiKey.isNotBlank()
+    val isAiConfigured = LyricsTranslationHelper.isAiConfigured(
+        provider = aiProvider,
+        openRouterApiKey = openRouterApiKey,
+        deeplApiKey = deeplApiKey,
+        baseUrl = openRouterBaseUrl,
+        model = openRouterModel,
+    )
+    val supportsAiTranscription = aiProvider != "DeepL"
+    val hasActiveLocalRomanization by LyricsRomanizationHelper.hasActiveLocalRomanization.collectAsState()
 
-    // Observe the authoritative translation-active state from the singleton; this persists
-    // correctly across menu open/close cycles and avoids the lyricsProvider() race condition.
-    val hasTranslations by LyricsTranslationHelper.hasActiveTranslations.collectAsState()
+    var showTranscriptionWarningDialog by rememberSaveable { mutableStateOf(false) }
 
     var showEditDialog by rememberSaveable {
         mutableStateOf(false)
@@ -319,7 +329,7 @@ fun LyricsMenu(
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     maxLines = 1,
                                 )
-                                if (result.lyrics.startsWith("[")) {
+                                if (LyricsUtils.isSyncedLyrics(result.lyrics)) {
                                     Icon(
                                         painter = painterResource(R.drawable.sync),
                                         contentDescription = null,
@@ -384,6 +394,76 @@ fun LyricsMenu(
 
     LaunchedEffect(songProvider()) {
         lyricsOffset = songProvider()?.lyricsOffset ?: 0
+    }
+
+    val toggleAiTranslation: (Boolean) -> Unit = { enable ->
+        enableAiTranslation = enable
+        if (!enable) {
+            lyricsProvider()?.let { lyrics ->
+                val clearedLyrics = LyricsTranslationHelper.clearModeFromEntity(
+                    lyricsEntity = lyrics,
+                    mode = LyricsTranslationHelper.MODE_TRANSLATION,
+                    targetLanguage = translateLanguage,
+                )
+                database.query {
+                    upsert(clearedLyrics)
+                }
+            }
+            LyricsTranslationHelper.triggerClearTranslationOnly()
+        }
+    }
+
+    val toggleAiTranscription: (Boolean) -> Unit = { enable ->
+        if (enable) {
+            if (hasActiveLocalRomanization && romanizeLyrics) {
+                showTranscriptionWarningDialog = true
+            } else {
+                enableAiTranscription = true
+            }
+        } else {
+            enableAiTranscription = false
+            lyricsProvider()?.let { lyrics ->
+                val clearedLyrics = LyricsTranslationHelper.clearModeFromEntity(
+                    lyricsEntity = lyrics,
+                    mode = LyricsTranslationHelper.MODE_TRANSCRIPTION,
+                    targetLanguage = translateLanguage,
+                )
+                database.query {
+                    upsert(clearedLyrics)
+                }
+            }
+            LyricsTranslationHelper.triggerClearTranscriptionOnly()
+        }
+    }
+
+    if (showTranscriptionWarningDialog) {
+        AlertDialog(
+            onDismissRequest = { showTranscriptionWarningDialog = false },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.warning),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = { Text(stringResource(R.string.ai_transcription_warning_title)) },
+            text = { Text(stringResource(R.string.ai_transcription_warning_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showTranscriptionWarningDialog = false
+                        enableAiTranscription = true
+                    }
+                ) {
+                    Text(stringResource(R.string.ai_transcription_warning_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTranscriptionWarningDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
     }
 
     val configuration = LocalConfiguration.current
@@ -452,55 +532,25 @@ fun LyricsMenu(
             Material3MenuGroup(
                 expressive = true,
                 items = buildList {
-                    // Add "Translate with AI" option if AI translation is enabled and API key is configured
-                    if (hasApiKey && translateLyricsEnabled) {
+                    if (isAiConfigured && translateLyricsEnabled) {
                         add(
                             Material3MenuItemData(
-                                title = { Text(stringResource(R.string.ai_lyrics_translation)) },
+                                title = { Text(stringResource(R.string.enable_ai_translation)) },
                                 icon = {
                                     Icon(
                                         painter = painterResource(R.drawable.translate),
                                         contentDescription = null,
                                     )
                                 },
-                                onClick = {
-                                    if (hasTranslations) {
-                                        // Remove translations
-                                        lyricsProvider()?.let { lyrics ->
-                                            val clearedLyrics = LyricsTranslationHelper.clearTranslations(lyrics)
-                                            database.query {
-                                                upsert(clearedLyrics)
-                                            }
-                                            // Resets hasActiveTranslations and clears in-memory translations
-                                            LyricsTranslationHelper.triggerClearTranslations()
-                                        }
-                                    } else {
-                                        // Trigger translation
-                                        LyricsTranslationHelper.triggerManualTranslation()
-                                    }
-                                },
+                                onClick = { toggleAiTranslation(!enableAiTranslation) },
                                 trailingContent = {
                                     Switch(
-                                        checked = hasTranslations,
-                                        onCheckedChange = { newCheckedState ->
-                                            if (newCheckedState) {
-                                                // Enable translations – hasActiveTranslations updates when done
-                                                LyricsTranslationHelper.triggerManualTranslation()
-                                            } else {
-                                                // Disable translations – triggerClearTranslations resets hasActiveTranslations
-                                                lyricsProvider()?.let { lyrics ->
-                                                    val clearedLyrics = LyricsTranslationHelper.clearTranslations(lyrics)
-                                                    database.query {
-                                                        upsert(clearedLyrics)
-                                                    }
-                                                    LyricsTranslationHelper.triggerClearTranslations()
-                                                }
-                                            }
-                                        },
+                                        checked = enableAiTranslation,
+                                        onCheckedChange = toggleAiTranslation,
                                         thumbContent = {
                                             Icon(
                                                 painter = painterResource(
-                                                    id = if (hasTranslations) R.drawable.check else R.drawable.close
+                                                    id = if (enableAiTranslation) R.drawable.check else R.drawable.close
                                                 ),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(SwitchDefaults.IconSize)
@@ -510,6 +560,36 @@ fun LyricsMenu(
                                 },
                             )
                         )
+
+                        if (supportsAiTranscription) {
+                            add(
+                                Material3MenuItemData(
+                                    title = { Text(stringResource(R.string.enable_ai_transcription)) },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.language),
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = { toggleAiTranscription(!enableAiTranscription) },
+                                    trailingContent = {
+                                        Switch(
+                                            checked = enableAiTranscription,
+                                            onCheckedChange = toggleAiTranscription,
+                                            thumbContent = {
+                                                Icon(
+                                                    painter = painterResource(
+                                                        id = if (enableAiTranscription) R.drawable.check else R.drawable.close
+                                                    ),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                                )
+                                            }
+                                        )
+                                    },
+                                )
+                            )
+                        }
                     }
                     
                     add(
