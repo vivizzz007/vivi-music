@@ -199,15 +199,14 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.top_length, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.set_quick_picks, R.string.content, "settings/content", R.drawable.language),
 
-    // AI Lyrics Translation
-    SettingSearchItem(R.string.ai_lyrics_translation, null, "settings/ai", R.drawable.translate, "deepl openrouter gemini"),
-    SettingSearchItem(R.string.ai_provider, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_base_url, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_deepl_formality, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_api_key, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_model, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_translation_mode, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_target_language, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
+    // AI Integration Settings
+    SettingSearchItem(R.string.ai_integration_settings, null, "settings/ai", R.drawable.translate, "deepl openrouter gemini"),
+    SettingSearchItem(R.string.ai_provider, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_base_url, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_deepl_formality, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_api_key, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_model, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_target_language, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
 
     // Privacy
     SettingSearchItem(R.string.privacy, null, "settings/privacy", R.drawable.security),

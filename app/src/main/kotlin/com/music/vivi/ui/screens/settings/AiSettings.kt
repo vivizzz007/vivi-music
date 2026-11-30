@@ -6,45 +6,60 @@
 package com.music.vivi.ui.screens.settings
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
+import com.music.vivi.api.OpenRouterService
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.AimlApiPreset
 import com.music.vivi.constants.DeeplApiKey
@@ -55,13 +70,13 @@ import com.music.vivi.constants.OpenRouterBaseUrlKey
 import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.TranslateLanguageKey
 import com.music.vivi.constants.TranslateLyricsKey
-import com.music.vivi.constants.TranslateModeKey
 import com.music.vivi.ui.component.EnumDialog
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.TextFieldDialog
 import com.music.vivi.utils.rememberPreference
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,13 +89,14 @@ fun AiSettings(
     var openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     var openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
     var translateLanguage by rememberPreference(TranslateLanguageKey, "en")
-    var translateMode by rememberPreference(TranslateModeKey, "Literal")
     var deeplApiKey by rememberPreference(DeeplApiKey, "")
     var deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val (translateLyricsEnabled, onTranslateLyricsEnabledChange) = rememberPreference(
         TranslateLyricsKey,
         defaultValue = false
     )
+
+    val coroutineScope = rememberCoroutineScope()
 
     val aiProviders = mapOf(
         "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
@@ -163,15 +179,50 @@ fun AiSettings(
 
     var showProviderDialog by rememberSaveable { mutableStateOf(false) }
     var showProviderHelpDialog by rememberSaveable { mutableStateOf(false) }
-    var showTranslateModeDialog by rememberSaveable { mutableStateOf(false) }
-    var showTranslateModeHelpDialog by rememberSaveable { mutableStateOf(false) }
     var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
     var showApiKeyDialog by rememberSaveable { mutableStateOf(false) }
     var showDeeplApiKeyDialog by rememberSaveable { mutableStateOf(false) }
     var showDeeplFormalityDialog by rememberSaveable { mutableStateOf(false) }
     var showBaseUrlDialog by rememberSaveable { mutableStateOf(false) }
     var showModelDialog by rememberSaveable { mutableStateOf(false) }
+    var showCustomModelPickerDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomModelInput by rememberSaveable { mutableStateOf(false) }
+
+    var fetchedCustomModels by remember { mutableStateOf<List<String>>(emptyList()) }
+    var isFetchingCustomModels by remember { mutableStateOf(false) }
+    var customModelsError by remember { mutableStateOf<String?>(null) }
+    var customModelSearchQuery by rememberSaveable { mutableStateOf("") }
+
+    fun loadCustomModels() {
+        if (openRouterBaseUrl.isBlank()) {
+            fetchedCustomModels = emptyList()
+            customModelsError = null
+            isFetchingCustomModels = false
+            return
+        }
+        coroutineScope.launch {
+            isFetchingCustomModels = true
+            customModelsError = null
+            val result = OpenRouterService.fetchModels(
+                baseUrl = openRouterBaseUrl,
+                apiKey = openRouterApiKey,
+            )
+            result.onSuccess { models ->
+                fetchedCustomModels = models
+            }.onFailure { error ->
+                fetchedCustomModels = emptyList()
+                customModelsError = error.message
+            }
+            isFetchingCustomModels = false
+        }
+    }
+
+    LaunchedEffect(showCustomModelPickerDialog, openRouterBaseUrl, openRouterApiKey) {
+        if (showCustomModelPickerDialog) {
+            customModelSearchQuery = ""
+            loadCustomModels()
+        }
+    }
 
     if (showProviderHelpDialog) {
         AlertDialog(
@@ -199,42 +250,6 @@ fun AiSettings(
         )
     }
 
-    if (showTranslateModeHelpDialog) {
-        AlertDialog(
-            onDismissRequest = { showTranslateModeHelpDialog = false },
-            confirmButton = {
-                TextButton(onClick = { showTranslateModeHelpDialog = false }) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            icon = { Icon(painterResource(R.drawable.info), null) },
-            title = { Text(stringResource(R.string.ai_translation_mode)) },
-            text = { 
-                Column {
-                    Text(
-                        text = "${stringResource(R.string.ai_translation_literal)}:",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_translation_literal_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                    
-                    Text(
-                        text = "${stringResource(R.string.ai_translation_transcribed)}:",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_translation_transcribed_desc),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        )
-    }
-
     if (showProviderDialog) {
         EnumDialog(
             onDismiss = { showProviderDialog = false },
@@ -245,39 +260,20 @@ fun AiSettings(
                 } else {
                     openRouterBaseUrl = ""
                 }
-                // Set model to first available model for the selected provider
                 val modelsForProvider = modelsByProvider[it] ?: listOf()
                 openRouterModel = if (modelsForProvider.isNotEmpty()) {
                     modelsForProvider[0]
                 } else {
                     ""
                 }
+                fetchedCustomModels = emptyList()
+                customModelsError = null
                 showProviderDialog = false
             },
             title = stringResource(R.string.ai_provider),
             current = aiProvider,
             values = aiProviders.keys.toList(),
             valueText = { it }
-        )
-    }
-
-    if (showTranslateModeDialog) {
-        EnumDialog(
-            onDismiss = { showTranslateModeDialog = false },
-            onSelect = {
-                translateMode = it
-                showTranslateModeDialog = false
-            },
-            title = stringResource(R.string.ai_translation_mode),
-            current = translateMode,
-            values = listOf("Literal", "Transcribed"),
-            valueText = {
-                when (it) {
-                    "Literal" -> stringResource(R.string.ai_translation_literal)
-                    "Transcribed" -> stringResource(R.string.ai_translation_transcribed)
-                    else -> it
-                }
-            }
         )
     }
 
@@ -349,6 +345,8 @@ fun AiSettings(
             initialTextFieldValue = TextFieldValue(text = openRouterBaseUrl),
             onDone = {
                 openRouterBaseUrl = it
+                fetchedCustomModels = emptyList()
+                customModelsError = null
                 showBaseUrlDialog = false
             },
             onDismiss = { showBaseUrlDialog = false }
@@ -370,8 +368,181 @@ fun AiSettings(
             title = stringResource(R.string.ai_model),
             current = if (openRouterModel in commonModels) openRouterModel else "custom_input",
             values = commonModels + "custom_input",
-            valueText = { 
+            valueText = {
                 if (it == "custom_input") "Custom" else it
+            }
+        )
+    }
+
+    if (showCustomModelPickerDialog) {
+        val filteredModels = remember(fetchedCustomModels, customModelSearchQuery) {
+            if (customModelSearchQuery.isBlank()) {
+                fetchedCustomModels
+            } else {
+                fetchedCustomModels.filter { it.contains(customModelSearchQuery.trim(), ignoreCase = true) }
+            }
+        }
+
+        AlertDialog(
+            onDismissRequest = { showCustomModelPickerDialog = false },
+            icon = { Icon(painterResource(R.drawable.discover_tune), contentDescription = null) },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.ai_model),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (openRouterBaseUrl.isNotBlank()) {
+                        IconButton(
+                            onClick = { loadCustomModels() },
+                            enabled = !isFetchingCustomModels
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.refresh),
+                                contentDescription = stringResource(R.string.ai_custom_models_refresh),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    when {
+                        openRouterBaseUrl.isBlank() -> {
+                            Text(
+                                text = stringResource(R.string.ai_custom_models_base_url_required),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        isFetchingCustomModels -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    CircularWavyProgressIndicator()
+                                    Text(
+                                        text = stringResource(R.string.ai_custom_models_loading),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            val errorText = customModelsError
+                            if (errorText != null) {
+                                Text(
+                                    text = errorText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            } else if (fetchedCustomModels.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.ai_custom_models_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
+
+                            if (fetchedCustomModels.size > 6) {
+                                OutlinedTextField(
+                                    value = customModelSearchQuery,
+                                    onValueChange = { customModelSearchQuery = it },
+                                    singleLine = true,
+                                    placeholder = { Text(stringResource(R.string.ai_custom_models_search)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.search),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    trailingIcon = if (customModelSearchQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(onClick = { customModelSearchQuery = "" }) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.close),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    } else null,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 8.dp)
+                                )
+                            }
+
+                            if (filteredModels.isNotEmpty()) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 280.dp)
+                                ) {
+                                    items(filteredModels, key = { it }) { modelId ->
+                                        val selected = modelId == openRouterModel
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    openRouterModel = modelId
+                                                    showCustomModelPickerDialog = false
+                                                }
+                                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            RadioButton(
+                                                selected = selected,
+                                                onClick = {
+                                                    openRouterModel = modelId
+                                                    showCustomModelPickerDialog = false
+                                                }
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = modelId,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCustomModelPickerDialog = false
+                        showCustomModelInput = true
+                    }
+                ) {
+                    Text(stringResource(R.string.ai_custom_models_manual))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomModelPickerDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
             }
         )
     }
@@ -553,18 +724,28 @@ fun AiSettings(
                             onClick = { showApiKeyDialog = true }
                         )
                     )
-                    if (aiProvider != "Custom") {
-                        add(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.discover_tune),
-                                title = { Text(stringResource(R.string.ai_model)) },
-                                searchKey = R.string.ai_model,
-                                trailingContent = { Text(openRouterModel.ifBlank { stringResource(R.string.not_set) }) },
-                                enabled = translateLyricsEnabled,
-                                onClick = { showModelDialog = true }
-                            )
+                    add(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.discover_tune),
+                            title = { Text(stringResource(R.string.ai_model)) },
+                            searchKey = R.string.ai_model,
+                            trailingContent = {
+                                Text(
+                                    text = openRouterModel.ifBlank { stringResource(R.string.not_set) },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            enabled = translateLyricsEnabled,
+                            onClick = {
+                                if (aiProvider == "Custom") {
+                                    showCustomModelPickerDialog = true
+                                } else {
+                                    showModelDialog = true
+                                }
+                            }
                         )
-                    }
+                    )
                 }
             }
         )
@@ -572,58 +753,24 @@ fun AiSettings(
         Spacer(modifier = Modifier.height(27.dp))
 
         ExpressiveSettingGroup(
-            title = stringResource(R.string.ai_translation_mode),
-            items = buildList {
-                if (aiProvider != "DeepL") {
-                    add(
-                        Material3SettingsItem(
-                            icon = painterResource(R.drawable.translate),
-                            title = { Text(stringResource(R.string.ai_translation_mode)) },
-                            searchKey = R.string.ai_translation_mode,
-                            description = {
-                                Text(
-                                    when (translateMode) {
-                                        "Literal" -> stringResource(R.string.ai_translation_literal)
-                                        "Transcribed" -> stringResource(R.string.ai_translation_transcribed)
-                                        else -> translateMode
-                                    }
-                                )
-                            },
-                            enabled = translateLyricsEnabled,
-                            onClick = { showTranslateModeDialog = true },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = { showTranslateModeHelpDialog = true },
-                                    enabled = translateLyricsEnabled
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.info),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        )
-                    )
-                }
-                add(
-                    Material3SettingsItem(
-                        icon = painterResource(R.drawable.language),
-                        title = { Text(stringResource(R.string.ai_target_language)) },
-                        searchKey = R.string.ai_target_language,
-                        trailingContent = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
-                        enabled = translateLyricsEnabled,
-                        onClick = { showLanguageDialog = true }
-                    )
+            title = stringResource(R.string.ai_target_language),
+            items = listOf(
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.language),
+                    title = { Text(stringResource(R.string.ai_target_language)) },
+                    searchKey = R.string.ai_target_language,
+                    trailingContent = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
+                    enabled = translateLyricsEnabled,
+                    onClick = { showLanguageDialog = true }
                 )
-            }
+            )
         )
 
         Spacer(modifier = Modifier.height(16.dp))
     }
 
     TopAppBar(
-        title = { Text(stringResource(R.string.ai_lyrics_translation)) },
+        title = { Text(stringResource(R.string.ai_integration_settings)) },
         navigationIcon = {
             IconButton(onClick = { navController.navigateUp() }) {
                 Icon(
