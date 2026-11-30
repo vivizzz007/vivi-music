@@ -87,6 +87,17 @@ constructor(
         }
     }
 
+    fun clearAllCache() {
+        cache.evictAll()
+        isrcs.clear()
+        helperScope.launch {
+            fetchesMutex.withLock {
+                activeFetches.values.forEach { it.cancel() }
+                activeFetches.clear()
+            }
+        }
+    }
+
     suspend fun getLyrics(mediaMetadata: MediaMetadata): LyricsWithProvider {
         currentLyricsJob?.cancel()
 

@@ -230,6 +230,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.clear_motion_artwork_cache, R.string.storage, "settings/storage", R.drawable.storage, "motion art"),
     SettingSearchItem(R.string.max_image_cache_size, R.string.storage, "settings/storage", R.drawable.storage),
     SettingSearchItem(R.string.clear_image_cache, R.string.storage, "settings/storage", R.drawable.storage),
+    SettingSearchItem(R.string.clear_lyrics_cache, R.string.storage, "settings/storage", R.drawable.storage),
 
     // Backup & About
     SettingSearchItem(R.string.backup_restore, null, "settings/backup_restore", R.drawable.restore),

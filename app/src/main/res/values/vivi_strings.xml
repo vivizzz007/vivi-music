@@ -307,6 +307,11 @@
     <string name="clear_song_cache_dialog">  Are you sure you want to clear all cached songs?</string>
     <string name="clear_image_cache_dialog">  Are you sure you want to clear all cached image?</string>
     <string name="clear_downloads_dialog">  Are you sure you want to clear all downloads?</string>
+    <string name="lyrics_cache">Lyrics cache</string>
+    <string name="clear_lyrics_cache">Clear lyrics cache</string>
+    <string name="clear_lyrics_cache_dialog">Are you sure you want to clear all cached lyrics, romanizations, and translations?</string>
+    <string name="lyrics_cache_entry_single">1 cached entry</string>
+    <string name="lyrics_cache_entries">%d cached entries</string>
     <string name="logout_dialog_title">Logout</string>
     <string name="logout_dialog_message">Do you wish to keep every library and other thing?</string>
     <string name="logout_keep_data">Keep Data</string>
