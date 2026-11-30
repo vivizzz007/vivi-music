@@ -193,6 +193,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -418,20 +419,21 @@ fun BottomSheetPlayer(
     val swipeLyrics by rememberPreference(SwipeLyricsKey, false)
     val enableLyricsThumbnailPlayPause by rememberPreference(EnableLyricsThumbnailPlayPauseKey, false)
     val isKeepScreenOn by rememberPreference(KeepScreenOn, false)
+    val view = LocalView.current
     val hidePlayerStatusBar by rememberPreference(HidePlayerStatusBarKey, false)
-    val shouldHideStatusBar = hidePlayerStatusBar && state.progress >= 0.97f
+    val shouldHideStatusBar = hidePlayerStatusBar && (state.isExpanded || state.progress >= 0.97f)
 
     DisposableEffect(shouldHideStatusBar) {
-        val window = (context as? android.app.Activity)?.window
+        val window = (view.context as? android.app.Activity)?.window
         if (window != null && shouldHideStatusBar) {
-            val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+            val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             insetsController.hide(WindowInsetsCompat.Type.statusBars())
         }
         onDispose {
             if (window != null && shouldHideStatusBar) {
-                WindowCompat.getInsetsController(window, window.decorView)
+                WindowCompat.getInsetsController(window, view)
                     .show(WindowInsetsCompat.Type.statusBars())
             }
         }
