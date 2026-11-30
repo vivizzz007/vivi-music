@@ -119,8 +119,8 @@ object LyricsRomanizationHelper {
             text.any { it in '\u4E00'..'\u9FFF' || it in '\u3400'..'\u4DBF' } -> "zh-CN"
             // Cyrillic
             text.any { it in '\u0400'..'\u04FF' } -> "ru"
-            // Arabic
-            text.any { it in '\u0600'..'\u06FF' } -> "ar"
+            // Arabic & Urdu (full Arabic, Supplement, Extended-A, and Presentation Forms blocks)
+            LyricsUtils.hasArabicScript(text) -> if (LyricsUtils.isUrdu(text)) "ur" else "ar"
             // Thai
             text.any { it in '\u0E00'..'\u0E7F' } -> "th"
             // Greek
@@ -129,9 +129,11 @@ object LyricsRomanizationHelper {
         }
     }
 
-    private fun cacheKey(songId: String, texts: List<String>): String {
+    private fun cacheKey(songId: String, dominantLanguage: String, texts: List<String>): String {
         val source = buildString {
             append(songId)
+            append('\u0000')
+            append(dominantLanguage)
             texts.forEach {
                 append('\u0000')
                 append(it)
@@ -255,14 +257,17 @@ object LyricsRomanizationHelper {
         withContext(Dispatchers.IO) {
             if (text.isBlank() || !hasNonLatinLetters(text)) return@withContext text
             val lang = languageHint ?: detectLanguage(text)
+            if (lang == "hi") return@withContext LyricsUtils.romanizeHindi(text).trim()
+            if (lang == "ar") return@withContext LyricsUtils.romanizeArabic(text).trim()
+            if (lang == "ur") return@withContext LyricsUtils.romanizeUrdu(text).trim()
             val result = requestRomanization(text, lang)
             result?.trim() ?: text
         }
 
     /**
      * Romanizes all lines in a song's lyrics in batches.
-     * Batches are separated by Unicode private-use markers to preserve line boundaries.
-     * Caches result in memory and disk for instant, offline re-use.
+     * Hindi (Devanagari), Arabic, and Urdu are transliterated strictly offline using rule-based transliteration.
+     * Other supported scripts are batched via Unicode private-use markers and cached in memory/disk.
      */
     suspend fun romanizeLyrics(
         lyrics: List<LyricsEntry>,
@@ -279,52 +284,146 @@ object LyricsRomanizationHelper {
 
         // Check if any line has non-Latin text
         val hasAnyNonLatin = nonBlankEntries.any { hasNonLatinLetters(it.text) }
-        if (!hasAnyNonLatin) return@withContext
+        if (!hasAnyNonLatin) {
+            lyrics.forEach { it.romanizedTextFlow.value = null }
+            return@withContext
+        }
 
         val allTexts = nonBlankEntries.map { it.text }
         val dominantLanguage = detectLanguage(allTexts.joinToString(" "))
 
+        // Strictly offline rule-based romanization for Hindi (Devanagari) (zero network calls)
+        if (dominantLanguage == "hi") {
+            val isEnabled = enabledLanguages == null || "hi" in enabledLanguages
+            if (!isEnabled) {
+                lyrics.forEach { it.romanizedTextFlow.value = null }
+                return@withContext
+            }
+            nonBlankEntries.forEach { entry ->
+                if (LyricsUtils.isHindi(entry.text)) {
+                    val romanized = LyricsUtils.romanizeHindi(entry.text).trim()
+                    entry.romanizedTextFlow.value =
+                        romanized.takeIf { it.isNotBlank() && it != entry.text && !LyricsUtils.isHindi(it) }
+                } else {
+                    entry.romanizedTextFlow.value = null
+                }
+            }
+            return@withContext
+        }
+
+        // Strictly offline rule-based romanization for Arabic and Urdu (zero network calls)
+        if (dominantLanguage == "ar" || dominantLanguage == "ur") {
+            val isEnabled = enabledLanguages == null || dominantLanguage in enabledLanguages
+            if (!isEnabled) {
+                lyrics.forEach { it.romanizedTextFlow.value = null }
+                return@withContext
+            }
+            nonBlankEntries.forEach { entry ->
+                if (LyricsUtils.hasArabicScript(entry.text)) {
+                    val romanized = if (dominantLanguage == "ur") {
+                        LyricsUtils.romanizeUrdu(entry.text).trim()
+                    } else {
+                        LyricsUtils.romanizeArabic(entry.text).trim()
+                    }
+                    entry.romanizedTextFlow.value =
+                        romanized.takeIf { it.isNotBlank() && it != entry.text }
+                } else {
+                    entry.romanizedTextFlow.value = null
+                }
+            }
+            return@withContext
+        }
+
         // If enabledLanguages is provided, check if the dominant language is enabled
         if (enabledLanguages != null && dominantLanguage != "auto" && !enabledLanguages.contains(dominantLanguage)) {
-            // Check if any specific language in enabledLanguages matches
-            val hasMatchingLang = enabledLanguages.any { lang ->
+            val matchingLangs = enabledLanguages.filter { lang ->
                 when (lang) {
                     "ja" -> allTexts.any { it.any { c -> c in '\u3040'..'\u309F' || c in '\u30A0'..'\u30FF' } }
-                    "ko" -> allTexts.any { it.any { c -> c in '\uAC00'..'\uD7AF' || c in '\u1100'..'\u11FF' } }
+                    "ko" -> allTexts.any { it.any { c -> c in '\uAC00'..'\uD7AF' || c in '\u1100'..'\u11FF' || c in '\u3130'..'\u318F' } }
                     "zh-CN" -> allTexts.any { it.any { c -> c in '\u4E00'..'\u9FFF' } }
                     "ml" -> allTexts.any { it.any { c -> c in '\u0D00'..'\u0D7F' } }
-                    "hi" -> allTexts.any { it.any { c -> c in '\u0900'..'\u097F' } }
+                    "ta" -> allTexts.any { it.any { c -> c in '\u0B80'..'\u0BFF' } }
+                    "te" -> allTexts.any { it.any { c -> c in '\u0C00'..'\u0C7F' } }
+                    "kn" -> allTexts.any { it.any { c -> c in '\u0C80'..'\u0CFF' } }
+                    "bn" -> allTexts.any { it.any { c -> c in '\u0980'..'\u09FF' } }
+                    "hi" -> allTexts.any { LyricsUtils.isHindi(it) }
                     "pa" -> allTexts.any { it.any { c -> c in '\u0A00'..'\u0A7F' } }
+                    "ar" -> allTexts.any { LyricsUtils.isArabic(it) }
+                    "ur" -> allTexts.any { LyricsUtils.isUrdu(it) }
+                    "th" -> allTexts.any { it.any { c -> c in '\u0E00'..'\u0E7F' } }
+                    "el" -> allTexts.any { it.any { c -> c in '\u0370'..'\u03FF' } }
                     "ru", "uk", "be", "sr", "bg", "ky", "mk" -> allTexts.any { it.any { c -> c in '\u0400'..'\u04FF' } }
                     else -> false
                 }
             }
-            if (!hasMatchingLang) return@withContext
+            if (matchingLangs.isEmpty()) {
+                lyrics.forEach { it.romanizedTextFlow.value = null }
+                return@withContext
+            }
+            // If only strictly offline languages (Hindi/Arabic/Urdu) are enabled in a mixed-script song, handle offline
+            if (matchingLangs.all { it == "hi" || it == "ar" || it == "ur" }) {
+                val hiOn = "hi" in matchingLangs
+                val arOn = "ar" in matchingLangs
+                val urOn = "ur" in matchingLangs
+                nonBlankEntries.forEach { entry ->
+                    var processed = entry.text
+                    if (hiOn && LyricsUtils.isHindi(processed)) {
+                        processed = LyricsUtils.romanizeHindi(processed).trim()
+                    }
+                    if (LyricsUtils.hasArabicScript(processed)) {
+                        val lineIsUrdu = LyricsUtils.isUrdu(processed)
+                        if (lineIsUrdu && urOn) {
+                            processed = LyricsUtils.romanizeUrdu(processed).trim()
+                        } else if (!lineIsUrdu && arOn) {
+                            processed = LyricsUtils.romanizeArabic(processed).trim()
+                        }
+                    }
+                    entry.romanizedTextFlow.value =
+                        processed.takeIf { it.isNotBlank() && it != entry.text }
+                }
+                return@withContext
+            }
         }
 
-        val cacheKey = cacheKey(songId, allTexts)
+        val hindiEnabled = enabledLanguages == null || "hi" in enabledLanguages
+        val cacheKey = cacheKey(songId, dominantLanguage, allTexts)
+
+        fun isCacheValid(cached: List<String>): Boolean {
+            if (cached.size != nonBlankEntries.size) return false
+            // Reject stale/poisoned caches where every non-Latin line equals the raw source text
+            val hasEffectiveChange = nonBlankEntries.indices.any { idx ->
+                val src = nonBlankEntries[idx].text
+                val dst = cached[idx]
+                hasNonLatinLetters(src) && dst.isNotBlank() && !dst.equals(src, ignoreCase = true)
+            }
+            return hasEffectiveChange
+        }
+
+        suspend fun applyLineResult(entry: LyricsEntry, rawCandidate: String) {
+            var candidate = rawCandidate.trim()
+            if (hindiEnabled && LyricsUtils.isHindi(candidate)) {
+                candidate = LyricsUtils.romanizeHindi(candidate).trim()
+            }
+            entry.romanizedTextFlow.value = candidate.takeIf {
+                hasNonLatinLetters(entry.text) && it.isNotBlank() && !it.equals(entry.text, ignoreCase = true)
+            }
+        }
 
         // 1. Check in-memory cache
         val memCached = if (!force) memoryCache.get(cacheKey) else null
-        if (memCached != null && memCached.size == nonBlankEntries.size) {
+        if (memCached != null && isCacheValid(memCached)) {
             nonBlankEntries.forEachIndexed { index, entry ->
-                val romanized = memCached[index]
-                if (hasNonLatinLetters(entry.text) && romanized.isNotBlank() && !romanized.equals(entry.text, ignoreCase = true)) {
-                    entry.romanizedTextFlow.value = romanized
-                }
+                applyLineResult(entry, memCached[index])
             }
             return@withContext
         }
 
         // 2. Check disk cache
         val diskCached = if (!force) readDiskCache(context.cacheDir, cacheKey) else null
-        if (diskCached != null && diskCached.size == nonBlankEntries.size) {
+        if (diskCached != null && isCacheValid(diskCached)) {
             memoryCache.put(cacheKey, diskCached)
             nonBlankEntries.forEachIndexed { index, entry ->
-                val romanized = diskCached[index]
-                if (hasNonLatinLetters(entry.text) && romanized.isNotBlank() && !romanized.equals(entry.text, ignoreCase = true)) {
-                    entry.romanizedTextFlow.value = romanized
-                }
+                applyLineResult(entry, diskCached[index])
             }
             return@withContext
         }
@@ -333,6 +432,7 @@ object LyricsRomanizationHelper {
         val results = mutableListOf<String>()
         var currentBatch = mutableListOf<String>()
         var currentBatchLength = 0
+        var allBatchesSucceeded = true
 
         suspend fun flushBatch() {
             if (currentBatch.isEmpty()) return
@@ -348,10 +448,11 @@ object LyricsRomanizationHelper {
                 if (parts.size == currentBatch.size) {
                     results.addAll(parts)
                 } else {
-                    // Fallback: add original or trimmed body if marker split size differed
+                    allBatchesSucceeded = false
                     results.addAll(currentBatch)
                 }
             } else {
+                allBatchesSucceeded = false
                 results.addAll(currentBatch)
             }
             currentBatch.clear()
@@ -369,14 +470,24 @@ object LyricsRomanizationHelper {
         flushBatch()
 
         if (results.size == nonBlankEntries.size) {
+            val sanitizedResults = MutableList(nonBlankEntries.size) { index ->
+                var line = results[index].trim()
+                if (hindiEnabled && LyricsUtils.isHindi(line)) {
+                    line = LyricsUtils.romanizeHindi(line).trim()
+                }
+                line
+            }
             nonBlankEntries.forEachIndexed { index, entry ->
-                val romanized = results[index]
-                if (hasNonLatinLetters(entry.text) && romanized.isNotBlank() && !romanized.equals(entry.text, ignoreCase = true)) {
-                    entry.romanizedTextFlow.value = romanized
+                val romanized = sanitizedResults[index]
+                entry.romanizedTextFlow.value = romanized.takeIf {
+                    hasNonLatinLetters(entry.text) && it.isNotBlank() && !it.equals(entry.text, ignoreCase = true)
                 }
             }
-            memoryCache.put(cacheKey, results)
-            writeDiskCache(context.cacheDir, cacheKey, results)
+            // Only cache when network batches succeeded and produced genuine romanized text
+            if (allBatchesSucceeded && isCacheValid(sanitizedResults)) {
+                memoryCache.put(cacheKey, sanitizedResults)
+                writeDiskCache(context.cacheDir, cacheKey, sanitizedResults)
+            }
         }
     }
 }
