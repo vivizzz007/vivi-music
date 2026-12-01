@@ -94,6 +94,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -846,18 +847,26 @@ class MainActivity : ComponentActivity() {
                     expandedBound = maxHeight,
                 )
 
+                val miniPlayerBottomGap =
+                    if (!playerBottomSheetState.isDismissed && (useNewMiniPlayerDesign || useAppleMiniPlayer)) {
+                        MiniPlayerBottomSpacing
+                    } else {
+                        0.dp
+                    }
                 val playerAwareWindowInsets = remember(
                     bottomInset,
+                    navPadding,
                     shouldShowNavigationBar,
                     playerBottomSheetState.isDismissed,
                     showRail,
-                    extraSnackbarHeight
+                    extraSnackbarHeight,
+                    miniPlayerBottomGap
                 ) {
                     var bottom = bottomInset
                     if (shouldShowNavigationBar && !showRail) {
-                        bottom += NavigationBarHeight
+                        bottom += navPadding
                     }
-                    bottom += extraSnackbarHeight
+                    bottom += extraSnackbarHeight + miniPlayerBottomGap
                     if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
                     windowsInsets
                         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -1207,6 +1216,31 @@ class MainActivity : ComponentActivity() {
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
+                                    if (floatingNav || useNewMiniPlayerDesign || useAppleMiniPlayer) {
+                                        val scrimSurface = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+                                        val scrimHeight = bottomInset +
+                                            (if (shouldShowNavigationBar) navPadding else 0.dp) +
+                                            (if (!playerBottomSheetState.isDismissed) MiniPlayerHeight + MiniPlayerBottomSpacing else 0.dp) +
+                                            16.dp
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .align(Alignment.BottomCenter)
+                                                .height(scrimHeight)
+                                                .graphicsLayer {
+                                                    alpha = (1f - playerBottomSheetState.progress * 3f).coerceIn(0f, 1f)
+                                                }
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        0.0f to Color.Transparent,
+                                                        0.38f to scrimSurface.copy(alpha = 0.62f),
+                                                        0.72f to scrimSurface.copy(alpha = 0.92f),
+                                                        1.0f to scrimSurface,
+                                                    )
+                                                )
+                                        )
+                                    }
+
                                     BottomSheetPlayer(
                                         state = playerBottomSheetState,
                                         navController = navController,
