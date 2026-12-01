@@ -881,10 +881,10 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(navBackStackEntry) {
                     if (inSearchScreen) {
                         val searchQuery = withContext(Dispatchers.IO) {
-                            val rawQuery = navBackStackEntry?.arguments?.getString("query")!!
+                            val rawQuery = navBackStackEntry?.arguments?.getString("query").orEmpty()
                             try {
                                 URLDecoder.decode(rawQuery, "UTF-8")
-                            } catch (e: IllegalArgumentException) {
+                            } catch (_: Exception) {
                                 rawQuery
                             }
                         }
