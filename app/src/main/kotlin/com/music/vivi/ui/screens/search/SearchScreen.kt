@@ -33,16 +33,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -74,8 +72,8 @@ import com.music.vivi.ui.component.NavigationTitle
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.MoodAndGenresViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import java.net.URLEncoder
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.items
@@ -98,9 +96,7 @@ fun SearchScreen(
     moodAndGenresViewModel: MoodAndGenresViewModel = hiltViewModel()
 ) {
     val database = LocalDatabase.current
-    val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isPlayerExpanded = LocalIsPlayerExpanded.current
     val playerConnection = LocalPlayerConnection.current
@@ -117,6 +113,11 @@ fun SearchScreen(
     var isFirstLaunch by rememberSaveable { mutableStateOf(true) }
     
     var searchActive by rememberSaveable { mutableStateOf(false) }
+    var isNavigatingToResults by remember { mutableStateOf(false) }
+    var lastSubmittedQuery by remember { mutableStateOf("") }
+    var lastSubmittedAtMs by remember { mutableStateOf(0L) }
+    var clearFocusRequestCount by remember { mutableIntStateOf(0) }
+    var pendingSubmittedQuery by remember { mutableStateOf<String?>(null) }
 
     val searchBarHorizontalPadding by animateDpAsState(
         targetValue = if (searchActive) 0.dp else 16.dp,
@@ -129,78 +130,70 @@ fun SearchScreen(
         label = "SearchBarVerticalPadding"
     )
 
-    val onSearch: (String) -> Unit = remember {
-        { searchQuery ->
-            if (searchQuery.isNotEmpty()) {
-                focusManager.clearFocus()
-                println("[LINK_PARSE_DEBUG] onSearch initiated for: $searchQuery")
-                
-                when (val parsedUrl = YouTubeUrlParser.parse(searchQuery)) {
-                    is YouTubeUrlParser.ParsedUrl.Video -> {
-                        println("[LINK_PARSE_DEBUG] Performing direct playback for Video ID: ${parsedUrl.id}")
-                        playerConnection?.playQueue(
-                            YouTubeQueue(
-                                WatchEndpoint(videoId = parsedUrl.id),
-                            ),
-                        )
-                    }
-
-                    is YouTubeUrlParser.ParsedUrl.Artist -> {
-                        println("[LINK_PARSE_DEBUG] Navigating to Artist: ${parsedUrl.id}")
-                        navController.navigate("artist/${parsedUrl.id}")
-                    }
-
-                    null -> {
-                        println("[LINK_PARSE_DEBUG] No URL detected in search action")
-                        navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
-                    }
-                }
-
-                if (!pauseSearchHistory) {
-                    coroutineScope.launch(Dispatchers.IO) {
-                        database.query {
-                            insert(SearchHistory(query = searchQuery))
-                        }
-                    }
-                }
-            }
+    LaunchedEffect(clearFocusRequestCount) {
+        if (clearFocusRequestCount > 0) {
+            keyboardController?.hide()
+            runCatching { focusManager.clearFocus() }
         }
     }
 
-    val onSearchFromSuggestion: (String) -> Unit = remember {
-        { searchQuery ->
-            if (searchQuery.isNotEmpty()) {
-                focusManager.clearFocus()
-                println("[LINK_PARSE_DEBUG] onSearchFromSuggestion initiated for: $searchQuery")
-                
-                when (val parsedUrl = YouTubeUrlParser.parse(searchQuery)) {
-                    is YouTubeUrlParser.ParsedUrl.Video -> {
-                        println("[LINK_PARSE_DEBUG] Performing direct playback from suggestion for Video ID: ${parsedUrl.id}")
-                        playerConnection?.playQueue(
-                            YouTubeQueue(
-                                WatchEndpoint(videoId = parsedUrl.id),
-                            ),
-                        )
-                    }
+    LaunchedEffect(pendingSubmittedQuery) {
+        val searchQuery = pendingSubmittedQuery ?: return@LaunchedEffect
+        pendingSubmittedQuery = null
 
-                    is YouTubeUrlParser.ParsedUrl.Artist -> {
-                        println("[LINK_PARSE_DEBUG] Navigating to Artist from suggestion: ${parsedUrl.id}")
-                        navController.navigate("artist/${parsedUrl.id}")
-                    }
+        keyboardController?.hide()
+        runCatching { focusManager.clearFocus() }
+        kotlinx.coroutines.yield()
 
-                    null -> {
-                        println("[LINK_PARSE_DEBUG] No URL detected in suggestion action")
-                        navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
-                    }
-                }
+        when (val parsedUrl = runCatching { YouTubeUrlParser.parse(searchQuery) }.getOrNull()) {
+            is YouTubeUrlParser.ParsedUrl.Video -> {
+                playerConnection?.playQueue(
+                    YouTubeQueue(
+                        WatchEndpoint(videoId = parsedUrl.id),
+                    ),
+                )
+            }
+
+            is YouTubeUrlParser.ParsedUrl.Artist -> {
+                navController.navigate("artist/${parsedUrl.id}")
+            }
+
+            null -> {
+                navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
+            }
+        }
+
+        delay(500L)
+        isNavigatingToResults = false
+    }
+
+    val submitSearch: (String) -> Unit = remember(pauseSearchHistory, searchSource) {
+        { rawQuery ->
+            val searchQuery = rawQuery.trim()
+            val now = SystemClock.uptimeMillis()
+            val isDuplicateSubmit =
+                searchQuery == lastSubmittedQuery && (now - lastSubmittedAtMs) < 400L
+
+            if (searchSource == SearchSource.LOCAL) {
+                keyboardController?.hide()
+                clearFocusRequestCount++
+            } else if (searchQuery.isNotEmpty() && !isDuplicateSubmit) {
+                lastSubmittedQuery = searchQuery
+                lastSubmittedAtMs = now
+                isNavigatingToResults = true
+                // Collapse SearchBar and defer focus clearing + navigation out of the synchronous
+                // IME/onFocusChanged callback so Compose FocusTransactionManager and NavHost
+                // do not collide during teardown.
+                searchActive = false
+                keyboardController?.hide()
 
                 if (!pauseSearchHistory) {
-                    coroutineScope.launch(Dispatchers.IO) {
-                        database.query {
-                            insert(SearchHistory(query = searchQuery))
-                        }
+                    database.query {
+                        insert(SearchHistory(query = searchQuery))
                     }
                 }
+
+                pendingSubmittedQuery = searchQuery
             }
         }
     }
@@ -210,12 +203,20 @@ fun SearchScreen(
             SearchBar(
                     query = query.text,
                     onQueryChange = { query = TextFieldValue(it) },
-                    onSearch = { 
-                        onSearch(it)
-                        searchActive = false
-                    },
+                    onSearch = { submitSearch(it) },
                     active = searchActive,
-                    onActiveChange = { searchActive = it },
+                    onActiveChange = { nextActive ->
+                        if (nextActive && isNavigatingToResults) {
+                            keyboardController?.hide()
+                            clearFocusRequestCount++
+                        } else {
+                            searchActive = nextActive
+                            if (!nextActive) {
+                                keyboardController?.hide()
+                                clearFocusRequestCount++
+                            }
+                        }
+                    },
                     placeholder = {
                         DynamicSearchPlaceholder(
                             searchSource = searchSource,
@@ -229,8 +230,11 @@ fun SearchScreen(
                         IconButton(onClick = {
                             if (searchActive) {
                                 searchActive = false
+                                keyboardController?.hide()
+                                clearFocusRequestCount++
                                 query = TextFieldValue("") // Clear text when dismissing search
                             } else {
+                                isNavigatingToResults = false
                                 searchActive = true // Focus search instead of navigating back
                             }
                         }) {
@@ -276,8 +280,8 @@ fun SearchScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = searchBarHorizontalPadding)
-                        .padding(vertical = searchBarVerticalPadding)
+                        .padding(horizontal = searchBarHorizontalPadding.coerceAtLeast(0.dp))
+                        .padding(vertical = searchBarVerticalPadding.coerceAtLeast(0.dp))
                 ) {
                     when (searchSource) {
                         SearchSource.LOCAL -> LocalSearchScreen(
@@ -290,11 +294,12 @@ fun SearchScreen(
                             query = query.text,
                             onQueryChange = { query = it },
                             navController = navController,
-                            onSearch = {
-                                onSearchFromSuggestion(it)
+                            onSearch = { submitSearch(it) },
+                            onDismiss = {
                                 searchActive = false
+                                keyboardController?.hide()
+                                clearFocusRequestCount++
                             },
-                            onDismiss = { searchActive = false },
                             pureBlack = pureBlack
                         )
                     }
@@ -393,24 +398,17 @@ fun SearchScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    // Always hide keyboard when resuming if player is expanded
+                    isNavigatingToResults = false
                     if (isPlayerExpanded) {
                         keyboardController?.hide()
-                        focusManager.clearFocus()
-                    } else if (isFirstLaunch) {
-                        // Only request focus on first launch when player is not expanded
-                        try {
-                            focusRequester.requestFocus()
-                        } catch (e: Exception) {
-                            // Ignore focus request failures
-                        }
-                        isFirstLaunch = false
+                        clearFocusRequestCount++
                     }
+                    isFirstLaunch = false
                 }
                 Lifecycle.Event.ON_PAUSE -> {
                     // Clear focus when pausing to prevent keyboard from showing on resume
-                    focusManager.clearFocus()
                     keyboardController?.hide()
+                    clearFocusRequestCount++
                 }
                 else -> {}
             }
@@ -420,7 +418,7 @@ fun SearchScreen(
         // Initial check - hide keyboard if player is expanded
         if (isPlayerExpanded) {
             keyboardController?.hide()
-            focusManager.clearFocus()
+            clearFocusRequestCount++
         }
         
         onDispose {

@@ -106,7 +106,7 @@ fun <E> ChipsRow(
                 } else {
                     null
                 },
-                shape = RoundedCornerShape(cornerRadius),
+                shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
                 border = null,
                 modifier = Modifier
                     .height(35.dp)
@@ -255,7 +255,7 @@ fun <Int> ChoiceChipsRow(
                     } else {
                         null
                     },
-                    shape = RoundedCornerShape(cornerRadius),
+                    shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
                     border = null,
                     modifier = Modifier
                         .padding(horizontal = 4.dp)
