@@ -54,7 +54,8 @@ fun SpeedDialGridItem(
             isActive = isActive,
             isPlaying = isPlaying,
             shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            forceCrop = true,
         )
 
         // Gradient Overlay for Text Readability and Icon Contrast

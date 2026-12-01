@@ -61,9 +61,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -130,6 +132,7 @@ import com.music.vivi.db.entities.Song
 import com.music.vivi.extensions.toMediaItem
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.queues.LocalAlbumRadio
+import com.music.vivi.ui.utils.buildThumbnailUrlCandidates
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.utils.joinByBullet
@@ -665,7 +668,7 @@ fun SongGridItem(
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.basicMarquee().fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().then(if (isActive) Modifier.basicMarquee() else Modifier)
         )
     },
     subtitle = {
@@ -688,7 +691,8 @@ fun SongGridItem(
             isActive = isActive,
             isPlaying = isPlaying,
             shape = RoundedCornerShape(ThumbnailCornerRadius),
-            modifier = Modifier.size(gridHeight)
+            modifier = Modifier.size(gridHeight),
+            forceCrop = true,
         )
         if (!isActive) {
             OverlayPlayButton(
@@ -918,6 +922,7 @@ fun AlbumGridItem(
             isActive = isActive,
             isPlaying = isPlaying,
             shape = RoundedCornerShape(ThumbnailCornerRadius),
+            forceCrop = true,
         )
 
         AlbumPlayButton(
@@ -1301,7 +1306,7 @@ fun YouTubeGridItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = if (item is ArtistItem) TextAlign.Center else TextAlign.Start,
-            modifier = Modifier.basicMarquee().fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().then(if (isActive) Modifier.basicMarquee() else Modifier)
         )
     },
     subtitle = {
@@ -1357,6 +1362,7 @@ fun YouTubeGridItem(
             isPlaying = isPlaying,
             shape = if (item is ArtistItem) CircleShape else RoundedCornerShape(ThumbnailCornerRadius),
             thumbnailRatio = thumbnailRatio,
+            forceCrop = true,
         )
 
         if (item is SongItem && !isActive) {
@@ -1500,7 +1506,8 @@ fun RecentSearchGridItem(
                 isActive = isActive,
                 isPlaying = isPlaying,
                 shape = RoundedCornerShape(ThumbnailCornerRadius),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                forceCrop = true,
             )
             if (!isActive) {
                 OverlayPlayButton(visible = true)
@@ -1515,7 +1522,7 @@ fun RecentSearchGridItem(
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.basicMarquee().fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().then(if (isActive) Modifier.basicMarquee() else Modifier)
         )
     }
 }
@@ -1529,43 +1536,77 @@ fun ItemThumbnail(
     modifier: Modifier = Modifier,
     albumIndex: Int? = null,
     isSelected: Boolean = false,
-    thumbnailRatio: Float = 1f
+    thumbnailRatio: Float = 1f,
+    forceCrop: Boolean = false,
 ) {
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
-    
+    val shouldCrop = thumbnailRatio > 1f || cropAlbumArt || forceCrop
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .fillMaxSize()
             .aspectRatio(thumbnailRatio)
             .clip(shape)
+            .then(
+                if (albumIndex == null) {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                } else {
+                    Modifier
+                }
+            )
     ) {
         if (albumIndex == null) {
-            val isYtLetterboxed = remember(thumbnailUrl) {
-                isLetterboxedYtThumbnail(thumbnailUrl)
-            }
             val targetWidth = remember(thumbnailRatio) {
                 if (thumbnailRatio > 1f) (544 * thumbnailRatio).toInt() else 544
             }
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(thumbnailUrl?.resize(targetWidth, 544))
-                    .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
-                    .build(),
-                contentDescription = null,
-                contentScale = if (thumbnailRatio > 1f || cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        if (cropAlbumArt && isYtLetterboxed && thumbnailRatio == 1f) {
-                            scaleX = 4f / 3f
-                            scaleY = 4f / 3f
+            val urlCandidates = remember(thumbnailUrl, targetWidth) {
+                buildThumbnailUrlCandidates(thumbnailUrl, targetWidth, 544)
+            }
+            var candidateIndex by remember(urlCandidates) { mutableIntStateOf(0) }
+            var hasLoadError by remember(urlCandidates) { mutableStateOf(false) }
+            val activeUrl = urlCandidates.getOrNull(candidateIndex)
+            val isYtLetterboxed = remember(activeUrl) {
+                isLetterboxedYtThumbnail(activeUrl)
+            }
+
+            if (activeUrl == null || hasLoadError) {
+                Icon(
+                    painter = painterResource(if (shape == CircleShape) R.drawable.person else R.drawable.music_note),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(32.dp)
+                )
+            } else {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(activeUrl)
+                        .crossfade(true)
+                        .memoryCachePolicy(coil3.request.CachePolicy.ENABLED)
+                        .diskCachePolicy(coil3.request.CachePolicy.ENABLED)
+                        .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = if (shouldCrop) ContentScale.Crop else ContentScale.Fit,
+                    onSuccess = { hasLoadError = false },
+                    onError = {
+                        if (candidateIndex + 1 < urlCandidates.size) {
+                            candidateIndex += 1
+                        } else {
+                            hasLoadError = true
                         }
-                    }
-                    .clip(shape)
-            )
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            if (shouldCrop && isYtLetterboxed && thumbnailRatio == 1f) {
+                                scaleX = 4f / 3f
+                                scaleY = 4f / 3f
+                            }
+                        }
+                        .clip(shape)
+                )
+            }
         }
 
         if (albumIndex != null) {
