@@ -103,39 +103,69 @@ object LyricsRomanizationHelper {
     }
 
     /**
-     * Detects dominant script or language hint to optimize translation / romanization parsing.
+     * Detects dominant script or language hint by majority script character count
+     * so stray characters from another script don't misclassify the whole song.
      */
     fun detectLanguage(text: String): String {
-        return when {
-            // Malayalam
-            text.any { it in '\u0D00'..'\u0D7F' } -> "ml"
-            // Tamil
-            text.any { it in '\u0B80'..'\u0BFF' } -> "ta"
-            // Telugu
-            text.any { it in '\u0C00'..'\u0C7F' } -> "te"
-            // Kannada
-            text.any { it in '\u0C80'..'\u0CFF' } -> "kn"
-            // Bengali
-            text.any { it in '\u0980'..'\u09FF' } -> "bn"
-            // Devanagari (Hindi, Marathi)
-            text.any { it in '\u0900'..'\u097F' } -> "hi"
-            // Gurmukhi (Punjabi)
-            text.any { it in '\u0A00'..'\u0A7F' } -> "pa"
-            // Korean (Hangul)
-            text.any { it in '\uAC00'..'\uD7AF' || it in '\u1100'..'\u11FF' || it in '\u3130'..'\u318F' } -> "ko"
-            // Japanese (Hiragana or Katakana present)
-            text.any { it in '\u3040'..'\u309F' || it in '\u30A0'..'\u30FF' } -> "ja"
-            // Chinese (Han ideographs without Kana)
-            text.any { it in '\u4E00'..'\u9FFF' || it in '\u3400'..'\u4DBF' } -> "zh-CN"
-            // Cyrillic
-            text.any { it in '\u0400'..'\u04FF' } -> "ru"
-            // Arabic & Urdu (full Arabic, Supplement, Extended-A, and Presentation Forms blocks)
-            LyricsUtils.hasArabicScript(text) -> if (LyricsUtils.isUrdu(text)) "ur" else "ar"
-            // Thai
-            text.any { it in '\u0E00'..'\u0E7F' } -> "th"
-            // Greek
-            text.any { it in '\u0370'..'\u03FF' } -> "el"
-            else -> "auto"
+        var ml = 0
+        var ta = 0
+        var te = 0
+        var kn = 0
+        var bn = 0
+        var hi = 0
+        var pa = 0
+        var ko = 0
+        var kana = 0
+        var han = 0
+        var cyrillic = 0
+        var arabicScript = 0
+        var th = 0
+        var el = 0
+
+        for (c in text) {
+            when (c) {
+                in '\u0D00'..'\u0D7F' -> ml++
+                in '\u0B80'..'\u0BFF' -> ta++
+                in '\u0C00'..'\u0C7F' -> te++
+                in '\u0C80'..'\u0CFF' -> kn++
+                in '\u0980'..'\u09FF' -> bn++
+                in '\u0900'..'\u097F' -> hi++
+                in '\u0A00'..'\u0A7F' -> pa++
+                in '\uAC00'..'\uD7AF', in '\u1100'..'\u11FF', in '\u3130'..'\u318F' -> ko++
+                in '\u3040'..'\u309F', in '\u30A0'..'\u30FF' -> kana++
+                in '\u4E00'..'\u9FFF', in '\u3400'..'\u4DBF' -> han++
+                in '\u0400'..'\u04FF' -> cyrillic++
+                in '\u0E00'..'\u0E7F' -> th++
+                in '\u0370'..'\u03FF' -> el++
+                else -> if (ArabicUrduRomanizer.isArabicLetter(c)) arabicScript++
+            }
+        }
+
+        val ja = if (kana > 0) kana + han else 0
+        val zh = if (kana == 0) han else 0
+
+        val winner = listOf(
+            "ml" to ml,
+            "ta" to ta,
+            "te" to te,
+            "kn" to kn,
+            "bn" to bn,
+            "hi" to hi,
+            "pa" to pa,
+            "ko" to ko,
+            "ja" to ja,
+            "zh-CN" to zh,
+            "ru" to cyrillic,
+            "ar_script" to arabicScript,
+            "th" to th,
+            "el" to el,
+        ).maxByOrNull { it.second }
+
+        if (winner == null || winner.second == 0) return "auto"
+        return if (winner.first == "ar_script") {
+            if (LyricsUtils.isUrdu(text)) "ur" else "ar"
+        } else {
+            winner.first
         }
     }
 
@@ -360,24 +390,32 @@ object LyricsRomanizationHelper {
 
         // Strictly offline rule-based romanization for Arabic and Urdu (zero network calls)
         if (dominantLanguage == "ar" || dominantLanguage == "ur") {
-            val isEnabled = enabledLanguages == null || dominantLanguage in enabledLanguages
-            if (!isEnabled) {
+            val defaultIsUrdu = dominantLanguage == "ur"
+            val arEnabled = enabledLanguages == null || "ar" in enabledLanguages
+            val urEnabled = enabledLanguages == null || "ur" in enabledLanguages
+            val hiEnabled = enabledLanguages == null || "hi" in enabledLanguages
+            if (!arEnabled && !urEnabled) {
                 lyrics.forEach { it.romanizedTextFlow.value = null }
                 _hasActiveLocalRomanization.value = false
                 return@withContext
             }
             nonBlankEntries.forEach { entry ->
-                if (LyricsUtils.hasArabicScript(entry.text)) {
-                    val romanized = if (dominantLanguage == "ur") {
-                        LyricsUtils.romanizeUrdu(entry.text).trim()
-                    } else {
-                        LyricsUtils.romanizeArabic(entry.text).trim()
-                    }
-                    entry.romanizedTextFlow.value =
-                        romanized.takeIf { it.isNotBlank() && it != entry.text }
-                } else {
-                    entry.romanizedTextFlow.value = null
+                var processed = entry.text
+                if (hiEnabled && LyricsUtils.isHindi(processed)) {
+                    processed = LyricsUtils.romanizeHindi(processed).trim()
                 }
+                if (LyricsUtils.hasArabicScript(processed)) {
+                    val lineIsUrdu = ArabicUrduRomanizer.classifyIsUrdu(processed, defaultIsUrdu = defaultIsUrdu)
+                    processed = when {
+                        lineIsUrdu && urEnabled -> LyricsUtils.romanizeUrdu(processed).trim()
+                        !lineIsUrdu && arEnabled -> LyricsUtils.romanizeArabic(processed).trim()
+                        defaultIsUrdu && urEnabled -> LyricsUtils.romanizeUrdu(processed).trim()
+                        !defaultIsUrdu && arEnabled -> LyricsUtils.romanizeArabic(processed).trim()
+                        else -> processed
+                    }
+                }
+                entry.romanizedTextFlow.value =
+                    processed.takeIf { it.isNotBlank() && it != entry.text && !ArabicUrduRomanizer.hasArabicScript(it) }
             }
             _hasActiveLocalRomanization.value = nonBlankEntries.any { !it.romanizedTextFlow.value.isNullOrBlank() }
             return@withContext
