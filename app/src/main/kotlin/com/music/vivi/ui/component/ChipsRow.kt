@@ -53,6 +53,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
@@ -73,9 +74,9 @@ fun <E> ChipsRow(
             .horizontalScroll(rememberScrollState())
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
     ) {
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
 
-        chips.forEach { (value, label) ->
+        chips.forEachIndexed { index, (value, label) ->
             val isSelected = currentValue == value
 
             // Animate the corner radius based on selection
@@ -89,7 +90,13 @@ fun <E> ChipsRow(
             )
 
             FilterChip(
-                label = { Text(label) },
+                label = {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                },
                 selected = isSelected,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = containerColor,
@@ -109,7 +116,7 @@ fun <E> ChipsRow(
                 shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
                 border = null,
                 modifier = Modifier
-                    .height(35.dp)
+                    .height(36.dp)
                     .animateContentSize(
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -118,7 +125,7 @@ fun <E> ChipsRow(
                     )
             )
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(if (index == chips.lastIndex) 16.dp else 8.dp))
         }
     }
 }
