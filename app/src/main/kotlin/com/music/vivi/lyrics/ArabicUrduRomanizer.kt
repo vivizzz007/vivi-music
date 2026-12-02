@@ -8,19 +8,11 @@ package com.music.vivi.lyrics
 import java.text.Normalizer
 
 /**
- * Pure offline, rule-based Arabic and Urdu lyric romanization engine.
+ * Pure offline, rule-based Arabic, Urdu, and Punjabi (Shahmukhi) lyric romanization engine.
  *
- * Designed for natural, singable Latin transliteration with zero network calls:
- * - Weighted script & lexicon classification between Arabic and Urdu
- * - Complete Arabic support: consonants, voweled hamza/ain carriers, harakat/tashkeel,
- *   tanwin silent alif, shadda doubling, ta marbuta, alif maqsura vs. Egyptian dotless ya,
- *   sun/moon definite article assimilation, attached proclitics (wa-, bi-, fa-, ka-, li-),
- *   plural waw al-jama'ah (-u), glide vs. vowel disambiguation, and C1aC2aC3 / C1aC2iC3 templates
- * - Complete Urdu support: Perso-Urdu letters, aspirated do-chashmi he (ھ) digraphs,
- *   glide vs. vowel rules for و/ی before vowel carriers, C1aC2aC3 tri-consonantal schwa insertion,
- *   compound prefixes (be-, na-, hum-, bad-, khush-), inflection suffix matching (-on/-ein/-aan),
- *   final ه after vowels vs. short consonants, hamza-e-izafat (ۂ / ئے) & kasra izafat (-e-),
- *   and an expanded poetic/filmi/pop lyric lexicon
+ * Combines curated dialectal & poetic lexicons, typed morphological verb conjugation,
+ * contextual homograph disambiguation, Arabic proclitic/enclitic decomposition, and
+ * syllable-aware phonological rules with zero network calls.
  */
 object ArabicUrduRomanizer {
 
@@ -47,15 +39,18 @@ object ArabicUrduRomanizer {
         'ٹ', 'ڈ', 'ڑ', 'ں', 'ہ', 'ۂ', 'ۃ', 'ھ', 'ے', 'ۓ', '۔'
     )
 
-    // Perso-Urdu characters common in Urdu (and occasionally Gulf/Levantine loan spellings)
+    // Perso-Urdu characters common in Urdu/Punjabi
     private val PERSO_URDU_CHARS = setOf(
         'پ', 'چ', 'ژ', 'گ', 'ک', 'ی'
     )
 
-    // Arabic-exclusive orthography characters not typically written in Urdu
-    private val ARABIC_EXCLUSIVE_CHARS = setOf(
-        'ة', 'ى', 'ك', 'ي', 'ٱ', FATHATAN, DAMMATAN, KASRATAN
+    // Strong Arabic-exclusive orthography characters (rare/absent in Urdu text)
+    private val STRONG_ARABIC_CHARS = setOf(
+        'ة', 'ى', 'ٱ', FATHATAN, DAMMATAN, KASRATAN
     )
+
+    // Arabic keyboard variants that occasionally appear in imported Urdu LRC files
+    private val ARABIC_KEYBOARD_CHARS = setOf('ك', 'ي')
 
     // Arabic sun letters (Huruf ash-Shamsiyya) that assimilate the 'l' of definite article ال
     private val ARABIC_SUN_LETTERS: Map<Char, String> = mapOf(
@@ -114,215 +109,30 @@ object ArabicUrduRomanizer {
     private val URDU_VOWEL_CARRIERS = setOf('ا', 'آ', 'ٱ', 'و', 'ی', 'ي', 'ے', 'ۓ', 'ہ', 'ه', 'ۂ', 'ئ', 'ؤ', 'ء')
     private val VOWEL_START_GLIDES = setOf('ا', 'آ', 'ٱ', 'و', 'ی', 'ي', 'ے', 'ۓ', 'ہ', 'ه', 'ۂ', 'ئ', 'ؤ', 'ء')
 
-    // Common MSA + Egyptian + Levantine + Gulf Arabic lyric words (keyed unvoweled without diacritics)
-    private val ARABIC_LEXICON: Map<String, String> = mapOf(
-        "الله" to "Allah", "والله" to "wallah", "بالله" to "billah", "يالله" to "yallah",
-        "يا" to "ya", "يارب" to "ya rab", "ياريت" to "ya reit", "والنبي" to "wan-nabi",
-        "أنا" to "ana", "انا" to "ana", "أنت" to "anta", "انت" to "anta",
-        "إنت" to "inta", "إنتي" to "inti", "انتي" to "inti", "إنتى" to "inti", "انتى" to "inti", "أنتي" to "anti",
-        "انتو" to "intu", "إنتو" to "intu", "أنتوا" to "antu",
-        "هو" to "huwa", "هي" to "hiya", "هى" to "hiya", "نحن" to "nahnu", "إحنا" to "ihna", "احنا" to "ihna",
-        "هم" to "hum", "هن" to "hunna", "أنتم" to "antum", "انتم" to "antum",
-        "في" to "fi", "فى" to "fi", "من" to "min", "إلى" to "ila", "الى" to "ila",
-        "على" to "ala", "علي" to "ala", "عن" to "an", "مع" to "ma'a",
-        "معك" to "ma'ak", "معاك" to "ma'ak", "معاكي" to "ma'aki", "معاكى" to "ma'aki",
-        "معي" to "ma'i", "معى" to "ma'i", "معايا" to "ma'aya", "وياك" to "wayyak", "ويايا" to "wayyaya",
-        "فيك" to "fik", "فيكي" to "fiki", "فيا" to "fiya", "فينا" to "fina",
-        "بيك" to "bik", "بيكي" to "biki", "بيا" to "biya", "بينا" to "bina",
-        "ليك" to "lik", "ليكي" to "liki", "لي" to "li", "ليّا" to "liyya", "ليا" to "liyya", "لينا" to "lina",
-        "عليك" to "aleik", "عليكي" to "aleiki", "عليا" to "alayya", "علينا" to "aleina",
-        "منك" to "minnak", "مني" to "minni", "منى" to "minni", "عنك" to "annak", "عني" to "anni", "عنى" to "anni",
-        "بين" to "bayn", "بيني" to "bayni", "بيننا" to "baynana",
-        "هذا" to "hadha", "هذه" to "hadhihi", "ذلك" to "dhalika", "تلك" to "tilka",
-        "دي" to "di", "دى" to "di", "ده" to "da", "دول" to "dol",
-        "اللي" to "illi", "اللى" to "illi", "الذي" to "alladhi", "التي" to "allati",
-        "هنا" to "huna", "هناك" to "hunak", "لا" to "la", "ولا" to "wala", "ما" to "ma",
-        "لم" to "lam", "لن" to "lan", "لو" to "law", "لما" to "lamma", "إلا" to "illa", "الا" to "illa",
-        "إذا" to "idha", "اذا" to "idha", "إن" to "inna", "أن" to "an", "لكن" to "lakin", "حتى" to "hatta",
-        "بس" to "bas", "مش" to "mish", "موش" to "mush", "مو" to "mu", "مافي" to "mafi",
-        "مفيش" to "mafish", "مافيش" to "mafish", "مبقاش" to "mabaqash", "مبقتش" to "maba'etsh",
-        "إيه" to "eh", "ايه" to "eh", "ليه" to "leh", "ليش" to "lesh", "كده" to "keda", "كدى" to "keda", "كذا" to "kadha",
-        "عشان" to "ashan", "علشان" to "alashan", "عشاني" to "ashani", "عشانى" to "ashani", "عشانك" to "ashanak",
-        "فين" to "fein", "وين" to "wein", "شو" to "shu", "هيك" to "hek",
-        "زي" to "zay", "زى" to "zay", "ازاي" to "izzay", "ازاى" to "izzay", "إزاي" to "izzay", "إزاى" to "izzay",
-        "أوي" to "awi", "اوي" to "awi", "اوى" to "awi", "كتير" to "ktir", "كثير" to "kathir", "شوية" to "shwaya",
-        "كمان" to "kaman", "تاني" to "tani", "تانى" to "tani", "دايما" to "dayman", "دائما" to "da'iman",
-        "لسه" to "lessa", "لسة" to "lessa", "أبدا" to "abadan", "ابدا" to "abadan", "أصلا" to "aslan", "اصلا" to "aslan",
-        "يعني" to "ya'ni", "يعنى" to "ya'ni", "خلاص" to "khalas", "ممكن" to "mumkin", "أكيد" to "akid", "اكيد" to "akid",
-        "دلوقتي" to "delwaqti", "دلوقتى" to "delwaqti", "النهاردة" to "en-naharda", "النهارده" to "en-naharda",
-        "امبارح" to "embareh", "بكرة" to "bukra", "بكره" to "bukra",
-        "كل" to "kull", "كلشي" to "kulshi", "كله" to "kulluh", "بعد" to "ba'd", "قبل" to "qabl",
-        "فوق" to "fawq", "تحت" to "taht", "عند" to "ind", "عندي" to "indi", "عندى" to "indi", "عندك" to "indak",
-        "كان" to "kan", "كانت" to "kanat", "كنت" to "kunt", "كنتي" to "kunti", "كانوا" to "kanu",
-        "يكون" to "yakun", "تكون" to "takun", "أكون" to "akun", "اكون" to "akun",
-        "صار" to "sar", "صرت" to "sirt", "بقى" to "ba'a", "بقيت" to "ba'eit",
-        "راح" to "rah", "راحت" to "rahat", "راحوا" to "rahu", "رايح" to "rayeh", "جاي" to "gay", "جاى" to "gay",
-        "عايز" to "ayiz", "عاوز" to "awiz", "عارف" to "aref", "عارفة" to "arfa", "شايف" to "shayef", "شايفة" to "shayfa",
-        "فاكر" to "faker", "فاكرة" to "fakra", "ناسي" to "nasi", "ناسى" to "nasi", "حاسس" to "hases", "حاسة" to "hassa",
-        "راجع" to "rage'", "ساكت" to "saket", "ضاحك" to "dahek", "نايم" to "nayem", "صاحي" to "sahi",
-        "حبيبي" to "habibi", "حبيبى" to "habibi", "حبيبتي" to "habibti", "حبيبتى" to "habibti", "حبيب" to "habib",
-        "حب" to "hubb", "الحب" to "al-hubb", "حبك" to "hubbak", "حبي" to "hubbi", "حبى" to "hubbi",
-        "أحبك" to "uhibbuk", "احبك" to "ahibbak", "بحبك" to "bahibbak", "بتحبني" to "bethibbeni", "أهواك" to "ahwak", "اهواك" to "ahwak",
-        "قلبي" to "qalbi", "قلبى" to "qalbi", "قلبك" to "qalbak", "قلب" to "qalb", "القلب" to "al-qalb", "قلوب" to "qulub",
-        "عيني" to "ayni", "عينى" to "ayni", "عين" to "ayn", "العين" to "al-ayn", "عينيك" to "aynayk", "عيوني" to "uyuni", "عيونى" to "uyuni", "عيونك" to "uyunak",
-        "روحي" to "ruhi", "روحى" to "ruhi", "روحك" to "ruhak", "روح" to "ruh",
-        "عمري" to "umri", "عمرى" to "umri", "عمرك" to "umrak", "عمر" to "umr",
-        "حياتي" to "hayati", "حياتى" to "hayati", "حياتك" to "hayatak", "حياة" to "hayat",
-        "دنيتي" to "dunyati", "دنيتى" to "dunyati", "دنيايا" to "dunyaya",
-        "ليل" to "layl", "الليل" to "al-layl", "ليلي" to "layli", "ليالى" to "layali", "ليالي" to "layali",
-        "يوم" to "yawm", "اليوم" to "al-yawm", "أيام" to "ayyam", "ايام" to "ayyam",
-        "شمس" to "shams", "الشمس" to "ash-shams", "قمر" to "qamar", "القمر" to "al-qamar",
-        "نجوم" to "nujum", "سماء" to "sama'", "السماء" to "as-sama'", "سما" to "sama",
-        "دنيا" to "dunya", "الدنيا" to "ad-dunya", "زمان" to "zaman", "الزمان" to "az-zaman",
-        "هوى" to "hawa", "الهوى" to "al-hawa", "غرام" to "gharam", "الغرام" to "al-gharam", "غرامك" to "gharamak", "حنانك" to "hananak",
-        "شوق" to "shawq", "الشوق" to "ash-shawq", "حنين" to "hanin", "الحنين" to "al-hanin",
-        "عشق" to "ishq", "العشق" to "al-ishq", "عاشق" to "ashiq", "حلم" to "hulm", "أحلام" to "ahlam", "احلام" to "ahlam",
-        "دموع" to "dumu'", "دموعي" to "dumu'i", "دموعى" to "dumu'i", "فرح" to "farah", "حزن" to "huzn", "ألم" to "alam",
-        "وجع" to "waja'", "جرح" to "jarh", "جرحي" to "jarhi", "سهر" to "sahar", "سهران" to "sahran", "تعب" to "ta'ab", "تعبان" to "ta'ban",
-        "أمل" to "amal", "امل" to "amal", "نور" to "nur", "النور" to "an-nur", "نار" to "nar", "النار" to "an-nar",
-        "بحر" to "bahr", "البحر" to "al-bahr", "ورد" to "ward", "الورد" to "al-ward", "زهر" to "zahr",
-        "صوت" to "sawt", "صوتك" to "sawtak", "كلام" to "kalam", "كلامك" to "kalamak", "سلام" to "salam", "السلام" to "as-salam",
-        "طويل" to "tawil", "جميل" to "jamil", "قريب" to "qarib", "بعيد" to "ba'id", "غريب" to "gharib", "نصيب" to "nasib",
-        "حلو" to "helw", "حلوة" to "helwa", "أحلى" to "ahla", "احلى" to "ahla", "أغلى" to "aghla", "اغلى" to "aghla",
-        "تعال" to "ta'al", "تعالي" to "ta'ali", "تعالى" to "ta'ala", "قول" to "qul", "قولي" to "quli", "قولى" to "quli", "قل" to "qul",
-        "خليك" to "khallik", "خليني" to "khallini", "خلينى" to "khallini", "سامحني" to "samihni", "سامحنى" to "samihni",
-        "ارجع" to "irja'", "أرجع" to "arja'", "انسى" to "insa", "أنسى" to "ansa", "تنسى" to "tansa",
-        "محتاج" to "muhtaj", "مشتاق" to "mushtaq", "مستحيل" to "mustahil", "مجنون" to "majnun", "ولهان" to "walhan",
-        "وحشتني" to "wahashtini", "وحشتنى" to "wahashtini", "أشوفك" to "ashufak", "اشوفك" to "ashufak", "بشوفك" to "bashufak", "شوف" to "shuf",
-        "اسمع" to "isma'", "اسمعني" to "isma'ni", "بص" to "boss", "استنى" to "istanna",
-        "حرام" to "haram", "كفاية" to "kefaya", "بلاش" to "balash", "غلط" to "ghalat", "صدق" to "sidq", "كذب" to "kidhb",
-        "وعد" to "wa'd", "قدر" to "qadar", "ذكرى" to "dhikra", "نسيان" to "nisyan", "وداع" to "wada'", "لقاء" to "liqa'",
-        "حكاية" to "hikayah", "أغنية" to "ughniyah", "بداية" to "bidayah", "نهاية" to "nihayah", "ضحكتك" to "dahketak", "نظرتك" to "nazretak",
-        "واحد" to "wahid", "وحدي" to "wahdi", "وحدى" to "wahdi", "لوحدي" to "lawahdi", "لوحدى" to "lawahdi",
-        "آه" to "ah", "اه" to "ah", "أوه" to "oh", "أيوه" to "aywa", "ايوه" to "aywa",
-        "نعم" to "na'am", "كيف" to "kayf", "متى" to "mata", "أين" to "ayna", "لماذا" to "limadha",
-        "انتهينا" to "intahayna", "بدي" to "baddi", "أبي" to "abi", "ابي" to "abi", "شكرا" to "shukran", "أهلا" to "ahlan"
+    // Context tokens for resolving high-frequency Urdu/Punjabi homographs (بن، میں، تو، دکھ)
+    private val BIN_PREV_WORDS = setOf("میرے", "تیرے", "ہمارے", "تمہارے", "اپنے", "جس", "کس", "اس", "ان", "کے", "سب")
+    private val BIN_NEXT_WORDS = setOf("میرے", "تیرے", "تمہارے", "ہمارے", "کہے", "بولے", "بتائے", "سنے", "سوچے", "سمجھے", "جانے", "کیے", "دیکھے", "چاہے", "پائے")
+
+    private val MAIN_SUBJECT_NEXT_WORDS = setOf(
+        "ہوں", "نے", "بھی", "تو", "ہی", "خود", "نہیں", "آیا", "آئی", "آؤں", "جاؤں",
+        "کروں", "کری", "گرنے", "گم", "لاپتہ", "تیرا", "میرا", "تمہارا", "اور", "بنا", "بن",
+        "بنیا", "رہوں", "سنوں", "بولوں", "پھرتا", "پھردا", "بیٹھا", "کھڑا",
+    )
+    private val MAIN_CLAUSE_OPENERS = setOf(
+        "اور", "لیکن", "مگر", "پر", "کہ", "کیا", "کیونکہ", "جب", "تب", "اب", "پھر",
+        "نہ", "ہاں", "تو", "دا", "دی", "دے", "جانا", "کاش", "شاید", "گر", "اگر",
     )
 
-    // High-frequency Urdu poetic/filmi/pop lyric lexicon for natural Nastaliq transliteration
-    private val URDU_LEXICON: Map<String, String> = mapOf(
-        "میں" to "main", "تم" to "tum", "ہم" to "hum", "وہ" to "woh", "یہ" to "yeh",
-        "ہے" to "hai", "ہیں" to "hain", "ہو" to "ho", "ہوں" to "hoon", "ہوگا" to "hoga",
-        "ہوگی" to "hogi", "ہونگے" to "honge", "ہوںگے" to "honge", "ہوئے" to "huye", "ہوا" to "hua", "ہوئی" to "hui",
-        "تھا" to "tha", "تھی" to "thi", "تھے" to "the", "تھیں" to "theen",
-        "کا" to "ka", "کی" to "ki", "کے" to "ke", "کو" to "ko", "سے" to "se",
-        "پر" to "par", "پہ" to "pe", "تک" to "tak", "نے" to "ne", "بنا" to "bina",
-        "اور" to "aur", "یا" to "ya", "نہ" to "na", "نہیں" to "nahin", "نا" to "na",
-        "بھی" to "bhi", "تو" to "to", "ہی" to "hi", "اب" to "ab", "پھر" to "phir",
-        "جب" to "jab", "تب" to "tab", "کب" to "kab", "سب" to "sab", "کبھی" to "kabhi",
-        "ابھی" to "abhi", "وہی" to "wahi", "یہی" to "yahi", "جو" to "jo", "جس" to "jis",
-        "جن" to "jin", "اس" to "us", "ان" to "un", "اپنا" to "apna", "اپنی" to "apni", "اپنے" to "apne",
-        "میرا" to "mera", "میری" to "meri", "میرے" to "mere",
-        "تیرا" to "tera", "تیری" to "teri", "تیرے" to "tere",
-        "تمہارا" to "tumhara", "تمہاری" to "tumhari", "تمہارے" to "tumhare",
-        "ہمارا" to "hamara", "ہماری" to "hamari", "ہمارے" to "hamare",
-        "مجھے" to "mujhe", "تجھے" to "tujhe", "ہمیں" to "humein", "تمہیں" to "tumhein", "انہیں" to "unhein", "اسے" to "use",
-        "مجھ" to "mujh", "تجھ" to "tujh", "خود" to "khud",
-        "کیا" to "kya", "کیوں" to "kyun", "کیسے" to "kaise", "کیسا" to "kaisa", "کیسی" to "kaisi",
-        "کہاں" to "kahan", "یہاں" to "yahan", "وہاں" to "wahan", "جہاں" to "jahan",
-        "کوئی" to "koi", "کچھ" to "kuch", "کون" to "kaun", "کتنا" to "kitna", "کتنی" to "kitni", "کتنے" to "kitne",
-        "جیسے" to "jaise", "ویسے" to "waise", "ایسے" to "aise", "ایسا" to "aisa", "ایسی" to "aisi",
-        "مگر" to "magar", "لیکن" to "lekin", "اگر" to "agar", "گر" to "gar", "کیونکہ" to "kyunke", "کہ" to "ke",
-        "بہت" to "bahut", "زیادہ" to "zyada", "کم" to "kam", "بس" to "bas", "صرف" to "sirf",
-        "ہر" to "har", "اک" to "ik", "ایک" to "ek", "دو" to "do", "تین" to "teen", "چار" to "chaar", "پانچ" to "paanch",
-        "سو" to "sau", "ہزار" to "hazaar", "لاکھ" to "laakh", "بغیر" to "baghair", "سوا" to "siwa",
-        "پاس" to "paas", "دور" to "door", "اندر" to "andar", "باہر" to "bahar",
-        "اوپر" to "upar", "نیچے" to "neeche", "آگے" to "aage", "پیچھے" to "peeche",
-        "سامنے" to "saamne", "ساتھ" to "saath", "سنگ" to "sang", "بیچ" to "beech",
-        "ادھر" to "idhar", "جدھر" to "jidhar", "کدھر" to "kidhar",
-        "دل" to "dil", "جگر" to "jigar", "عشق" to "ishq", "عاشق" to "aashiq", "عاشقی" to "aashiqui",
-        "پیار" to "pyaar", "محبت" to "mohabbat", "چاہت" to "chaahat",
-        "جان" to "jaan", "جاناں" to "jaanaan", "جانم" to "jaanam", "زندگی" to "zindagi",
-        "خواب" to "khwaab", "خوابوں" to "khwaabon", "رات" to "raat", "راتیں" to "raatein", "راتوں" to "raaton",
-        "دن" to "din", "چاند" to "chaand", "چاندنی" to "chaandni", "تارے" to "taare", "ستارے" to "sitaare",
-        "سورج" to "sooraj", "آسمان" to "aasmaan", "آسماں" to "aasmaan",
-        "زمین" to "zameen", "زمیں" to "zameen", "دنیا" to "dunya", "جہان" to "jahaan", "جہاں" to "jahaan",
-        "آنکھ" to "aankh", "آنکھیں" to "aankhein", "آنکھوں" to "aankhon", "آنکھیاں" to "aankhiyan",
-        "آنسو" to "aansoo", "اشک" to "ashk", "نظر" to "nazar", "نگاہ" to "nigaah", "چہرہ" to "chehra",
-        "ہونٹ" to "hont", "لب" to "lab", "زلف" to "zulf", "زلفیں" to "zulfein", "ہاتھ" to "haath", "ہاتھوں" to "haathon",
-        "یاد" to "yaad", "یادیں" to "yaadein", "یادوں" to "yaadon", "فریاد" to "fariyaad",
-        "بات" to "baat", "باتیں" to "baatein", "باتوں" to "baaton", "خدا" to "khuda", "رب" to "rab", "مولا" to "maula",
-        "الله" to "Allah", "اللہ" to "Allah", "وفا" to "wafa", "جفا" to "jafa", "بےوفا" to "bewafa",
-        "ستم" to "sitam", "صنم" to "sanam", "سجن" to "sajan", "یار" to "yaar", "یارا" to "yaara", "دلبر" to "dilbar", "دلدار" to "dildaar",
-        "ہمسفر" to "humsafar", "ہمراز" to "humraaz", "ہمدم" to "humdam", "ہمدرد" to "humdard",
-        "تمنا" to "tamanna", "آرزو" to "aarzoo", "جستجو" to "justaju", "داستان" to "daastaan", "داستاں" to "daastaan",
-        "کہانی" to "kahaani", "کہانیاں" to "kahaaniyan", "گیت" to "geet", "نغمہ" to "naghma", "ساز" to "saaz", "آواز" to "aawaaz",
-        "موسم" to "mausam", "بارش" to "baarish", "بارشیں" to "baarishein", "ہوا" to "hawa", "ہوائیں" to "hawayein",
-        "سماں" to "samaan", "شام" to "shaam", "صبح" to "subah", "سحر" to "sahar", "وقت" to "waqt",
-        "لمحہ" to "lamha", "لمحے" to "lamhe", "لمحوں" to "lamhon", "پل" to "pal",
-        "درد" to "dard", "غم" to "gham", "زخم" to "zakhm", "زخمی" to "zakhmi", "مرہم" to "marham",
-        "خوش" to "khush", "خوشی" to "khushi", "خوشیاں" to "khushiyan", "خوشبو" to "khushboo",
-        "مسکان" to "muskaan", "ہنسی" to "hansi", "سکون" to "sukoon", "جنون" to "junoon", "فتور" to "fitoor", "سرور" to "suroor",
-        "نور" to "noor", "حور" to "hoor", "غرور" to "ghuroor", "قصور" to "qusoor",
-        "چین" to "chain", "بےچین" to "bechain", "قرار" to "qaraar", "بےقرار" to "beqaraar",
-        "تنہا" to "tanha", "تنہائی" to "tanhaai", "جدائی" to "judaai", "جدا" to "juda", "ملن" to "milan",
-        "سفر" to "safar", "راستہ" to "raasta", "راستے" to "raaste", "راستوں" to "raaston", "منزل" to "manzil",
-        "شہر" to "shehar", "گھر" to "ghar", "آنچل" to "aanchal", "آنگن" to "aangan", "محفل" to "mehfil", "محبوب" to "mehboob",
-        "پھول" to "phool", "دھول" to "dhool", "دھوپ" to "dhoop", "رنگ" to "rang", "روشنی" to "roshni",
-        "اندھیرا" to "andhera", "سایہ" to "saaya", "آگ" to "aag", "پانی" to "paani",
-        "سمندر" to "samandar", "دریا" to "dariya", "کنارہ" to "kinaara", "نظارہ" to "nazaara",
-        "دوست" to "dost", "افسوس" to "afsos", "خاموش" to "khamosh", "موت" to "maut", "شوق" to "shauq", "خوف" to "khauf",
-        "فوج" to "fauj", "دور" to "door", "دولت" to "daulat", "رونق" to "raunaq",
-        "دیر" to "der", "شیر" to "sher", "تیز" to "tez", "خیر" to "khair", "غیر" to "ghair", "قید" to "qaid", "عیش" to "aish",
-        "پریشان" to "pareshan", "دیوانہ" to "deewaana", "دیوانی" to "deewaani", "دیوانے" to "deewaane",
-        "زمانہ" to "zamaana", "زمانے" to "zamaane", "افسانہ" to "afsaana", "بیگانہ" to "begaana", "پروانہ" to "parwaana",
-        "جلوہ" to "jalwa", "وعدہ" to "wada", "پردہ" to "parda", "نشہ" to "nasha", "قصہ" to "qissa", "شمع" to "shama",
-        "گناہ" to "gunaah", "پناہ" to "panaah", "تباہ" to "tabaah", "راہ" to "raah", "چاہ" to "chaah", "گواہ" to "gawaah",
-        "سوال" to "sawaal", "جواب" to "jawaab", "جواں" to "jawaan", "خیال" to "khayaal", "بیان" to "bayaan", "قیامت" to "qayaamat",
-        "صبر" to "sabr", "شخص" to "shakhs", "بخت" to "bakht", "سخت" to "sakht", "تخت" to "takht", "مفت" to "muft", "جشن" to "jashn", "حسن" to "husn",
-        "شرم" to "sharam", "نرم" to "naram", "گرم" to "garam", "کرم" to "karam", "چمن" to "chaman", "وطن" to "watan", "بدن" to "badan", "کفن" to "kafan",
-        "قدم" to "qadam", "بھرم" to "bharam", "قسمت" to "qismat", "مقدر" to "muqaddar", "حقیقت" to "haqeeqat", "ضرورت" to "zaroorat",
-        "تڑپ" to "tarap", "سمجھ" to "samajh", "چمک" to "chamak", "فلک" to "falak", "خبر" to "khabar", "اثر" to "asar", "قدر" to "qadar",
-        "یقین" to "yaqeen", "حسین" to "haseen", "نصیب" to "naseeb", "قریب" to "qareeb", "غریب" to "ghareeb", "تقدیر" to "taqdeer", "تصویر" to "tasveer",
-        "فقیر" to "fakeer", "اسیر" to "aseer", "نیند" to "neend", "سینہ" to "seena",
-        "دیکھ" to "dekh", "دیکھا" to "dekha", "دیکھو" to "dekho", "دیکھوں" to "dekhoon", "دیکھنا" to "dekhna", "دیکھتے" to "dekhte",
-        "سن" to "sun", "سنا" to "suna", "سنو" to "suno", "سننا" to "sunna", "سنایا" to "sunaaya",
-        "بول" to "bol", "بولو" to "bolo", "بولنا" to "bolna", "کہو" to "kaho", "کہا" to "kaha", "کہنا" to "kehna",
-        "چل" to "chal", "چلو" to "chalo", "چلا" to "chala", "چلنا" to "chalna",
-        "آ" to "aa", "آؤ" to "aao", "آیا" to "aaya", "آئی" to "aayi", "آئے" to "aaye", "آنا" to "aana",
-        "جا" to "jaa", "جاؤ" to "jaao", "جانا" to "jaana", "گیا" to "gaya", "گئی" to "gayi", "گئے" to "gaye",
-        "رہ" to "reh", "رہا" to "raha", "رہی" to "rahi", "رہے" to "rahe", "رہنا" to "rehna", "سہنا" to "sehna",
-        "کر" to "kar", "کرو" to "karo", "کرنا" to "karna", "کرتا" to "karta", "کرتی" to "karti", "کرتے" to "karte",
-        "بن" to "ban", "بنایا" to "banaya", "بنانا" to "banaana", "بتاؤ" to "batao", "بتانا" to "bataana",
-        "مل" to "mil", "ملا" to "mila", "ملے" to "mile", "ملنا" to "milna",
-        "کھو" to "kho", "کھویا" to "khoya", "کھونا" to "khona", "سویا" to "soya", "سونا" to "sona", "رویا" to "roya",
-        "پا" to "paa", "پایا" to "paaya", "پانا" to "paana", "لے" to "le", "لیا" to "liya", "لینا" to "lena",
-        "دے" to "de", "دیا" to "diya", "دینا" to "dena", "دو" to "do",
-        "رو" to "ro", "رونا" to "rona", "ہنس" to "hans", "ہنسنا" to "hansna",
-        "جینا" to "jeena", "پینا" to "peena", "مرنا" to "marna", "چھوڑ" to "chhod", "چھوڑا" to "chhoda", "چھوڑو" to "chhodo",
-        "چاہت" to "chaahat", "چاہا" to "chaaha", "چاہوں" to "chaahoon", "مانگوں" to "maangoon",
-        "بھول" to "bhool", "بھولا" to "bhoola", "بھولنا" to "bhoolna", "بیٹھ" to "baith", "بیٹھا" to "baitha", "بیٹھے" to "baithe",
-        "ذرا" to "zara", "سچ" to "sach", "جھوٹ" to "jhooth", "غلط" to "ghalat",
-        "نیا" to "naya", "نئی" to "nayi", "نئے" to "naye", "پرانا" to "puraana",
-        "اچھا" to "achha", "اچھی" to "achhi", "اچھے" to "achhe",
-        "پیارا" to "pyaara", "پیاری" to "pyaari", "پیارے" to "pyaare",
-        "سوہنا" to "sohna", "سوہنی" to "sohni", "کاش" to "kaash", "شاید" to "shayad", "الوداع" to "alvida",
-        "او" to "o", "ہائے" to "haaye", "آہ" to "aah", "واہ" to "waah"
+    private val TU_NEXT_WORDS = setOf(
+        "ہی", "نے", "میرا", "میری", "میرے", "بھی", "کہ", "آ", "جا", "بتا", "سن", "دیکھ",
+        "سنبھال", "کرتا", "کرتی", "کرتے", "چکدا", "چکدی", "چکدے", "ہوندا", "ہوندی",
+        "لاندا", "لاندی", "ہو", "تھا", "تھی", "تھے", "ہے", "نہیں", "گیا", "گئی",
     )
-
-    private val ARABIC_INDICATOR_WORDS = setOf(
-        "أنا", "انا", "أنت", "انت", "إنت", "هو", "هي", "نحن", "في", "فى", "من",
-        "إلى", "الى", "على", "عن", "مع", "هذا", "هذه", "ذلك", "لا", "ما",
-        "لم", "لن", "يا", "حبيبي", "حبيبى", "حبيبتي", "حبيبتى", "قلبي", "قلبى", "عيني", "عينى",
-        "عيوني", "عيونى", "روحي", "روحى", "عمري", "عمرى", "حياتي", "حياتى", "بحبك", "أحبك", "احبك",
-        "والله", "الليل", "القمر", "الشمس", "الدنيا", "الهوى", "الغرام", "الشوق", "الحب", "مش", "ليه",
-        "كده", "عشان", "فين", "وين", "شو", "هيك", "كتير", "تعال", "خليني", "عايز", "عارف", "شايف", "ازاي"
+    private val TU_TRAILING_VERB_PREV = setOf(
+        "ہوندی", "لاندی", "آیا", "آئی", "گیا", "گئی", "کرتی", "کرتا", "سونیا", "سونئے", "سوہنیا", "سوہنئے",
     )
-
-    private val URDU_INDICATOR_WORDS = setOf(
-        "میں", "تم", "ہم", "وہ", "یہ", "ہے", "ہیں", "ہو", "ہوں", "تھا",
-        "تھی", "تھے", "کا", "کی", "کے", "کو", "سے", "پر", "اور", "نہیں",
-        "بھی", "تو", "اب", "پھر", "جب", "سب", "کیا", "کیوں", "کیسے", "کہاں",
-        "کوئی", "کچھ", "دل", "پیار", "محبت", "جان", "زندگی", "خواب", "رات",
-        "دن", "چاند", "یاد", "ساتھ", "بات", "میرا", "میری", "میرے", "تیرا",
-        "تیری", "تیرے", "تمہارا", "ہمارا", "مجھے", "تجھے", "اپنا", "مگر", "لیکن"
-    )
-
-    // True MSA / non-Egyptian words ending in alif maqsura ('ى' = 'a')
-    private val MSA_ALIF_MAQSURA_WORDS = setOf(
-        "على", "إلى", "الى", "متى", "هوى", "أحلى", "احلى", "أغلى", "اغلى",
-        "ذكرى", "سلوى", "دعوى", "أنسى", "انسى", "تنسى", "ننسى", "يبقى", "تبقى",
-        "أقوى", "اقوى", "أسوى", "أعلى", "اعلى", "أدنى", "معنى", "مرمى", "مجرى"
+    private val DIKH_NEXT_WORDS = setOf(
+        "جائے", "جائیں", "جا", "گیا", "گئی", "گئے", "رہا", "رہی", "رہے", "دے", "دیا", "دی", "پڑا", "پڑے",
     )
 
     fun isArabicScriptChar(c: Char): Boolean =
@@ -342,8 +152,8 @@ object ArabicUrduRomanizer {
     fun hasArabicScript(text: String): Boolean = text.any { isArabicLetter(it) }
 
     /**
-     * Classifies whether [text] is Urdu rather than Arabic, optionally using [defaultIsUrdu]
-     * as a song-level prior when a short line has no decisive script or lexical cues.
+     * Classifies whether [text] is Urdu/Punjabi (Shahmukhi) rather than Arabic,
+     * optionally using [defaultIsUrdu] as a song-level prior when a short line is ambiguous.
      */
     fun classifyIsUrdu(text: String, defaultIsUrdu: Boolean = false): Boolean {
         if (!hasArabicScript(text)) return false
@@ -351,45 +161,51 @@ object ArabicUrduRomanizer {
 
         var strongUrdu = 0
         var persoUrdu = 0
-        var arabicExclusive = 0
+        var strongArabic = 0
+        var arabicKeyboard = 0
         for (c in normalized) {
             when (c) {
                 in STRONG_URDU_CHARS -> strongUrdu++
                 in PERSO_URDU_CHARS -> persoUrdu++
-                in ARABIC_EXCLUSIVE_CHARS -> arabicExclusive++
+                in STRONG_ARABIC_CHARS -> strongArabic++
+                in ARABIC_KEYBOARD_CHARS -> arabicKeyboard++
             }
         }
 
         val tokens = extractScriptTokens(normalized)
         var urduScore = strongUrdu * 6 + persoUrdu * 2
-        var arabicScore = arabicExclusive * 4
+        var arabicScore = strongArabic * 5 + arabicKeyboard * 2
 
         for (rawToken in tokens) {
             val bare = stripDiacritics(rawToken)
-            if (bare in URDU_INDICATOR_WORDS || bare in URDU_LEXICON) urduScore += 3
-            if (bare in ARABIC_INDICATOR_WORDS || bare in ARABIC_LEXICON) arabicScore += 3
-            if (bare.startsWith("ال") && bare.length >= 4 && bare !in URDU_LEXICON) {
+            val urduBare = normalizeUrduKeyboardVariants(bare)
+            if (urduBare in UrduRomanizationLexicon.INDICATOR_WORDS ||
+                urduBare in UrduRomanizationLexicon.EXACT_WORDS ||
+                UrduRomanizationLexicon.conjugateVerb(urduBare) != null
+            ) {
+                urduScore += 3
+            }
+            if (bare in ArabicRomanizationLexicon.INDICATOR_WORDS ||
+                bare in ArabicRomanizationLexicon.EXACT_WORDS
+            ) {
+                arabicScore += 3
+            }
+            if (bare.startsWith("ال") && bare.length >= 4 && urduBare !in UrduRomanizationLexicon.EXACT_WORDS) {
                 arabicScore += 3
             }
         }
 
         return when {
-            strongUrdu > 0 && arabicExclusive == 0 && urduScore >= arabicScore -> true
-            arabicExclusive > 0 && strongUrdu == 0 && arabicScore >= urduScore -> false
+            strongUrdu > 0 && strongArabic == 0 && urduScore >= arabicScore -> true
+            strongArabic > 0 && strongUrdu == 0 && arabicScore >= urduScore -> false
             urduScore > arabicScore -> true
             arabicScore > urduScore -> false
             else -> defaultIsUrdu
         }
     }
 
-    /**
-     * Classifies whether [text] is Urdu rather than Arabic.
-     */
     fun isUrdu(text: String): Boolean = classifyIsUrdu(text, defaultIsUrdu = false)
 
-    /**
-     * Classifies whether [text] is Arabic (contains Arabic script and is not classified as Urdu).
-     */
     fun isArabic(text: String): Boolean = hasArabicScript(text) && !isUrdu(text)
 
     /**
@@ -398,16 +214,20 @@ object ArabicUrduRomanizer {
     fun romanizeArabic(text: String): String {
         if (text.isBlank() || !hasArabicScript(text)) return text
         val normalized = normalizePresentationForms(text)
-        return transliterateTokens(normalized, ::transliterateArabicWord)
+        return transliterateSegmented(normalized) { _, word, _ ->
+            transliterateArabicWord(word)
+        }
     }
 
     /**
-     * Offline rule-based romanization for Urdu text.
+     * Offline rule-based romanization for Urdu & Punjabi (Shahmukhi) text.
      */
     fun romanizeUrdu(text: String): String {
         if (text.isBlank() || !hasArabicScript(text)) return text
         val normalized = normalizePresentationForms(text)
-        return transliterateTokens(normalized, ::transliterateUrduWord)
+        return transliterateSegmented(normalized) { prevBare, word, nextBare ->
+            transliterateUrduWord(word, prevBare, nextBare)
+        }
     }
 
     private fun isDiacritic(c: Char): Boolean =
@@ -416,6 +236,19 @@ object ArabicUrduRomanizer {
     private fun stripDiacritics(word: String): String = buildString(word.length) {
         for (c in word) {
             if (!isDiacritic(c) && c != TATWEEL && c != '\u200C' && c != '\u200D') append(c)
+        }
+    }
+
+    private fun normalizeUrduKeyboardVariants(word: String): String = buildString(word.length) {
+        for (c in word) {
+            append(
+                when (c) {
+                    'ك' -> 'ک'
+                    'ي' -> 'ی'
+                    'ه' -> 'ہ'
+                    else -> c
+                }
+            )
         }
     }
 
@@ -454,37 +287,57 @@ object ArabicUrduRomanizer {
         return tokens
     }
 
-    private fun transliterateTokens(
+    private fun transliterateSegmented(
         text: String,
-        wordConverter: (String) -> String,
+        wordConverter: (prevBare: String?, word: String, nextBare: String?) -> String,
     ): String {
-        val out = StringBuilder(text.length + 16)
-        val token = StringBuilder()
+        val segments = mutableListOf<Pair<Boolean, String>>() // isScriptToken to text
+        val tokenBareKeys = mutableListOf<String>()
+        val tokenSegmentIndices = mutableListOf<Int>()
 
-        fun flushToken() {
-            if (token.isNotEmpty()) {
-                out.append(wordConverter(token.toString()))
-                token.setLength(0)
+        val current = StringBuilder()
+        var currentIsToken = false
+
+        fun flush() {
+            if (current.isEmpty()) return
+            val s = current.toString()
+            if (currentIsToken) {
+                tokenSegmentIndices.add(segments.size)
+                tokenBareKeys.add(normalizeUrduKeyboardVariants(stripDiacritics(s)))
             }
+            segments.add(currentIsToken to s)
+            current.setLength(0)
         }
 
         for (c in text) {
-            when {
-                c == TATWEEL || c == '\u200C' || c == '\u200D' -> Unit
-                isArabicLetter(c) || isDiacritic(c) -> token.append(c)
-                else -> {
-                    flushToken()
-                    val digit = ARABIC_DIGITS_MAP[c]
-                    val punct = ARABIC_PUNCTUATION_MAP[c]
-                    when {
-                        digit != null -> out.append(digit)
-                        punct != null -> out.append(punct)
-                        else -> out.append(c)
-                    }
-                }
+            if (c == TATWEEL || c == '\u200C' || c == '\u200D') continue
+            val isTokenChar = isArabicLetter(c) || isDiacritic(c)
+            if (current.isNotEmpty() && isTokenChar != currentIsToken) {
+                flush()
+            }
+            currentIsToken = isTokenChar
+            if (isTokenChar) {
+                current.append(c)
+            } else {
+                val digit = ARABIC_DIGITS_MAP[c]
+                val punct = ARABIC_PUNCTUATION_MAP[c]
+                current.append(digit ?: punct ?: c)
             }
         }
-        flushToken()
+        flush()
+
+        val resolved = Array<String?>(segments.size) { null }
+        for (k in tokenSegmentIndices.indices) {
+            val segIdx = tokenSegmentIndices[k]
+            val prevBare = tokenBareKeys.getOrNull(k - 1)
+            val nextBare = tokenBareKeys.getOrNull(k + 1)
+            resolved[segIdx] = wordConverter(prevBare, segments[segIdx].second, nextBare)
+        }
+
+        val out = StringBuilder(text.length + 16)
+        for (i in segments.indices) {
+            out.append(resolved[i] ?: segments[i].second)
+        }
         return out.toString()
     }
 
@@ -495,24 +348,8 @@ object ArabicUrduRomanizer {
         val bare = stripDiacritics(clean)
         val voweled = hasExplicitHarakat(clean)
 
-        // Direct lexicon match for unvoweled everyday Arabic & dialect lyric words
         if (!voweled) {
-            ARABIC_LEXICON[bare]?.let { return it }
-
-            // Handle attached single-letter proclitics (و/ب/ف/ل/ك) on known lexicon stems
-            if (bare.length >= 4 && bare[0] in setOf('و', 'ف', 'ب', 'ك', 'ل')) {
-                val stem = bare.substring(1)
-                ARABIC_LEXICON[stem]?.let { hit ->
-                    val prefix = when (bare[0]) {
-                        'و' -> "wa-"
-                        'ف' -> "fa-"
-                        'ب' -> "bi-"
-                        'ك' -> "ka-"
-                        else -> "li-"
-                    }
-                    return prefix + hit
-                }
-            }
+            lookupArabicWithAffixes(bare)?.let { return it }
         }
 
         val sb = StringBuilder(clean.length * 2)
@@ -525,12 +362,7 @@ object ArabicUrduRomanizer {
             sb.append(if (sun != null) "li$sun-" else "lil-")
             startIndex = advancePastBaseLetters(clean, 2)
         } else if (bare.length >= 5 && bare[0] in setOf('و', 'ف', 'ب', 'ك') && bare[1] == 'ا' && bare[2] == 'ل') {
-            val proclitic = when (bare[0]) {
-                'و' -> "wa-"
-                'ف' -> "fa-"
-                'ب' -> "bi-"
-                else -> "ka-"
-            }
+            val proclitic = procliticPrefix(bare[0])
             sb.append(proclitic)
             val afterAl = bare.substring(3)
             val sun = ARABIC_SUN_LETTERS[afterAl.firstOrNull()]
@@ -543,11 +375,10 @@ object ArabicUrduRomanizer {
             startIndex = advancePastBaseLetters(clean, 2)
         }
 
-        // Check lexicon on the stem after stripping definite article if unvoweled
         val remainingRaw = clean.substring(startIndex)
         val remainingBare = stripDiacritics(remainingRaw)
         if (!voweled && startIndex > 0 && remainingBare.isNotEmpty()) {
-            ARABIC_LEXICON[remainingBare]?.let {
+            lookupArabicWithAffixes(remainingBare)?.let {
                 sb.append(it)
                 return sb.toString()
             }
@@ -556,18 +387,20 @@ object ArabicUrduRomanizer {
         val letters = parseLetterUnits(remainingRaw)
         if (letters.isEmpty()) return sb.toString()
 
-        val egyptianDotlessYa = !voweled && remainingBare !in MSA_ALIF_MAQSURA_WORDS &&
+        val egyptianDotlessYa = !voweled && remainingBare !in ArabicRomanizationLexicon.MSA_ALIF_MAQSURA_WORDS &&
             (remainingBare.endsWith("نى") || remainingBare.endsWith("تى") ||
                 remainingBare.endsWith("كى") || remainingBare.endsWith("لى") ||
                 remainingBare.endsWith("بى") || remainingBare.endsWith("مى") ||
                 remainingBare.endsWith("حى") || remainingBare.endsWith("دى"))
 
-        // Recognize unvoweled Fa'il active-participle shape (C1 + ا + C2 + C3), e.g., عارف -> aref
+        // Recognize unvoweled standalone Fa'il active participle (C1 + ا + C2 + C3), avoiding pronoun-suffixed verbs
+        val lastBase = letters.lastOrNull()?.base
         val isActiveParticiple = !voweled && letters.size == 4 &&
             letters[1].base == 'ا' &&
             letters[0].base !in ARABIC_VOWEL_CARRIERS &&
             letters[2].base !in ARABIC_VOWEL_CARRIERS &&
-            letters[3].base !in ARABIC_VOWEL_CARRIERS
+            letters[3].base !in ARABIC_VOWEL_CARRIERS &&
+            lastBase !in setOf('ك', 'ه', 'ي', 'ى', 'ن')
 
         var consonantsSinceVowel = 0
 
@@ -598,7 +431,7 @@ object ArabicUrduRomanizer {
                 continue
             }
 
-            // When previous unit carried explicit harakat matching a mater lectionis (ِ + ي, ُ + و, َ + ا)
+            // Explicit harakat matching mater lectionis (ِ + ي, ُ + و, َ + ا)
             val absorbsPrevVowel = unit.vowel == null && !unit.hasShadda && !unit.hasSukun && (
                 (c in setOf('ي', 'ی') && prev?.rawVowelChar == KASRA) ||
                     (c == 'و' && prev?.rawVowelChar == DAMMA && next?.base != 'ا') ||
@@ -641,7 +474,7 @@ object ArabicUrduRomanizer {
                 else -> ARABIC_BASE_MAP[c] ?: c.toString()
             }
 
-            val isVowelEmission = mapped in setOf("a", "aa", "i", "u") || (mapped.isEmpty())
+            val isVowelEmission = mapped in setOf("a", "aa", "i", "u") || mapped.isEmpty()
 
             if (unit.hasShadda && mapped.isNotEmpty() && !isVowelEmission) {
                 sb.append(doubleConsonant(mapped))
@@ -658,7 +491,7 @@ object ArabicUrduRomanizer {
             if (unit.vowel != null) {
                 sb.append(unit.vowel)
                 consonantsSinceVowel = 0
-            } else if (!voweled && !unit.hasSukun && !isVowelEmission && !isLast) {
+            } else if (!unit.hasSukun && !isVowelEmission && !isLast) {
                 if (isActiveParticiple && i == 2) {
                     sb.append('e')
                     consonantsSinceVowel = 0
@@ -669,8 +502,9 @@ object ArabicUrduRomanizer {
                             (next.base == 'ي' && !next.hasShadda && letters.getOrNull(i + 2)?.base !in ARABIC_VOWEL_CARRIERS)
                         )
                     if (!nextIsLongVowel && next != null && next.base != 'ة') {
+                        val isTwoConsonantRoot = letters.size == 2 && isFirst && next.base !in ARABIC_VOWEL_CARRIERS
                         val isPenultimateRootC = letters.size == 3 && i == 1 && next.base !in ARABIC_VOWEL_CARRIERS
-                        if (consonantsSinceVowel >= 2 || (isFirst && letters.size >= 3) || isPenultimateRootC) {
+                        if (consonantsSinceVowel >= 2 || (isFirst && letters.size >= 3) || isTwoConsonantRoot || isPenultimateRootC) {
                             sb.append('a')
                             consonantsSinceVowel = 0
                         }
@@ -682,34 +516,95 @@ object ArabicUrduRomanizer {
         return cleanTransliteratedWord(sb.toString())
     }
 
-    private fun transliterateUrduWord(rawWord: String): String {
+    private fun lookupArabicWithAffixes(bare: String): String? {
+        ArabicRomanizationLexicon.EXACT_WORDS[bare]?.let { return it }
+
+        // Single-letter proclitics (و/ف/ب/ك/ل) on lexicon stems
+        if (bare.length >= 4 && bare[0] in setOf('و', 'ف', 'ب', 'ك', 'ل')) {
+            val stem = bare.substring(1)
+            ArabicRomanizationLexicon.EXACT_WORDS[stem]?.let { return procliticPrefix(bare[0]) + it }
+        }
+
+        // Enclitic pronoun suffix decomposition on stems >= 4 letters
+        val enclitics = listOf(
+            "ني" to "ni", "نى" to "ni",
+            "كم" to "kum", "هم" to "hum",
+            "ها" to "ha", "نا" to "na",
+            "ك" to "ak", "ه" to "uh",
+            "ي" to "i", "ى" to "i",
+        )
+        for ((suffix, latinSuffix) in enclitics) {
+            if (bare.length > suffix.length + 2 && bare.endsWith(suffix)) {
+                if ((suffix == "ى" || suffix == "ي") && bare in ArabicRomanizationLexicon.MSA_ALIF_MAQSURA_WORDS) {
+                    continue
+                }
+                val root = bare.removeSuffix(suffix)
+                val hit = ArabicRomanizationLexicon.EXACT_WORDS[root]
+                    ?: ArabicRomanizationLexicon.EXACT_WORDS[root + 'ة']
+                    ?: if (root.endsWith('ت')) ArabicRomanizationLexicon.EXACT_WORDS[root.dropLast(1) + 'ة'] else null
+                if (hit != null) {
+                    val base = when {
+                        hit.endsWith("ah") -> hit.dropLast(2) + "et"
+                        (latinSuffix == "i" || latinSuffix == "ak" || latinSuffix == "uh") && hit.endsWith("a") -> hit.dropLast(1)
+                        else -> hit
+                    }
+                    return base + latinSuffix
+                }
+                if (root.length >= 4 && root[0] in setOf('و', 'ف', 'ب', 'ك', 'ل')) {
+                    val inner = root.substring(1)
+                    ArabicRomanizationLexicon.EXACT_WORDS[inner]?.let { hitInner ->
+                        val base = if (hitInner.endsWith("ah")) hitInner.dropLast(2) + "et" else hitInner
+                        return procliticPrefix(root[0]) + base + latinSuffix
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun procliticPrefix(c: Char): String = when (c) {
+        'و' -> "wa-"
+        'ف' -> "fa-"
+        'ب' -> "bi-"
+        'ك' -> "ka-"
+        else -> "li-"
+    }
+
+    private fun transliterateUrduWord(
+        rawWord: String,
+        prevBare: String? = null,
+        nextBare: String? = null,
+    ): String {
         val clean = rawWord.filterNot { it == TATWEEL || it == '\u200C' || it == '\u200D' }
         if (clean.isEmpty()) return ""
 
         val bare = stripDiacritics(clean)
+        val urduBare = normalizeUrduKeyboardVariants(bare)
         val hasIzafat = clean.endsWith(KASRA) && bare.length >= 2
 
-        matchUrduLexiconWithInflection(bare, hasIzafat)?.let { return it }
+        resolveUrduContextOverride(prevBare, urduBare, nextBare)?.let { hit ->
+            return if (hasIzafat) "$hit-e" else hit
+        }
 
-        val voweled = hasExplicitHarakat(clean)
-        if (!voweled) {
-            // Handle common Urdu compound prefixes: بے (be-), نا (naa-), ہم (hum-), بد (bad-), خوش (khush-)
-            tryUrduCompoundPrefix(clean, bare, hasIzafat)?.let { return it }
+        matchUrduLexiconWithInflection(urduBare, hasIzafat)?.let { return it }
 
-            // Handle hamza-e-izafat ending in ۂ (\u06C2), e.g., نغمۂ -> naghma-e
-            if (bare.endsWith('ۂ') && bare.length >= 3) {
-                val baseAsHe = bare.dropLast(1) + 'ہ'
-                val stem = URDU_LEXICON[baseAsHe] ?: transliterateUrduUnits(baseAsHe)
+        if (!hasExplicitHarakat(clean)) {
+            // Compound prefixes: بے (be-), نا (naa-), ہم (hum-), بد (bad-), خوش (khush-)
+            tryUrduCompoundPrefix(clean, urduBare, hasIzafat)?.let { return it }
+
+            // Hamza-e-izafat ending in ۂ (\u06C2), e.g., نغمۂ -> naghma-e
+            if (urduBare.endsWith('ۂ') && urduBare.length >= 3) {
+                val baseAsHe = urduBare.dropLast(1) + 'ہ'
+                val stem = UrduRomanizationLexicon.EXACT_WORDS[baseAsHe] ?: transliterateUrduUnits(baseAsHe)
                 return "$stem-e"
             }
 
-            // Handle final ئے (\u0626\u06D2) as izafat after a/o nouns or verbal ending
-            if (bare.endsWith("ئے") && bare.length >= 4) {
-                val stemWithoutHamzaYe = bare.dropLast(2)
-                URDU_LEXICON[stemWithoutHamzaYe]?.let { return "$it-e" }
+            // Explicit izafat -ائے / -وئے ONLY for nouns (verbs already match VERB_ROOTS/EXACT_WORDS as -ye)
+            if (urduBare.endsWith("ئے") && urduBare.length >= 4) {
+                val stemWithoutHamzaYe = urduBare.dropLast(2)
                 if (stemWithoutHamzaYe.endsWith('ا') || stemWithoutHamzaYe.endsWith('و')) {
                     val stem = transliterateUrduUnits(stemWithoutHamzaYe)
-                    return if (stemWithoutHamzaYe.length >= 3 && !stem.endsWith("ye")) "$stem-e" else "${stem}ye"
+                    return if (stem.endsWith("ye")) stem else "${stem}ye"
                 }
             }
         }
@@ -717,11 +612,47 @@ object ArabicUrduRomanizer {
         return transliterateUrduUnits(clean)
     }
 
+    private fun resolveUrduContextOverride(
+        prevBare: String?,
+        bare: String,
+        nextBare: String?,
+    ): String? = when (bare) {
+        "بن" -> {
+            if (prevBare in BIN_PREV_WORDS || nextBare in BIN_NEXT_WORDS) "bin" else "ban"
+        }
+        "میں" -> {
+            val prevIsFirstPersonVerb = prevBare != null &&
+                (prevBare.endsWith("وں") || prevBare.endsWith("ؤں")) &&
+                (prevBare.endsWith("ؤں") || UrduRomanizationLexicon.conjugateVerb(prevBare) != null)
+            val isSubject = prevBare == null ||
+                prevBare in MAIN_CLAUSE_OPENERS ||
+                prevIsFirstPersonVerb ||
+                (nextBare in MAIN_SUBJECT_NEXT_WORDS && !(nextBare == "تو" && prevBare !in MAIN_CLAUSE_OPENERS))
+            if (isSubject) "main" else "mein"
+        }
+        "تو" -> {
+            val isSecondPersonTu = nextBare in TU_NEXT_WORDS ||
+                (prevBare == null && nextBare != null && nextBare !in setOf("کر", "بھر", "سن", "بتا")) ||
+                (prevBare == "نہ" && nextBare in setOf("مینوں", "تینوں", "اسے", "مجھے")) ||
+                (prevBare in TU_TRAILING_VERB_PREV && nextBare == null)
+            if (isSecondPersonTu) "tu" else "to"
+        }
+        "دکھ" -> {
+            if (nextBare in DIKH_NEXT_WORDS) "dikh" else "dukh"
+        }
+        else -> null
+    }
+
     private fun matchUrduLexiconWithInflection(bare: String, hasIzafat: Boolean): String? {
-        URDU_LEXICON[bare]?.let { hit ->
+        UrduRomanizationLexicon.EXACT_WORDS[bare]?.let { hit ->
             return if (hasIzafat) "$hit-e" else hit
         }
-        // Check common plural/oblique suffixes on known lexicon roots
+
+        UrduRomanizationLexicon.conjugateVerb(bare)?.let { conjugated ->
+            return if (hasIzafat) "$conjugated-e" else conjugated
+        }
+
+        // Noun/adjective plural & oblique inflections (-on / -ein / -iyan / -an) on registered EXACT_WORDS only
         val suffixes = listOf(
             "وں" to "on",
             "یں" to "ein",
@@ -731,10 +662,9 @@ object ArabicUrduRomanizer {
         for ((urduSuffix, latinSuffix) in suffixes) {
             if (bare.length > urduSuffix.length + 1 && bare.endsWith(urduSuffix)) {
                 val stem = bare.removeSuffix(urduSuffix)
-                val baseHit = URDU_LEXICON[stem]
-                    ?: URDU_LEXICON[stem + 'ہ']
-                    ?: URDU_LEXICON[stem + 'ا']
-                    ?: if (stem.endsWith('ی')) URDU_LEXICON[stem.dropLast(1)] else null
+                val baseHit = UrduRomanizationLexicon.EXACT_WORDS[stem]
+                    ?: UrduRomanizationLexicon.EXACT_WORDS[stem + 'ہ']
+                    ?: if (stem.endsWith('ی')) UrduRomanizationLexicon.EXACT_WORDS[stem.dropLast(1)] else null
                 if (baseHit != null) {
                     val merged = mergeUrduStemAndSuffix(baseHit, latinSuffix)
                     return if (hasIzafat) "$merged-e" else merged
@@ -765,8 +695,11 @@ object ArabicUrduRomanizer {
         for ((urduPrefix, latinPrefix) in prefixes) {
             if (bare.startsWith(urduPrefix) && bare.length >= urduPrefix.length + 2) {
                 val remainder = clean.substring(advancePastBaseLetters(clean, urduPrefix.length))
-                val remBare = stripDiacritics(remainder)
-                if (remBare in URDU_LEXICON || remBare.length >= 3) {
+                val remBare = normalizeUrduKeyboardVariants(stripDiacritics(remainder))
+                if (remBare in UrduRomanizationLexicon.EXACT_WORDS ||
+                    UrduRomanizationLexicon.conjugateVerb(remBare) != null ||
+                    remBare.length >= 3
+                ) {
                     val rhs = matchUrduLexiconWithInflection(remBare, hasIzafat)
                         ?: transliterateUrduUnits(remainder)
                     if (rhs.isNotEmpty()) return latinPrefix + rhs
@@ -780,7 +713,6 @@ object ArabicUrduRomanizer {
         val sb = StringBuilder(clean.length * 2)
         val units = parseUrduUnits(clean)
         if (units.isEmpty()) return ""
-        val voweled = hasExplicitHarakat(clean)
         var consonantsSinceVowel = 0
 
         for (i in units.indices) {
@@ -792,7 +724,7 @@ object ArabicUrduRomanizer {
             val next = units.getOrNull(i + 1)
             val next2 = units.getOrNull(i + 2)
 
-            // Handle aspirated consonant digraph (base + do-chashmi he ھ)
+            // Aspirated consonant digraph (base + do-chashmi he ھ)
             if (unit.aspirated != null) {
                 val asp = if (unit.hasShadda) doubleConsonant(unit.aspirated) else unit.aspirated
                 sb.append(asp)
@@ -804,15 +736,15 @@ object ArabicUrduRomanizer {
                         sb.append(unit.vowel)
                     }
                     consonantsSinceVowel = 0
-                } else if (!voweled && !unit.hasSukun && !isLast && shouldInsertUrduSchwa(units, i, consonantsSinceVowel)) {
+                } else if (!unit.hasSukun && !isLast && shouldInsertUrduSchwa(units, i, consonantsSinceVowel)) {
                     sb.append('a')
                     consonantsSinceVowel = 0
                 }
                 continue
             }
 
-            // Voweled long vowels: ِ + ی -> skip extra ya; ُ + و -> skip extra waw
-            if (voweled && unit.vowel == null && !unit.hasShadda && !unit.hasSukun &&
+            // Explicit harakat + mater lectionis absorption: ِ + ی, ُ + و
+            if (unit.vowel == null && !unit.hasShadda && !unit.hasSukun &&
                 ((c in setOf('ی', 'ي') && prev?.rawVowelChar == KASRA) ||
                     (c == 'و' && prev?.rawVowelChar == DAMMA))
             ) {
@@ -837,10 +769,10 @@ object ArabicUrduRomanizer {
                     next?.base == 'ں' -> "o"
                     // و + ی + ا pattern (رویا -> roya, سویا -> soya, کھویا -> khoya)
                     next?.base in setOf('ی', 'ي') && next2?.base == 'ا' -> "o"
-                    // Consonant glide before vowel carrier (جواب -> jawaab, سوال -> sawaal, آواز -> aawaaz)
+                    // Consonant glide before vowel carrier (جواب -> jawaab, سوال -> sawaal)
                     nextIsVowelGlideTarget -> "w"
-                    // Closed -و-ر / -و-ل / -و-ن / -و-د roots favor 'oo' (نور, پھول, جنون)
-                    i == units.lastIndex - 1 && next?.base in setOf('ر', 'ل', 'ن', 'ڑ', 'د', 'ت') &&
+                    // Closed -و-C roots favoring 'oo' (نور, پھول, روپ, خوب)
+                    i == units.lastIndex - 1 && next?.base in setOf('ر', 'ل', 'ن', 'ڑ', 'د', 'ت', 'پ', 'ب', 'م', 'ھ') &&
                         prev?.base !in setOf('د', 'س', 'ش', 'چ') -> "oo"
                     else -> "o"
                 }
@@ -848,12 +780,13 @@ object ArabicUrduRomanizer {
                     isFirst || unit.vowel != null || unit.hasShadda -> "y"
                     isLast -> "i"
                     next?.base == 'ں' -> "ei"
-                    // Consonant glide before vowel carrier (خوشیاں -> khushiyan, خیال -> khayaal, بیان -> bayaan)
+                    // Consonant glide before vowel carrier (خوشیاں -> khushiyan, خیال -> khayaal)
                     nextIsVowelGlideTarget -> "y"
                     else -> "ee"
                 }
-                'ے' -> if (isLast && prev?.base in setOf('ئ', 'ؤ')) "e" else "e"
-                'ۓ' -> if (prev?.base in setOf('ا', 'و')) "-e" else "ye"
+                'ے' -> "e"
+                'ۓ' -> "ye"
+                'ئ' -> if (next?.base in setOf('ی', 'ي', 'ے', 'ا', 'و') || prev?.base in setOf('ا', 'آ', 'و', 'ی')) "y" else "i"
                 'ہ', 'ه' -> when {
                     isFirst -> "h"
                     isLast -> when {
@@ -867,8 +800,7 @@ object ArabicUrduRomanizer {
                 'ں' -> "n"
                 'ع' -> when {
                     isFirst && unit.vowel != null -> ""
-                    isFirst -> "a"
-                    isLast -> "a"
+                    isFirst || isLast -> "a"
                     else -> ""
                 }
                 else -> URDU_BASE_MAP[c] ?: c.toString()
@@ -896,9 +828,9 @@ object ArabicUrduRomanizer {
                     sb.append(unit.vowel)
                 }
                 consonantsSinceVowel = 0
-            } else if (!voweled && !unit.hasSukun && !isVowelEmission && !isLast) {
+            } else if (!unit.hasSukun && !isVowelEmission && !isLast) {
                 if (shouldInsertUrduSchwa(units, i, consonantsSinceVowel)) {
-                    // Medial ہ often colors preceding short vowel toward 'e' in Urdu (شہر -> shehar, مہر -> mehar)
+                    // Medial ہ often colors preceding short vowel toward 'e' (شہر -> shehar)
                     val vowel = if (isFirst && next?.base in setOf('ہ', 'ه') && units.size >= 3) 'e' else 'a'
                     sb.append(vowel)
                     consonantsSinceVowel = 0
@@ -915,10 +847,10 @@ object ArabicUrduRomanizer {
         consonantsSinceVowel: Int,
     ): Boolean {
         val current = units[index]
+        val prev = units.getOrNull(index - 1)
         val next = units.getOrNull(index + 1) ?: return false
         val next2 = units.getOrNull(index + 2)
 
-        // Check whether next acts as a consonant glide (و/ی before ا/آ/و/ے/ہ) rather than a pure vowel
         val nextIsPureVowelCarrier = when {
             next.aspirated != null -> false
             next.base == 'و' -> {
@@ -931,26 +863,36 @@ object ArabicUrduRomanizer {
                 !isGlide
             }
             next.base in URDU_VOWEL_CARRIERS -> {
-                // Medial ہ inside C1-ہ-C2 (شہر, لہر, ٹہر) behaves as consonant after initial C1
                 !(next.base in setOf('ہ', 'ه') && next2 != null && next2.base !in URDU_VOWEL_CARRIERS)
             }
             else -> false
         }
 
-        // Silent-waw after خ (خواب -> khwaab, خواہش -> khwaahish) has no 'a' between خ and و
+        // Silent-waw after خ (خواب -> khwaab) has no 'a' between خ and و
         if (current.base == 'خ' && next.base == 'و' && next2?.base in setOf('ا', 'آ')) {
             return false
         }
 
         if (nextIsPureVowelCarrier) return false
+
+        // Keep nasal/liquid coda clusters intact before a voweled syllable (ہنستے -> hanste, کھانستے -> khaanste)
+        if (consonantsSinceVowel == 2 &&
+            prev?.base in setOf('ن', 'ں', 'م', 'ر') &&
+            next2 != null && next2.base in URDU_VOWEL_CARRIERS
+        ) {
+            return false
+        }
+
         if (consonantsSinceVowel >= 2) return true
         if (index == 0 && units.size >= 2) return true
 
-        // In unvoweled 3-consonant C1-C2-C3 roots (چمن, بدن, خبر, تڑپ, سمجھ, کرم), insert vowel after C2
-        val isSecondOfTriConsonant = units.size >= 3 &&
-            index == units.lastIndex - 1 &&
+        // Pure 3-consonant C1-C2-C3 roots (تڑپ -> tarap, چمن -> chaman, سمجھ -> samajh)
+        val isPureTriConsonant = units.size == 3 &&
+            index == 1 &&
+            units[0].base !in URDU_VOWEL_CARRIERS &&
+            current.base !in URDU_VOWEL_CARRIERS &&
             next.base !in URDU_VOWEL_CARRIERS
-        return isSecondOfTriConsonant
+        return isPureTriConsonant
     }
 
     private data class LetterUnit(
