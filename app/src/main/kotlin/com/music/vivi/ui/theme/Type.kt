@@ -34,6 +34,13 @@ val OutfitFontFamily = FontFamily(
     ),
     Font(
         resId = com.music.vivi.R.font.outfit,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(600)
+        )
+    ),
+    Font(
+        resId = com.music.vivi.R.font.outfit,
         weight = FontWeight.Bold,
         variationSettings = FontVariation.Settings(
             FontVariation.weight(700)
@@ -55,6 +62,13 @@ val PlusJakartaSansFontFamily = FontFamily(
         weight = FontWeight.Medium,
         variationSettings = FontVariation.Settings(
             FontVariation.weight(500)
+        )
+    ),
+    Font(
+        resId = com.music.vivi.R.font.plus_jakarta_sans,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(600)
         )
     ),
     Font(

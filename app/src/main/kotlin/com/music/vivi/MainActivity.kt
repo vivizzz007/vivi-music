@@ -1055,7 +1055,7 @@ class MainActivity : ComponentActivity() {
                                 Row {
                                     TopAppBar(
                                         navigationIcon = {
-                                            Box(modifier = Modifier.padding(start = 12.dp)) {
+                                            Box(modifier = Modifier.padding(start = 16.dp)) {
                                                 Image(
                                                     painter = painterResource(R.drawable.icon),
                                                     contentDescription = null,
