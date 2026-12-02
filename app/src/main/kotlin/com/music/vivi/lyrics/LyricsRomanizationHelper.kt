@@ -280,6 +280,22 @@ object LyricsRomanizationHelper {
         }.getOrNull()
     }
 
+    private suspend fun romanizeArabicOrUrduLine(
+        text: String,
+        defaultIsUrdu: Boolean,
+        arEnabled: Boolean,
+        urEnabled: Boolean,
+    ): String {
+        val lineIsUrdu = ArabicUrduRomanizer.classifyIsUrdu(text, defaultIsUrdu = defaultIsUrdu)
+        return when {
+            lineIsUrdu && urEnabled -> LyricsUtils.romanizeUrdu(text).trim()
+            !lineIsUrdu && arEnabled -> LyricsUtils.romanizeArabic(text).trim()
+            defaultIsUrdu && urEnabled -> LyricsUtils.romanizeUrdu(text).trim()
+            !defaultIsUrdu && arEnabled -> LyricsUtils.romanizeArabic(text).trim()
+            else -> text
+        }
+    }
+
     /**
      * Romanizes a single line of text on demand (used as a fallback or for individual lines).
      */
@@ -322,21 +338,25 @@ object LyricsRomanizationHelper {
         val allTexts = nonBlankEntries.map { it.text }
         val dominantLanguage = detectLanguage(allTexts.joinToString(" "))
 
-        // Strictly offline rule-based romanization for Hindi (Devanagari) (zero network calls)
+        // Strictly offline rule-based romanization for Hindi (Devanagari) and mixed Hindi/Urdu lines (zero network calls)
         if (dominantLanguage == "hi") {
             val isEnabled = enabledLanguages == null || "hi" in enabledLanguages
-            if (!isEnabled) {
+            val arEnabled = enabledLanguages == null || "ar" in enabledLanguages
+            val urEnabled = enabledLanguages == null || "ur" in enabledLanguages
+            if (!isEnabled && !arEnabled && !urEnabled) {
                 lyrics.forEach { it.romanizedTextFlow.value = null }
                 return@withContext
             }
             nonBlankEntries.forEach { entry ->
-                if (LyricsUtils.isHindi(entry.text)) {
-                    val romanized = LyricsUtils.romanizeHindi(entry.text).trim()
-                    entry.romanizedTextFlow.value =
-                        romanized.takeIf { it.isNotBlank() && it != entry.text && !LyricsUtils.isHindi(it) }
-                } else {
-                    entry.romanizedTextFlow.value = null
+                var processed = entry.text
+                if (isEnabled && LyricsUtils.isHindi(processed)) {
+                    processed = LyricsUtils.romanizeHindi(processed).trim()
                 }
+                if (LyricsUtils.hasArabicScript(processed) && (urEnabled || arEnabled)) {
+                    processed = romanizeArabicOrUrduLine(processed, defaultIsUrdu = true, arEnabled = arEnabled, urEnabled = urEnabled)
+                }
+                entry.romanizedTextFlow.value =
+                    processed.takeIf { it.isNotBlank() && it != entry.text && !LyricsUtils.isHindi(it) && !ArabicUrduRomanizer.hasArabicScript(it) }
             }
             return@withContext
         }
@@ -357,14 +377,7 @@ object LyricsRomanizationHelper {
                     processed = LyricsUtils.romanizeHindi(processed).trim()
                 }
                 if (LyricsUtils.hasArabicScript(processed)) {
-                    val lineIsUrdu = ArabicUrduRomanizer.classifyIsUrdu(processed, defaultIsUrdu = defaultIsUrdu)
-                    processed = when {
-                        lineIsUrdu && urEnabled -> LyricsUtils.romanizeUrdu(processed).trim()
-                        !lineIsUrdu && arEnabled -> LyricsUtils.romanizeArabic(processed).trim()
-                        defaultIsUrdu && urEnabled -> LyricsUtils.romanizeUrdu(processed).trim()
-                        !defaultIsUrdu && arEnabled -> LyricsUtils.romanizeArabic(processed).trim()
-                        else -> processed
-                    }
+                    processed = romanizeArabicOrUrduLine(processed, defaultIsUrdu = defaultIsUrdu, arEnabled = arEnabled, urEnabled = urEnabled)
                 }
                 entry.romanizedTextFlow.value =
                     processed.takeIf { it.isNotBlank() && it != entry.text && !ArabicUrduRomanizer.hasArabicScript(it) }
