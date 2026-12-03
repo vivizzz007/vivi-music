@@ -4,6 +4,7 @@
  */
 package com.music.vivi.ui.screens.wrapped.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,8 +29,21 @@ import kotlin.math.sin
 @Composable
 fun WrappedBackground(
     modifier: Modifier = Modifier,
+    accentColor: Color = Color(0xFF0EA5E9),
+    secondaryColor: Color = Color(0xFFFB7185),
     content: @Composable BoxScope.() -> Unit = {}
 ) {
+    val animatedAccent by animateColorAsState(
+        targetValue = accentColor,
+        animationSpec = tween(700, easing = FastOutSlowInEasing),
+        label = "wrappedAccent"
+    )
+    val animatedSecondary by animateColorAsState(
+        targetValue = secondaryColor,
+        animationSpec = tween(700, easing = FastOutSlowInEasing),
+        label = "wrappedSecondary"
+    )
+
     val infiniteTransition = rememberInfiniteTransition(label = "WrappedBackground")
 
     // Animations for the glow blobs
@@ -63,15 +77,14 @@ fun WrappedBackground(
         label = "scale"
     )
 
-    // Optimization: Cache the color list objects so they are not re-allocated every single frame
-    val blob1Colors = remember { listOf(Color(0xFF7C3AED).copy(alpha = 0.4f), Color.Transparent) }
-    val blob2Colors = remember { listOf(Color(0xFF06B6D4).copy(alpha = 0.3f), Color.Transparent) }
-    val blob3Colors = remember { listOf(Color(0xFFDB2777).copy(alpha = 0.2f), Color.Transparent) }
+    val blob1Colors = listOf(animatedAccent.copy(alpha = 0.42f), Color.Transparent)
+    val blob2Colors = listOf(animatedSecondary.copy(alpha = 0.30f), Color.Transparent)
+    val blob3Colors = listOf(animatedAccent.copy(alpha = 0.18f), Color.Transparent)
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F0620)) // Deep Indigo Base
+            .background(Color(0xFF090D16)) // Deep Midnight Slate Base
     ) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }

@@ -577,6 +577,10 @@
     <string name="wrapped_playlist_title">Your %s Wrapped</string>
     <string name="wrapped_create_playlist">Create playlist</string>
     <string name="wrapped_playlist_saved">Playlist saved</string>
+    <string name="wrapped_share_card">Share card</string>
+    <string name="wrapped_card_listen_time">TOTAL LISTEN</string>
+    <string name="wrapped_card_top_artist">TOP ARTIST</string>
+    <string name="wrapped_card_top_album">TOP ALBUM</string>
 
     <!-- Equalizer UI -->
     <plurals name="profiles_count">

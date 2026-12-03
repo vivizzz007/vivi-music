@@ -7,6 +7,7 @@ package com.music.vivi.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +16,8 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.animation.AnimatedVisibility
 import com.music.vivi.github.news.ui.HomeAnnouncementBottomSheet
 import com.music.vivi.github.news.ui.HomeAnnouncementCard
+import com.music.vivi.ui.screens.wrapped.WrappedConstants
+import com.music.vivi.ui.theme.OutfitFontFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -63,7 +66,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -420,13 +425,9 @@ fun HomeScreen(
         }
     }
 
-    val foundInSettings = stringResource(R.string.found_in_settings_content)
     LaunchedEffect(wrappedDismissed) {
         if (wrappedDismissed) {
             viewModel.markWrappedAsSeen()
-            scope.launch {
-                snackbarHostState.showSnackbar(foundInSettings)
-            }
             backStackEntry?.savedStateHandle?.set("wrapped_seen", false) // Reset the value
         }
     }
@@ -842,55 +843,52 @@ fun HomeScreen(
                     }
 
                     item(key = "wrapped_card") {
-                        AnimatedVisibility(visible = shouldShowWrappedCard) {
-                            Card(
+                        AnimatedVisibility(
+                            visible = shouldShowWrappedCard,
+                            enter = fadeIn(tween(350)) + expandVertically(tween(350)),
+                            exit = fadeOut(tween(400)) + shrinkVertically(tween(400))
+                        ) {
+                            Button(
+                                onClick = {
+                                    viewModel.markWrappedAsSeen()
+                                    navController.navigate("wrapped")
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .height(96.dp),
+                                shapes = ButtonDefaults.shapes(
+                                    shape = RoundedCornerShape(48.dp),
+                                    pressedShape = RoundedCornerShape(24.dp)
                                 ),
+                                contentPadding = PaddingValues(start = 28.dp, end = 16.dp)
                             ) {
+                                Text(
+                                    text = "${WrappedConstants.YEAR} WRAPPED",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = OutfitFontFamily,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(12.dp))
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(),
+                                    modifier = Modifier.size(64.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (isWrappedDataReady) {
-                                        val bbhFont = try {
-                                            FontFamily(Font(R.font.bbh_bartle_regular))
-                                        } catch (e: Exception) {
-                                            FontFamily.Default
-                                        }
-                                        Column(
-                                            modifier = Modifier.padding(16.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.wrapped_ready_title),
-                                                style = MaterialTheme.typography.headlineLarge.copy(
-                                                    fontFamily = bbhFont,
-                                                    textAlign = TextAlign.Center
-                                                )
-                                            )
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.wrapped_ready_subtitle),
-                                                style = MaterialTheme.typography.bodyLarge.copy(
-                                                    textAlign = TextAlign.Center
-                                                )
-                                            )
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            Button(onClick = {
-                                                navController.navigate("wrapped")
-                                            }) {
-                                                Text(stringResource(R.string.open))
-                                            }
-                                        }
-                                    } else {
-                                        ContainedLoadingIndicator()
-                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(MaterialShapes.Cookie9Sided.toShape())
+                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                    )
+                                    Icon(
+                                        painter = painterResource(R.drawable.arrow_forward),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(30.dp)
+                                    )
                                 }
                             }
                         }

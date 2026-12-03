@@ -8,18 +8,25 @@ package com.music.vivi.ui.screens.wrapped.pages
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,13 +42,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.music.vivi.R
 import com.music.vivi.db.entities.SongWithStats
-import com.music.vivi.ui.screens.wrapped.components.AnimatedDecorativeElement
-import kotlin.random.Random
+import com.music.vivi.ui.theme.OutfitFontFamily
 
 @Composable
 fun WrappedTopSongScreen(topSong: SongWithStats?, isVisible: Boolean) {
@@ -52,99 +60,105 @@ fun WrappedTopSongScreen(topSong: SongWithStats?, isVisible: Boolean) {
         }
     }
 
-    // Cache and remember all random offsets and sizes once so they remain stable during recompositions
-    val topStartElements = remember {
-        List(3) { Pair(Random.nextInt(0, 100).dp to Random.nextInt(0, 100).dp, Random.nextInt(20, 80).dp) }
-    }
-    val bottomEndElements = remember {
-        List(4) { Pair(Random.nextInt(0, 120).dp to Random.nextInt(0, 120).dp, Random.nextInt(20, 90).dp) }
-    }
+    val cookie9 = MaterialShapes.Cookie9Sided.toShape()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.align(Alignment.TopStart)) {
-            topStartElements.forEach { (padding, size) ->
-                AnimatedDecorativeElement(
-                    Modifier.padding(start = padding.first, top = padding.second).size(size),
-                    isVisible
-                )
-            }
-        }
-        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-            bottomEndElements.forEach { (padding, size) ->
-                AnimatedDecorativeElement(
-                    Modifier.padding(end = padding.first, bottom = padding.second).size(size),
-                    isVisible
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(600, delayMillis = 120)) + slideInVertically(tween(600, delayMillis = 120)) { -20 }
         ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(animationSpec = tween(1000, delayMillis = 200)) + slideInVertically(animationSpec = tween(1000, delayMillis = 200))
-            ) {
-                Text(
-                    text = stringResource(id = R.string.wrapped_top_song_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
+            Text(
+                text = stringResource(id = R.string.wrapped_top_song_title),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
                 )
-            }
+            )
+        }
 
-            Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(animationSpec = tween(1000, delayMillis = 400)) + slideInVertically(animationSpec = tween(1000, delayMillis = 400))
-            ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(700, delayMillis = 240)) + scaleIn(initialScale = 0.9f, animationSpec = tween(700, delayMillis = 240))
+        ) {
+            Box(contentAlignment = Alignment.TopEnd) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(topSong?.thumbnailUrl)
                         .build(),
-                contentDescription = stringResource(id = R.string.wrapped_top_song_album_art_content_description),
+                    contentDescription = stringResource(id = R.string.wrapped_top_song_album_art_content_description),
                     modifier = Modifier
-                        .size(200.dp)
-                        .clip(RoundedCornerShape(3.dp)),
+                        .size(236.dp)
+                        .clip(RoundedCornerShape(24.dp)),
                     contentScale = ContentScale.Crop
                 )
+                Box(
+                    modifier = Modifier
+                        .offset(x = 14.dp, y = (-14).dp)
+                        .size(54.dp)
+                        .clip(cookie9)
+                        .background(Color(0xFF4ADE80)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "#1",
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        color = Color(0xFF090D16)
+                    )
+                }
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(animationSpec = tween(1000, delayMillis = 600)) + slideInVertically(animationSpec = tween(1000, delayMillis = 600))
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(600, delayMillis = 380)) + slideInVertically(tween(600, delayMillis = 380)) { 24 }
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF22C55E)
             ) {
-                Text(
-                text = topSong?.title ?: stringResource(id = R.string.wrapped_no_data),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // Artists are not available in SongWithStats, so this part is removed.
-            // A possible improvement would be to fetch artist data separately.
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(animationSpec = tween(1000, delayMillis = 1000)) + slideInVertically(animationSpec = tween(1000, delayMillis = 1000))
-            ) {
-                Text(
-                text = stringResource(id = R.string.wrapped_top_song_listening_time, topSong?.timeListened?.div(60000) ?: 0),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = topSong?.title ?: stringResource(id = R.string.wrapped_no_data),
+                        fontFamily = OutfitFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        lineHeight = 30.sp,
+                        color = Color(0xFF090D16),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(
+                            id = R.string.wrapped_top_song_listening_time,
+                            topSong?.timeListened?.div(60000) ?: 0
+                        ),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = Color(0xFF090D16).copy(alpha = 0.8f),
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                }
             }
         }
     }
