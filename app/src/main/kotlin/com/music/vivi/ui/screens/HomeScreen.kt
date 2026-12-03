@@ -1872,6 +1872,11 @@ fun HomeScreen(
                         }
                     }
                 },
+                onRecognitionClick = {
+                    navController.navigate("recognition") {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 
