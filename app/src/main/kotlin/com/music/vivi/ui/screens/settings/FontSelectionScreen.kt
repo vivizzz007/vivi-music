@@ -290,6 +290,13 @@ fun FontSelectionScreen(
     val primaryFontMeta = remember(customFontPath) {
         customFontPath.takeIf { it.isNotEmpty() }?.let { inspectFontFile(File(it)) }
     }
+    val customFontLoaded = customFontPath.isNotEmpty() && File(customFontPath).exists()
+    val loadedStaticCount = remember(customFontPath, extraWeightPaths) {
+        (listOf(customFontPath) + extraWeightPaths.values)
+            .filter { it.isNotEmpty() && File(it).exists() }
+            .distinct()
+            .size
+    }
 
     Column(
         Modifier
@@ -473,13 +480,6 @@ fun FontSelectionScreen(
                     )
                 )
 
-                val customFontLoaded = customFontPath.isNotEmpty() && File(customFontPath).exists()
-                val loadedStaticCount = remember(customFontPath, extraWeightPaths) {
-                    (listOf(customFontPath) + extraWeightPaths.values)
-                        .filter { it.isNotEmpty() && File(it).exists() }
-                        .distinct()
-                        .size
-                }
                 if (customFontLoaded) {
                     val customSummary = primaryFontMeta?.wghtAxis?.takeIf { it.max > it.min }?.let { wght ->
                         stringResource(
