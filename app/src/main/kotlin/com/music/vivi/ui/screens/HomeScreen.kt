@@ -1875,8 +1875,12 @@ fun HomeScreen(
                     }
                 },
                 onRecognitionClick = if (!floatingNav) {
-                    { navController.navigate("recognition") }
-                } else null
+                    {
+                        navController.navigate("recognition") {
+                            launchSingleTop = true
+                        }
+                    }
+                } else null,
             )
         }
 
