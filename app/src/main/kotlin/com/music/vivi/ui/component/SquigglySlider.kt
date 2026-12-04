@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -52,6 +53,7 @@ fun SquigglySlider(
     onValueChangeFinished: (() -> Unit)? = null,
     colors: SliderColors = SliderDefaults.colors(),
     isPlaying: Boolean = true,
+    strokeWidth: Dp = 5.dp,
 ) {
     val primaryColor = colors.activeTrackColor
     val inactiveColor = colors.inactiveTrackColor
@@ -165,7 +167,7 @@ fun SquigglySlider(
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
-            val strokeWidth = 5.dp.toPx()
+            val strokeWidthPx = strokeWidth.toPx()
             val progress = if (duration > 0f) (position / duration).coerceIn(0f, 1f) else 0f
             val totalWidth = size.width
             val totalProgressPx = totalWidth * progress
@@ -222,11 +224,11 @@ fun SquigglySlider(
             }
 
             // Draw path up to progress position using clipping
-            val clipTop = lineAmplitude + strokeWidth
+            val clipTop = lineAmplitude + strokeWidthPx
 
             val disabledAlpha = 77f / 255f
             val inactiveTrackColor = primaryColor.copy(alpha = disabledAlpha)
-            val capRadius = strokeWidth / 2f
+            val capRadius = strokeWidthPx / 2f
 
             fun drawPathSegment(startX: Float, endX: Float, color: Color) {
                 if (endX <= startX) return
@@ -239,7 +241,7 @@ fun SquigglySlider(
                     drawPath(
                         path = path,
                         color = color,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                        style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
                     )
                 }
             }
@@ -290,8 +292,8 @@ fun SquigglySlider(
             }
 
             // Vertical Bar Thumb
-            val barHalfHeight = (lineAmplitude + strokeWidth)
-            val barWidth = 5.dp.toPx()
+            val barHalfHeight = (lineAmplitude + strokeWidthPx)
+            val barWidth = strokeWidthPx
 
             if (barHalfHeight > 0.5f) {
                 drawLine(

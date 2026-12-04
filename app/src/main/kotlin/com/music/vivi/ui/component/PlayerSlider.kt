@@ -26,6 +26,70 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+
+const val DEFAULT_PLAYER_SLIDER_THICKNESS = 1.0f
+const val MIN_PLAYER_SLIDER_THICKNESS = 0.4f
+const val MAX_PLAYER_SLIDER_THICKNESS = 2.0f
+
+/** Clamps and snaps player slider thickness scale to 10% increments within safe bounds. */
+fun sanitizePlayerSliderThickness(scale: Float): Float {
+    val clamped = if (scale.isFinite()) {
+        scale.coerceIn(MIN_PLAYER_SLIDER_THICKNESS, MAX_PLAYER_SLIDER_THICKNESS)
+    } else {
+        DEFAULT_PLAYER_SLIDER_THICKNESS
+    }
+    return (clamped * 10f).roundToInt() / 10f
+}
+
+/** Returns true when [scale] resolves to the default 100% slider thickness. */
+fun isDefaultPlayerSliderThickness(scale: Float): Boolean =
+    (sanitizePlayerSliderThickness(scale) * 100f).roundToInt() == 100
+
+/** Scaled track height for the Material 3 `SliderStyle.DEFAULT` seek bar. */
+fun scaledDefaultSliderTrackHeight(scale: Float): Dp =
+    16.dp * sanitizePlayerSliderThickness(scale)
+
+/** Scaled stroke width for wavy/squiggly sliders from each style's [base] stroke. */
+fun scaledWavySliderStrokeWidth(base: Dp, scale: Float): Dp =
+    base * sanitizePlayerSliderThickness(scale)
+
+/** Scaled thumb radius balanced with thicker or thinner wavy slider strokes. */
+fun scaledWavySliderThumbRadius(scale: Float): Dp =
+    6.dp + 2.dp * sanitizePlayerSliderThickness(scale)
+
+/** Scaled track height for `SliderStyle.SLIM` in idle and active states. */
+fun scaledSlimSliderHeight(isActive: Boolean, scale: Float): Dp =
+    (if (isActive) 16.dp else 10.dp) * sanitizePlayerSliderThickness(scale)
+
+/** Scaled track height for `SliderStyle.THIN` in idle and active states. */
+fun scaledThinSliderHeight(isActive: Boolean, scale: Float): Dp =
+    (if (isActive) 12.dp else 7.25.dp) * sanitizePlayerSliderThickness(scale)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScaledDefaultSliderTrack(
+    sliderState: SliderState,
+    colors: SliderColors,
+    enabled: Boolean,
+    thicknessScale: Float,
+) {
+    val sanitizedScale = sanitizePlayerSliderThickness(thicknessScale)
+    if (isDefaultPlayerSliderThickness(sanitizedScale)) {
+        SliderDefaults.Track(
+            sliderState = sliderState,
+            colors = colors,
+            enabled = enabled,
+        )
+    } else {
+        SliderDefaults.Track(
+            sliderState = sliderState,
+            modifier = Modifier.height(scaledDefaultSliderTrackHeight(sanitizedScale)),
+            colors = colors,
+            enabled = enabled,
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

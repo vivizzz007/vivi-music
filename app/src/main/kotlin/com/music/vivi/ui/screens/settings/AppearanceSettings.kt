@@ -93,6 +93,7 @@ import com.music.vivi.constants.ShowCachedPlaylistKey
 import com.music.vivi.constants.ShowDownloadedPlaylistKey
 import com.music.vivi.constants.ShowLikedPlaylistKey
 import com.music.vivi.constants.ShowTopPlaylistKey
+import com.music.vivi.constants.PlayerSliderThicknessKey
 import com.music.vivi.constants.SliderStyle
 import com.music.vivi.constants.SliderStyleKey
 import com.music.vivi.constants.FloatingNavBarKey
@@ -115,12 +116,22 @@ import com.music.vivi.ui.component.ThumbnailCornerRadiusModal
 import com.music.vivi.ui.component.DefaultDialog
 import com.music.vivi.ui.component.EnumDialog
 import com.music.vivi.ui.component.IconButton
+import com.music.vivi.ui.component.DEFAULT_PLAYER_SLIDER_THICKNESS
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.MAX_PLAYER_SLIDER_THICKNESS
+import com.music.vivi.ui.component.MIN_PLAYER_SLIDER_THICKNESS
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.component.PlayerSliderTrack
+import com.music.vivi.ui.component.ScaledDefaultSliderTrack
 import com.music.vivi.ui.component.SquigglySlider
 import com.music.vivi.ui.component.ThinSlider
 import com.music.vivi.ui.component.WavySlider
+import com.music.vivi.ui.component.isDefaultPlayerSliderThickness
+import com.music.vivi.ui.component.sanitizePlayerSliderThickness
+import com.music.vivi.ui.component.scaledSlimSliderHeight
+import com.music.vivi.ui.component.scaledThinSliderHeight
+import com.music.vivi.ui.component.scaledWavySliderStrokeWidth
+import com.music.vivi.ui.component.scaledWavySliderThumbRadius
 import com.ermohdamaan.justforpixel.justforpixelexpressivelab.core.components.sliders.ExpressiveWavySlider
 import com.music.vivi.ui.theme.DefaultThemeColor
 import com.music.vivi.ui.theme.PlayerSliderColors
@@ -287,6 +298,11 @@ fun AppearanceSettings(
         SquigglySliderKey,
         defaultValue = false
     )
+    val (playerSliderThicknessRaw, onPlayerSliderThicknessChange) = rememberPreference(
+        PlayerSliderThicknessKey,
+        defaultValue = DEFAULT_PLAYER_SLIDER_THICKNESS
+    )
+    val playerSliderThickness = sanitizePlayerSliderThickness(playerSliderThicknessRaw)
     val (swipeThumbnail, onSwipeThumbnailChange) = rememberPreference(
         SwipeThumbnailKey,
         defaultValue = true
@@ -704,6 +720,14 @@ fun AppearanceSettings(
                             valueRange = 0f..1f,
                             onValueChange = { /* preview only */ },
                             colors = sliderPreviewColors,
+                            track = { sliderState ->
+                                ScaledDefaultSliderTrack(
+                                    sliderState = sliderState,
+                                    colors = sliderPreviewColors,
+                                    enabled = false,
+                                    thicknessScale = playerSliderThickness,
+                                )
+                            },
                             enabled = false,
                             modifier = Modifier.weight(1f)
                         )
@@ -741,6 +765,8 @@ fun AppearanceSettings(
                             colors = sliderPreviewColors,
                             modifier = Modifier.weight(1f),
                             isPlaying = true,
+                            strokeWidth = scaledWavySliderStrokeWidth(4.dp, playerSliderThickness),
+                            thumbRadius = scaledWavySliderThumbRadius(playerSliderThickness),
                             enabled = false
                         )
                         Text(
@@ -782,6 +808,7 @@ fun AppearanceSettings(
                             track = { sliderState ->
                                 PlayerSliderTrack(
                                     sliderState = sliderState,
+                                    trackHeight = scaledSlimSliderHeight(isActive = false, scale = playerSliderThickness),
                                     colors = sliderPreviewColors
                                 )
                             },
@@ -825,6 +852,7 @@ fun AppearanceSettings(
                             enabled = false,
                             colors = sliderPreviewColors,
                             isPlaying = true,
+                            strokeWidth = scaledWavySliderStrokeWidth(5.dp, playerSliderThickness),
                         )
                         Text(
                             text = stringResource(R.string.squiggly),
@@ -866,6 +894,8 @@ fun AppearanceSettings(
                             isPlaying = true,
                             activeTrackColor = sliderPreviewColors.activeTrackColor,
                             thumbColor = sliderPreviewColors.thumbColor,
+                            strokeWidth = scaledWavySliderStrokeWidth(5.dp, playerSliderThickness),
+                            thumbRadius = scaledWavySliderThumbRadius(playerSliderThickness),
                         )
                         Text(
                             text = stringResource(R.string.expressive_wavy),
@@ -900,6 +930,8 @@ fun AppearanceSettings(
                             onValueChange = { /* preview only */ },
                             colors = sliderPreviewColors,
                             enabled = false,
+                            idleHeight = scaledThinSliderHeight(isActive = false, scale = playerSliderThickness),
+                            activeHeight = scaledThinSliderHeight(isActive = true, scale = playerSliderThickness),
                             modifier = Modifier.weight(1f)
                         )
                         Text(
@@ -1327,6 +1359,40 @@ fun AppearanceSettings(
                     },
                     enabled = useNewPlayerDesign,
                     onClick = if (useNewPlayerDesign) ({ showSliderOptionDialog = true }) else null
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.sliders),
+                    title = { Text(stringResource(R.string.player_slider_thickness)) },
+                    searchKey = R.string.player_slider_thickness,
+                    description = {
+                        Column {
+                            Text(stringResource(R.string.player_slider_thickness_desc))
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Slider(
+                                value = playerSliderThickness,
+                                onValueChange = {
+                                    onPlayerSliderThicknessChange(sanitizePlayerSliderThickness(it))
+                                },
+                                valueRange = MIN_PLAYER_SLIDER_THICKNESS..MAX_PLAYER_SLIDER_THICKNESS,
+                                steps = 15,
+                            )
+                        }
+                    },
+                    trailingContent = {
+                        Text(
+                            text = "${(playerSliderThickness * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(
+                                    enabled = !isDefaultPlayerSliderThickness(playerSliderThickness)
+                                ) {
+                                    onPlayerSliderThicknessChange(DEFAULT_PLAYER_SLIDER_THICKNESS)
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
+                    },
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.swipe),

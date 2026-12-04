@@ -77,6 +77,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.crop_album_art, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_buttons_style, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_slider_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.player_slider_thickness, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.enable_swipe_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.rotating_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.show_comment_button, R.string.appearance, "settings/appearance", R.drawable.palette),
