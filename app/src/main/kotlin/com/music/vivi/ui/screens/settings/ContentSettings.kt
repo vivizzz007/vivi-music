@@ -119,9 +119,6 @@ import com.music.vivi.lyrics.LyricsProviderRegistry
 import com.music.vivi.ui.component.DraggableLyricsProviderItem
 import com.music.vivi.ui.component.DraggableLyricsProviderList
 import androidx.compose.runtime.mutableStateListOf
-import com.music.vivi.utils.PlaybackLogManager
-import com.music.vivi.ui.component.PlaybackLogsDialog
-import androidx.compose.runtime.collectAsState
 import java.net.Proxy
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.launch
@@ -223,9 +220,6 @@ fun ContentSettings(
         defaultValue = IpVersion.AUTO
     )
     val (albumCanvasEnabled, onAlbumCanvasEnabledChange) = rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
-
-    var showPlaybackLogsDialog by rememberSaveable { mutableStateOf(false) }
-    val playbackLogs by PlaybackLogManager.logs.collectAsState()
 
     var showProxyConfigurationDialog by rememberSaveable {
         mutableStateOf(false)
@@ -644,14 +638,6 @@ fun ContentSettings(
                     IpVersion.IPV6 -> stringResource(R.string.ip_version_ipv6)
                 }
             }
-        )
-    }
-
-    if (showPlaybackLogsDialog) {
-        PlaybackLogsDialog(
-            logs = playbackLogs,
-            onClear = { PlaybackLogManager.clearLogs() },
-            onDismiss = { showPlaybackLogsDialog = false }
         )
     }
 
@@ -1426,21 +1412,6 @@ fun ContentSettings(
                         )
                     },
                     onClick = { showQuickPicksDialog = true }
-                )
-            )
-        )
-
-        Spacer(modifier = Modifier.height(27.dp))
-
-        ExpressiveSettingGroup(
-            title = stringResource(R.string.logs_heading),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.bug_report),
-                    title = { Text(stringResource(R.string.playback_logs)) },
-                    searchKey = R.string.playback_logs,
-                    description = { Text(stringResource(R.string.playback_logs_desc)) },
-                    onClick = { showPlaybackLogsDialog = true }
                 )
             )
         )

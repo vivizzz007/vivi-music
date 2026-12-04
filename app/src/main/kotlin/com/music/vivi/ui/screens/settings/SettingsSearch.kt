@@ -197,7 +197,6 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.randomize_home_order, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.top_length, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.set_quick_picks, R.string.content, "settings/content", R.drawable.language),
-    SettingSearchItem(R.string.playback_logs, R.string.content, "settings/content", R.drawable.language),
 
     // AI Lyrics Translation
     SettingSearchItem(R.string.ai_lyrics_translation, null, "settings/ai", R.drawable.translate, "deepl openrouter gemini"),
