@@ -203,6 +203,7 @@ import com.music.vivi.constants.LyricsTextPositionKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.OpenRouterApiKey
+import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.OpenRouterBaseUrlKey
@@ -324,6 +325,7 @@ fun Lyrics(
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
+    val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
     
     val scope = rememberCoroutineScope()
 
@@ -423,8 +425,12 @@ fun Lyrics(
     }
     
     // Load translations from database on initial display
-    LaunchedEffect(lines, lyricsEntity, translateLanguage, translateMode) {
-        if (lines.isNotEmpty() && lyricsEntity != null) {
+    LaunchedEffect(lines, lyricsEntity, translateLanguage, translateMode, translateLyricsEnabled) {
+        if (!translateLyricsEnabled) {
+            if (LyricsTranslationHelper.hasActiveTranslations.value) {
+                LyricsTranslationHelper.triggerClearTranslations()
+            }
+        } else if (lines.isNotEmpty() && lyricsEntity != null) {
             LyricsTranslationHelper.loadTranslationsFromDatabase(
                 lyrics = lines,
                 lyricsEntity = lyricsEntity,
@@ -437,6 +443,7 @@ fun Lyrics(
     // Listen for manual trigger
     LaunchedEffect(showLyrics, lines.size) {
         LyricsTranslationHelper.manualTrigger.collect {
+            if (!translateLyricsEnabled) return@collect
             val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
             if (showLyrics && lines.isNotEmpty() && effectiveApiKey.isNotBlank()) {
                 LyricsTranslationHelper.translateLyrics(

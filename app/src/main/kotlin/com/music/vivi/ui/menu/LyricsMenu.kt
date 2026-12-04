@@ -78,6 +78,7 @@ import com.music.vivi.constants.OpenRouterApiKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.TranslateLanguageKey
+import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.TranslateModeKey
 import com.music.vivi.constants.OpenRouterBaseUrlKey
 import com.music.vivi.constants.OpenRouterModelKey
@@ -107,6 +108,7 @@ fun LyricsMenu(
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     val openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
+    val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
 
     val hasApiKey = if (aiProvider == "DeepL") deeplApiKey.isNotBlank() else openRouterApiKey.isNotBlank()
 
@@ -454,8 +456,8 @@ fun LyricsMenu(
             Material3MenuGroup(
                 expressive = true,
                 items = buildList {
-                    // Add "Translate with AI" option if API key is configured
-                    if (hasApiKey) {
+                    // Add "Translate with AI" option if AI translation is enabled and API key is configured
+                    if (hasApiKey && translateLyricsEnabled) {
                         add(
                             Material3MenuItemData(
                                 title = { Text(stringResource(R.string.ai_lyrics_translation)) },

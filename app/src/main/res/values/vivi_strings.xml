@@ -818,6 +818,7 @@
 
     <!-- AI Lyrics Translation -->
     <string name="ai_lyrics_translation">AI Lyrics Translation</string>
+    <string name="ai_lyrics_translation_desc">Translate lyrics into your preferred language using an AI provider or DeepL.</string>
     <string name="ai_translating_lyrics">Translating lyrics...</string>
     <string name="ai_lyrics_translated">Lyrics translated</string>
     <string name="ai_provider">Provider</string>
