@@ -1206,7 +1206,7 @@ fun AppearanceSettings(
                         description = {
                             Column {
                                 Text(stringResource(R.string.player_thumbnail_shadow_depth_desc))
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("${playerThumbnailShadowElevation.roundToInt()}dp")
                                 Slider(
                                     value = playerThumbnailShadowElevation,
                                     onValueChange = onPlayerThumbnailShadowElevationChange,
@@ -1214,13 +1214,6 @@ fun AppearanceSettings(
                                     steps = 10
                                 )
                             }
-                        },
-                        trailingContent = {
-                            Text(
-                                text = "${playerThumbnailShadowElevation.roundToInt()}dp",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     )
                 } else null,
