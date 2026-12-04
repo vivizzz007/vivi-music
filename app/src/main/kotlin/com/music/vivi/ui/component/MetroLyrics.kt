@@ -211,6 +211,7 @@ fun MetroLyricsLine(
     isSelectionModeActive: Boolean,
     isAutoScrollActive: Boolean,
     expressiveAccent: Color,
+    lyricsBold: Boolean = true,
     bgVisible: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -307,7 +308,7 @@ fun MetroLyricsLine(
 
     val lyricStyle = TextStyle(
         fontSize = if (entry.isBackground) (lyricsTextSize * 0.7f).sp else lyricsTextSize.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal,
         fontStyle = if (entry.isBackground) FontStyle.Italic else FontStyle.Normal,
         lineHeight = if (entry.isBackground) (lyricsTextSize * 0.7f * lyricsLineSpacing).sp else (lyricsTextSize * lyricsLineSpacing).sp,
         letterSpacing = if (isRtlOrComplex) TextUnit.Unspecified else (-0.5).sp,
@@ -372,7 +373,7 @@ fun MetroLyricsLine(
                         color = baseLineColor.copy(alpha = 0.6f),
                         textAlign = agentTextAlign,
                         textDirection = resolveLyricTextDirection(subText),
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = if (lyricsBold) FontWeight.SemiBold else FontWeight.Normal,
                         lineHeight = (18 * lyricsLineSpacing.coerceAtMost(1.3f)).sp
                     ),
                     modifier = Modifier.padding(top = 2.dp).fillMaxWidth()
@@ -389,7 +390,7 @@ fun MetroLyricsLine(
                             color = expressiveAccent.copy(alpha = 0.8f),
                             textAlign = agentTextAlign,
                             textDirection = resolveLyricTextDirection(translated),
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = if (lyricsBold) FontWeight.Medium else FontWeight.Normal,
                             lineHeight = (16 * lyricsLineSpacing.coerceAtMost(1.3f)).sp
                         ),
                         modifier = Modifier.padding(top = 4.dp).fillMaxWidth()

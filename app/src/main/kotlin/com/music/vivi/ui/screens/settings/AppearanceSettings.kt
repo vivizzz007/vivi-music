@@ -78,6 +78,7 @@ import com.music.vivi.constants.LibraryFilter
 import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.LyricsAnimationStyle
 import com.music.vivi.constants.LyricsAnimationStyleKey
+import com.music.vivi.constants.LyricsBoldKey
 import com.music.vivi.constants.LyricsTextPositionKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.PlayerBackgroundStyleKey
@@ -274,6 +275,7 @@ fun AppearanceSettings(
         LyricsAnimationStyleKey,
         defaultValue = LyricsAnimationStyle.VIVIMUSIC_1
     )
+    val (lyricsBold, onLyricsBoldChange) = rememberPreference(LyricsBoldKey, defaultValue = true)
     val (swipeLyrics, onSwipeLyricsChange) = rememberPreference(SwipeLyricsKey, defaultValue = false)
     val (enableLyricsThumbnailPlayPause, onEnableLyricsThumbnailPlayPauseChange) = rememberPreference(EnableLyricsThumbnailPlayPauseKey, defaultValue = false)
 
@@ -1571,6 +1573,28 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { showLyricsAnimationStyleDialog = true }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.lyrics_bold)) },
+                    searchKey = R.string.lyrics_bold,
+                    description = { Text(stringResource(R.string.lyrics_bold_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = lyricsBold,
+                            onCheckedChange = onLyricsBoldChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (lyricsBold) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onLyricsBoldChange(!lyricsBold) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
