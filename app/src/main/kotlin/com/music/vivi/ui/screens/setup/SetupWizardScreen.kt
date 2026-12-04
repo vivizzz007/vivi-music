@@ -131,10 +131,7 @@ import com.music.vivi.utils.setAppLocale
 import com.music.vivi.vivimusic.updater.getAutoUpdateCheckSetting
 import com.music.vivi.vivimusic.updater.saveAutoUpdateCheckSetting
 import com.music.vivi.vivimusic.updater.saveUpdateAvailableState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.URL
 import java.util.Locale
 
 val GoogleSansFlex = FontFamily(
@@ -230,20 +227,19 @@ fun SetupWizardScreen(
         if (privacyText == null) {
             isLoadingPrivacy = true
             loadPrivacyFailed = false
-            withContext(Dispatchers.IO) {
-                try {
-                    val url = URL("https://raw.githubusercontent.com/vivizzz007/vivi-music/main/docs/privacy/PRIVACY.md")
-                    val fetched = url.openStream().bufferedReader().use { it.readText() }
-                    if (fetched.isNotBlank()) {
-                        privacyText = fetched
-                        loadPrivacyFailed = false
-                    }
-                } catch (_: Exception) {
-                    loadPrivacyFailed = true
-                } finally {
-                    isLoadingPrivacy = false
-                }
+            val resolved = resolvePrivacyPolicyText(
+                remoteFetch = { fetchRemotePrivacyPolicy(PRIVACY_POLICY_URL) },
+                bundledFallback = {
+                    context.assets.open(PRIVACY_POLICY_ASSET).bufferedReader().use { it.readText() }
+                },
+            )
+            if (!resolved.isNullOrBlank()) {
+                privacyText = resolved
+                loadPrivacyFailed = false
+            } else {
+                loadPrivacyFailed = true
             }
+            isLoadingPrivacy = false
         }
     }
 
@@ -878,7 +874,7 @@ fun SetupWizardScreen(
                             Spacer(Modifier.height(12.dp))
 
                             when {
-                                isLoadingPrivacy && privacyText == null -> {
+                                (isLoadingPrivacy || privacyText == null) && !loadPrivacyFailed -> {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
