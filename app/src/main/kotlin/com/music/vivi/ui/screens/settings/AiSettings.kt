@@ -46,6 +46,7 @@ import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.AiProviderKey
+import com.music.vivi.constants.AimlApiPreset
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.DeeplFormalityKey
 import com.music.vivi.constants.LanguageCodeToName
@@ -83,6 +84,7 @@ fun AiSettings(
 
     val aiProviders = mapOf(
         "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
+        AimlApiPreset.NAME to AimlApiPreset.BASE_URL,
         "OpenAI" to "https://api.openai.com/v1/chat/completions",
         "Perplexity" to "https://api.perplexity.ai/chat/completions",
         "Claude" to "https://api.anthropic.com/v1/messages",
@@ -95,6 +97,7 @@ fun AiSettings(
 
     val providerHelpText = mapOf(
         "OpenRouter" to stringResource(R.string.ai_provider_openrouter_help),
+        AimlApiPreset.NAME to stringResource(R.string.ai_provider_aimlapi_help),
         "OpenAI" to stringResource(R.string.ai_provider_openai_help),
         "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
         "Claude" to stringResource(R.string.ai_provider_claude_help),
@@ -114,6 +117,7 @@ fun AiSettings(
             "openai/gpt-4o-mini",
             "google/gemini-3-flash-preview"
         ),
+        AimlApiPreset.NAME to AimlApiPreset.MODELS,
         "OpenAI" to listOf(
             "gpt-4o-mini",
             "gpt-4o",
