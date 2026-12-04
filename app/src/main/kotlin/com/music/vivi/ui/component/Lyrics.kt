@@ -2033,8 +2033,8 @@ fun Lyrics(
                                     lineHeight = lyricLineHeight,
                                     letterSpacing = if (isComplexOrRtlLyric) TextUnit.Unspecified else MaterialTheme.typography.headlineLarge.letterSpacing,
                                     fontStyle = if (isPureBacking) FontStyle.Italic else FontStyle.Normal,
-                                    // Avoid synthetic Skia faux-bold on Devanagari/complex scripts to prevent shirorekha join dots
-                                    fontWeight = if (!lyricsBold) FontWeight.Normal else if (isComplexOrRtlLyric) FontWeight.Bold else FontWeight.ExtraBold,
+                                    // Cap at Bold (700) to avoid heavy ExtraBold strokes and synthetic Skia faux-bold
+                                    fontWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal,
                                     textAlign = agentTextAlign,
                                     textDirection = lyricTextDirection,
                                     platformStyle = if (isComplexOrRtlLyric) PlatformTextStyle(includeFontPadding = true) else null,
@@ -2194,7 +2194,8 @@ fun Lyrics(
                                     lineHeight = mainLineHeight,
                                     letterSpacing = if (isComplexOrRtlMain) TextUnit.Unspecified else MaterialTheme.typography.headlineLarge.letterSpacing,
                                     fontStyle = if (isPureBacking) FontStyle.Italic else FontStyle.Normal,
-                                    fontWeight = if (!lyricsBold) FontWeight.Normal else if (isComplexOrRtlMain) FontWeight.Bold else FontWeight.ExtraBold,
+                                    // Cap at Bold (700) to avoid heavy ExtraBold strokes and synthetic Skia faux-bold
+                                    fontWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal,
                                     textAlign = agentTextAlign,
                                     textDirection = lyricTextDirection,
                                     platformStyle = if (isComplexOrRtlMain) PlatformTextStyle(includeFontPadding = true) else null,
@@ -2261,7 +2262,7 @@ fun Lyrics(
                                             else -> SUB_LYRIC_LINE_HEIGHT
                                         },
                                         letterSpacing = if (isComplexOrRtlSub) TextUnit.Unspecified else MaterialTheme.typography.bodyLarge.letterSpacing,
-                                        fontWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (lyricsBold) FontWeight.SemiBold else FontWeight.Normal,
                                         textAlign = agentTextAlign,
                                         textDirection = resolveLyricTextDirection(sub),
                                         platformStyle = if (isComplexOrRtlSub) PlatformTextStyle(includeFontPadding = true) else null,
@@ -2290,7 +2291,7 @@ fun Lyrics(
                                                 else -> SUB_LYRIC_LINE_HEIGHT
                                             },
                                             letterSpacing = if (isComplexOrRtlTranslated) TextUnit.Unspecified else MaterialTheme.typography.bodyLarge.letterSpacing,
-                                            fontWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal,
+                                            fontWeight = if (lyricsBold) FontWeight.SemiBold else FontWeight.Normal,
                                             textAlign = agentTextAlign,
                                             textDirection = resolveLyricTextDirection(translated),
                                             platformStyle = if (isComplexOrRtlTranslated) PlatformTextStyle(includeFontPadding = true) else null,
