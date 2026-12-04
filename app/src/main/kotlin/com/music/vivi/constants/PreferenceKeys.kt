@@ -551,6 +551,7 @@ val LyricsRomanizeMalayalamKey = booleanPreferencesKey("lyricsRomanizeMalayalam"
 val LyricsRomanizeAllKey = booleanPreferencesKey("lyricsRomanizeAll")
 val LyricsRomanizeAsMainKey = booleanPreferencesKey("lyricsRomanizeAsMain")
 val LyricsRomanizeCyrillicByLineKey = booleanPreferencesKey("lyricsRomanizeCyrillicByLine")
+val LyricsRomanizeKey = booleanPreferencesKey("lyricsRomanize")
 val TranslateLyricsKey = booleanPreferencesKey("translateLyrics")
 val LyricsPrioritizeSyncAccuracyKey = booleanPreferencesKey("lyricsPrioritizeSyncAccuracy")
 val OpenRouterApiKey = stringPreferencesKey("openRouterApiKey")

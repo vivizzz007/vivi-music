@@ -188,6 +188,7 @@ import com.music.vivi.constants.LyricsRomanizeBelarusianKey
 import com.music.vivi.constants.LyricsRomanizeBulgarianKey
 import com.music.vivi.constants.LyricsRomanizeChineseKey
 import com.music.vivi.constants.LyricsRomanizeCyrillicByLineKey
+import com.music.vivi.constants.LyricsRomanizeKey
 import com.music.vivi.constants.LyricsRomanizeHindiKey
 import com.music.vivi.constants.LyricsRomanizePunjabiKey
 import com.music.vivi.constants.LyricsRomanizeMalayalamKey
@@ -309,6 +310,7 @@ fun Lyrics(
     val romanizeCyrillicByLine by rememberPreference(LyricsRomanizeCyrillicByLineKey, false)
     val romanizeAllLyrics by rememberPreference(LyricsRomanizeAllKey, false)
     val romanizeAsMain by rememberPreference(LyricsRomanizeAsMainKey, false)
+    val romanizeLyrics by rememberPreference(LyricsRomanizeKey, true)
     val romanizeChineseLyrics by rememberPreference(LyricsRomanizeChineseKey, true)
     val romanizeHindiLyrics by rememberPreference(LyricsRomanizeHindiKey, true)
     val romanizePunjabiLyrics by rememberPreference(LyricsRomanizePunjabiKey, true)
@@ -376,13 +378,13 @@ fun Lyrics(
     }
 
     LaunchedEffect(
-        lines, currentSong?.id, currentSong?.romanizeLyrics, romanizeAllLyrics,
+        lines, currentSong?.id, romanizeLyrics, romanizeAllLyrics,
         romanizeJapaneseLyrics, romanizeKoreanLyrics, romanizeRussianLyrics,
         romanizeUkrainianLyrics, romanizeSerbianLyrics, romanizeBulgarianLyrics,
         romanizeBelarusianLyrics, romanizeKyrgyzLyrics, romanizeMacedonianLyrics,
         romanizeChineseLyrics, romanizeHindiLyrics, romanizePunjabiLyrics, romanizeMalayalamLyrics
     ) {
-        if (lines.isNotEmpty() && currentSong?.romanizeLyrics != false) {
+        if (lines.isNotEmpty() && romanizeLyrics) {
             val enabledLanguages: Set<String>? = if (romanizeAllLyrics) {
                 null
             } else {
@@ -1039,7 +1041,7 @@ fun Lyrics(
                     distanceFromCurrent = kotlin.math.abs(index - deferredCurrentLineIndex),
                     lyricsTextPosition = lyricsTextPosition,
                     textColor = textColor,
-                    showRomanized = currentSong?.romanizeLyrics == true && (
+                    showRomanized = romanizeLyrics && (
                             romanizeAllLyrics ||
                                     romanizeJapaneseLyrics ||
                                     romanizeKoreanLyrics ||
@@ -1572,7 +1574,7 @@ fun Lyrics(
                 ) { index, item ->
                     val isSelected = selectedIndices.contains(index)
                     if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1) {
-                        val showRomanized = (currentSong?.romanizeLyrics != false) && (
+                        val showRomanized = romanizeLyrics && (
                                 romanizeAllLyrics ||
                                         romanizeJapaneseLyrics ||
                                         romanizeKoreanLyrics ||
@@ -2360,7 +2362,7 @@ fun Lyrics(
                                 lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
                             )
                         }
-                        if (currentSong?.romanizeLyrics != false
+                        if (romanizeLyrics
                             && (romanizeAllLyrics ||
                                     romanizeJapaneseLyrics ||
                                     romanizeKoreanLyrics ||
