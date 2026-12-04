@@ -85,6 +85,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.show_song_thumbnail_in_list, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_text_position, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_animation_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.lyrics_bold, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_click_change, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_auto_scroll, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_swipe_to_change_song, R.string.appearance, "settings/appearance", R.drawable.palette),
