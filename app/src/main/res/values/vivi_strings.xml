@@ -1138,6 +1138,8 @@
     <string name="custom_font_weight_tap_to_set">Not set (tap to select .ttf / .otf)</string>
     <string name="lyrics_bold">Bold lyrics</string>
     <string name="lyrics_bold_desc">Display lyrics in bold weight</string>
+    <string name="player_slider_thickness">Player slider thickness</string>
+    <string name="player_slider_thickness_desc">Adjust the track thickness of the player seek bar</string>
 
     <!-- YouTube Decryption / Cipher Settings -->
     <string name="youtube_decryption_settings">Vivi-Extractor</string>
