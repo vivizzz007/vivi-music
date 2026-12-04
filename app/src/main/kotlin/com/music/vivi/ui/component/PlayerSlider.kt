@@ -58,6 +58,18 @@ fun scaledWavySliderStrokeWidth(base: Dp, scale: Float): Dp =
 fun scaledWavySliderThumbRadius(scale: Float): Dp =
     6.dp + 2.dp * sanitizePlayerSliderThickness(scale)
 
+/**
+ * Ensures `LinearWavyProgressIndicator` keeps enough vertical headroom beyond [strokeWidth]
+ * so sinusoidal waves remain clearly visible at higher thickness scales.
+ */
+fun scaledWavyIndicatorContainerHeight(
+    strokeWidth: Dp,
+    minContainerHeight: Dp = 10.dp,
+): Dp {
+    val waveHeadroom = maxOf(6.dp, strokeWidth)
+    return maxOf(minContainerHeight, strokeWidth + waveHeadroom)
+}
+
 /** Scaled track height for `SliderStyle.SLIM` in idle and active states. */
 fun scaledSlimSliderHeight(isActive: Boolean, scale: Float): Dp =
     (if (isActive) 16.dp else 10.dp) * sanitizePlayerSliderThickness(scale)

@@ -118,6 +118,7 @@ import com.music.vivi.ui.component.EnumDialog
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.DEFAULT_PLAYER_SLIDER_THICKNESS
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.ExpressiveWavySlider
 import com.music.vivi.ui.component.MAX_PLAYER_SLIDER_THICKNESS
 import com.music.vivi.ui.component.MIN_PLAYER_SLIDER_THICKNESS
 import com.music.vivi.ui.component.Material3SettingsItem
@@ -132,7 +133,6 @@ import com.music.vivi.ui.component.scaledSlimSliderHeight
 import com.music.vivi.ui.component.scaledThinSliderHeight
 import com.music.vivi.ui.component.scaledWavySliderStrokeWidth
 import com.music.vivi.ui.component.scaledWavySliderThumbRadius
-import com.ermohdamaan.justforpixel.justforpixelexpressivelab.core.components.sliders.ExpressiveWavySlider
 import com.music.vivi.ui.theme.DefaultThemeColor
 import com.music.vivi.ui.theme.PlayerSliderColors
 import com.music.vivi.ui.utils.backToMain

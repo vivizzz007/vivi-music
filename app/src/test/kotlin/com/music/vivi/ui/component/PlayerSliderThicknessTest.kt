@@ -43,4 +43,23 @@ class PlayerSliderThicknessTest {
         assertEquals(4.0f, scaledSlimSliderHeight(isActive = false, scale = 0.4f).value, 0.01f)
         assertEquals(32.0f, scaledSlimSliderHeight(isActive = true, scale = 2.0f).value, 0.01f)
     }
+
+    @Test
+    fun wavyContainerHeightPreservesWaveHeadroomAcrossAllThicknesses() {
+        val wavyDefault = scaledWavySliderStrokeWidth(4.dp, 1.0f)
+        val wavyDouble = scaledWavySliderStrokeWidth(4.dp, 2.0f)
+        val expressiveDefault = scaledWavySliderStrokeWidth(5.dp, 1.0f)
+        val expressiveDouble = scaledWavySliderStrokeWidth(5.dp, 2.0f)
+
+        assertEquals(10.dp.value, scaledWavyIndicatorContainerHeight(wavyDefault).value, 0.01f)
+        assertEquals(11.dp.value, scaledWavyIndicatorContainerHeight(expressiveDefault).value, 0.01f)
+        assertEquals(16.dp.value, scaledWavyIndicatorContainerHeight(wavyDouble).value, 0.01f)
+        assertEquals(20.dp.value, scaledWavyIndicatorContainerHeight(expressiveDouble).value, 0.01f)
+
+        // Ensure peak-to-peak wave room (containerHeight - strokeWidth) stays >= 6dp at every thickness
+        listOf(wavyDefault, wavyDouble, expressiveDefault, expressiveDouble).forEach { stroke ->
+            val room = scaledWavyIndicatorContainerHeight(stroke).value - stroke.value
+            assertTrue("Expected wave room >= 6dp for $stroke but was $room", room >= 6f)
+        }
+    }
 }
