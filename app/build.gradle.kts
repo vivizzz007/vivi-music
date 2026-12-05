@@ -238,6 +238,8 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.animation)
     implementation(libs.compose.reorderable)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
 
     implementation(libs.viewmodel)
     implementation(libs.viewmodel.compose)

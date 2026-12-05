@@ -1129,6 +1129,8 @@
     <!-- Floating Navigation Bar -->
     <string name="floating_navbar">Floating navigation bar</string>
     <string name="floating_navbar_desc">Show suspended centered navigation bar at the bottom</string>
+    <string name="frosted_navbar">Frosted top &amp; navigation bars</string>
+    <string name="frosted_navbar_desc">Apply frosted blur behind the top bar and legacy navigation bar</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
 

@@ -34,6 +34,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.ui.screens.Screens
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -151,7 +156,8 @@ fun AppNavigationBar(
     slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
     floatingNav: Boolean = false,
-    bottomInset: Dp = 0.dp
+    bottomInset: Dp = 0.dp,
+    hazeState: HazeState? = null
 ) {
     if (floatingNav) {
         FloatingNavigationBar(
@@ -165,13 +171,29 @@ fun AppNavigationBar(
             bottomInset = bottomInset
         )
     } else {
-        val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+        val baseContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
         val contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        val containerColor = if (hazeState != null) Color.Transparent else baseContainerColor
+        val navModifier = if (hazeState != null) {
+            val blurStyle = remember(baseContainerColor) {
+                HazeBlurStyle {
+                    blurRadius(18.dp)
+                    backgroundColor(baseContainerColor)
+                    colorEffects(listOf(HazeColorEffect.tint(baseContainerColor.copy(alpha = 0.65f))))
+                }
+            }
+            modifier.hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = blurStyle
+            )
+        } else {
+            modifier
+        }
         val haptics = LocalHapticFeedback.current
         val viewConfiguration = LocalViewConfiguration.current
         
         NavigationBar(
-            modifier = modifier,
+            modifier = navModifier,
             containerColor = containerColor,
             contentColor = contentColor
         ) {

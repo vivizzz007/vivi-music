@@ -95,6 +95,7 @@ import com.music.vivi.constants.ShowTopPlaylistKey
 import com.music.vivi.constants.SliderStyle
 import com.music.vivi.constants.SliderStyleKey
 import com.music.vivi.constants.FloatingNavBarKey
+import com.music.vivi.constants.FrostedBarsKey
 import com.music.vivi.constants.SlimNavBarKey
 import com.music.vivi.constants.SquigglySliderKey
 import com.music.vivi.constants.SwipeSensitivityKey
@@ -308,6 +309,10 @@ fun AppearanceSettings(
     val (floatingNavBar, onFloatingNavBarChange) = rememberPreference(
         FloatingNavBarKey,
         defaultValue = false
+    )
+    val (frostedNavBar, onFrostedNavBarChange) = rememberPreference(
+        FrostedBarsKey,
+        defaultValue = true
     )
 
     // Density scale preferences
@@ -1733,6 +1738,28 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onFloatingNavBarChange(!floatingNavBar) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.nav_bar),
+                    title = { Text(stringResource(R.string.frosted_navbar)) },
+                    searchKey = R.string.frosted_navbar,
+                    description = { Text(stringResource(R.string.frosted_navbar_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = frostedNavBar,
+                            onCheckedChange = onFrostedNavBarChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (frostedNavBar) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onFrostedNavBarChange(!frostedNavBar) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.group_outlined),

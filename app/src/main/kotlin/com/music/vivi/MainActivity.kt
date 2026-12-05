@@ -177,6 +177,13 @@ import com.music.vivi.ui.screens.setup.SetupWizardScreen
 import com.music.vivi.constants.SlimNavBarHeight
 import com.music.vivi.constants.SlimNavBarKey
 import com.music.vivi.constants.FloatingNavBarKey
+import com.music.vivi.constants.FrostedBarsKey
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.music.vivi.constants.StopMusicOnTaskClearKey
 import com.music.vivi.constants.UseNewMiniPlayerDesignKey
 import com.music.vivi.constants.UseAppleMiniPlayerKey
@@ -738,6 +745,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                 val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+                val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
                 val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                 val (useAppleMiniPlayer) = rememberPreference(UseAppleMiniPlayerKey, defaultValue = false)
                 val defaultOpenTab = remember {
@@ -801,6 +809,7 @@ class MainActivity : ComponentActivity() {
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
                 val showRail = isLandscape && !inSearchScreen
+                val navHazeState = if (frostedNavBar && !isLandscape) rememberHazeState() else null
 
                 val navPadding = if (shouldShowNavigationBar && !showRail) {
                     if (slimNav) SlimNavBarHeight else NavigationBarHeight
@@ -1112,21 +1121,43 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         scrollBehavior = topAppBarScrollBehavior,
-                                        colors = TopAppBarDefaults.topAppBarColors(
-                                            containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-                                            scrolledContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-                                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        ),
-                                        modifier = Modifier.windowInsetsPadding(
-                                            if (showRail) {
-                                                WindowInsets(left = NavigationBarHeight)
-                                                    .add(cutoutInsets.only(WindowInsetsSides.Start))
+                                        colors = run {
+                                            val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+                                            val topBarColor = if (navHazeState != null) Color.Transparent else baseTopColor
+                                            TopAppBarDefaults.topAppBarColors(
+                                                containerColor = topBarColor,
+                                                scrolledContainerColor = topBarColor,
+                                                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                                                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        },
+                                        modifier = run {
+                                            val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+                                            val blurModifier = if (navHazeState != null) {
+                                                val topBlurStyle = remember(baseTopColor) {
+                                                    HazeBlurStyle {
+                                                        blurRadius(18.dp)
+                                                        backgroundColor(baseTopColor)
+                                                        colorEffects(listOf(HazeColorEffect.tint(baseTopColor.copy(alpha = 0.65f))))
+                                                    }
+                                                }
+                                                Modifier.hazeBlur(
+                                                    input = HazeInput.Sources(navHazeState),
+                                                    style = topBlurStyle
+                                                )
                                             } else {
-                                                cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
+                                                Modifier
                                             }
-                                        )
+                                            blurModifier.windowInsetsPadding(
+                                                if (showRail) {
+                                                    WindowInsets(left = NavigationBarHeight)
+                                                        .add(cutoutInsets.only(WindowInsetsSides.Start))
+                                                } else {
+                                                    cutoutInsets.only(WindowInsetsSides.Start + WindowInsetsSides.End)
+                                                }
+                                            )
+                                        }
                                     )
                                 }
                             }
@@ -1210,6 +1241,7 @@ class MainActivity : ComponentActivity() {
                                         onSearchLongClick = onSearchLongClick,
                                         floatingNav = floatingNav,
                                         bottomInset = bottomInset,
+                                        hazeState = if (!floatingNav) navHazeState else null,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .height(bottomInset + navPadding)
@@ -1239,7 +1271,7 @@ class MainActivity : ComponentActivity() {
                                             // Use graphicsLayer for background color changes
                                             .graphicsLayer {
                                                 val progress = playerBottomSheetState.progress
-                                                alpha = if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav) 0f else 1f
+                                                alpha = if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav || frostedNavBar) 0f else 1f
                                             }
                                             .background(baseBg)
                                     )
@@ -1313,7 +1345,7 @@ class MainActivity : ComponentActivity() {
                                     onSearchLongClick = onRailSearchLongClick
                                 )
                             }
-                            Box(Modifier.weight(1f)) {
+                            Box(Modifier.weight(1f).let { if (navHazeState != null) it.hazeSource(navHazeState) else it }) {
                                 // NavHost with animations (Material 3 Expressive style)
                                 NavHost(
                                     navController = navController,
