@@ -77,6 +77,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.crop_album_art, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_buttons_style, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_slider_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.player_slider_thickness, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.enable_swipe_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.rotating_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.show_comment_button, R.string.appearance, "settings/appearance", R.drawable.palette),
@@ -85,6 +86,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.show_song_thumbnail_in_list, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_text_position, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_animation_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.lyrics_bold, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_click_change, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_auto_scroll, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.lyrics_swipe_to_change_song, R.string.appearance, "settings/appearance", R.drawable.palette),
@@ -199,15 +201,17 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.top_length, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.set_quick_picks, R.string.content, "settings/content", R.drawable.language),
 
-    // AI Lyrics Translation
-    SettingSearchItem(R.string.ai_lyrics_translation, null, "settings/ai", R.drawable.translate, "deepl openrouter gemini"),
-    SettingSearchItem(R.string.ai_provider, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_base_url, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_deepl_formality, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_api_key, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_model, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_translation_mode, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.ai_target_language, R.string.ai_lyrics_translation, "settings/ai", R.drawable.translate),
+    // AI Integration Settings
+    SettingSearchItem(R.string.ai_integration_settings, null, "settings/ai", R.drawable.translate, "deepl openrouter gemini aimlapi"),
+    SettingSearchItem(R.string.ai_lyrics_translation, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_provider, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_base_url, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_deepl_formality, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_api_key, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_model, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.ai_target_language, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.keep_ai_translation_persistent, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
+    SettingSearchItem(R.string.keep_ai_transcription_persistent, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
 
     // Privacy
     SettingSearchItem(R.string.privacy, null, "settings/privacy", R.drawable.security),
@@ -230,6 +234,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.clear_motion_artwork_cache, R.string.storage, "settings/storage", R.drawable.storage, "motion art"),
     SettingSearchItem(R.string.max_image_cache_size, R.string.storage, "settings/storage", R.drawable.storage),
     SettingSearchItem(R.string.clear_image_cache, R.string.storage, "settings/storage", R.drawable.storage),
+    SettingSearchItem(R.string.clear_lyrics_cache, R.string.storage, "settings/storage", R.drawable.storage),
 
     // Backup & About
     SettingSearchItem(R.string.backup_restore, null, "settings/backup_restore", R.drawable.restore),

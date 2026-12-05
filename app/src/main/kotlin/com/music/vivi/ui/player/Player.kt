@@ -250,6 +250,7 @@ import com.music.vivi.constants.PlayerButtonsStyleKey
 import com.music.vivi.constants.PlayerHorizontalPadding
 import com.music.vivi.constants.QueueEditLockKey
 import com.music.vivi.constants.QueuePeekHeight
+import com.music.vivi.constants.PlayerSliderThicknessKey
 import com.music.vivi.constants.SliderStyle
 import com.music.vivi.constants.SliderStyleKey
 import com.music.vivi.constants.SquigglySliderKey
@@ -277,11 +278,19 @@ import com.music.vivi.ui.player.backdrop.rememberArtworkBlurBitmap
 import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.Lyrics
+import com.music.vivi.ui.component.DEFAULT_PLAYER_SLIDER_THICKNESS
+import com.music.vivi.ui.component.ExpressiveWavySlider
 import com.music.vivi.ui.component.PlayerSliderTrack
 import com.music.vivi.ui.component.ResizableIconButton
+import com.music.vivi.ui.component.ScaledDefaultSliderTrack
 import com.music.vivi.ui.component.SquigglySlider
 import com.music.vivi.ui.component.ThinSlider
 import com.music.vivi.ui.component.WavySlider
+import com.music.vivi.ui.component.sanitizePlayerSliderThickness
+import com.music.vivi.ui.component.scaledSlimSliderHeight
+import com.music.vivi.ui.component.scaledThinSliderHeight
+import com.music.vivi.ui.component.scaledWavySliderStrokeWidth
+import com.music.vivi.ui.component.scaledWavySliderThumbRadius
 import com.music.vivi.ui.component.rememberBottomSheetState
 import com.music.vivi.ui.menu.OldPlayerMenu
 import com.music.vivi.ui.menu.PlayerMenu
@@ -299,7 +308,6 @@ import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import com.ermohdamaan.justforpixel.justforpixelexpressivelab.core.components.sliders.ExpressiveWavySlider
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -490,6 +498,8 @@ fun BottomSheetPlayer(
 
     val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.SLIM)
     val squigglySlider by rememberPreference(SquigglySliderKey, defaultValue = false)
+    val rawSliderThickness by rememberPreference(PlayerSliderThicknessKey, DEFAULT_PLAYER_SLIDER_THICKNESS)
+    val sliderThickness = sanitizePlayerSliderThickness(rawSliderThickness)
     
     // Listen Together state (reactive)
     val listenTogetherManager = LocalListenTogetherManager.current
@@ -2009,6 +2019,11 @@ fun BottomSheetPlayer(
             val effectiveSliderStyle = if (!useNewPlayerDesign) SliderStyle.THIN else sliderStyle
             when (effectiveSliderStyle) {
                 SliderStyle.DEFAULT -> {
+                    val defaultColors = PlayerSliderColors.getSliderColors(
+                        activeColor = textButtonColor,
+                        playerBackground = playerBackground,
+                        useDarkTheme = useDarkTheme
+                    )
                     Slider(
                         value = (sliderPosition ?: effectivePosition).toFloat(),
                         valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
@@ -2037,11 +2052,15 @@ fun BottomSheetPlayer(
                             }
                         },
                         enabled = !isListenTogetherGuest,
-                        colors = PlayerSliderColors.getSliderColors(
-                            activeColor = textButtonColor,
-                            playerBackground = playerBackground,
-                            useDarkTheme = useDarkTheme
-                        ),
+                        colors = defaultColors,
+                        track = { sliderState ->
+                            ScaledDefaultSliderTrack(
+                                sliderState = sliderState,
+                                colors = defaultColors,
+                                enabled = !isListenTogetherGuest,
+                                thicknessScale = sliderThickness,
+                            )
+                        },
                         modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
                     )
                 }
@@ -2075,6 +2094,7 @@ fun BottomSheetPlayer(
                                 useDarkTheme = useDarkTheme
                             ),
                             isPlaying = effectiveIsPlaying,
+                            strokeWidth = scaledWavySliderStrokeWidth(5.dp, sliderThickness),
                         )
                     } else {
                         WavySlider(
@@ -2103,7 +2123,9 @@ fun BottomSheetPlayer(
                                 useDarkTheme = useDarkTheme
                             ),
                             modifier = Modifier.padding(horizontal = PlayerHorizontalPadding),
-                            isPlaying = effectiveIsPlaying
+                            isPlaying = effectiveIsPlaying,
+                            strokeWidth = scaledWavySliderStrokeWidth(4.dp, sliderThickness),
+                            thumbRadius = scaledWavySliderThumbRadius(sliderThickness),
                         )
                     }
                 }
@@ -2115,7 +2137,7 @@ fun BottomSheetPlayer(
                     val isTrackActive = (isTrackDragged || isTrackPressed) && !useNewPlayerDesign
 
                     val trackHeight by animateDpAsState(
-                        targetValue = if (isTrackActive) 16.dp else 10.dp,
+                        targetValue = scaledSlimSliderHeight(isActive = isTrackActive, scale = sliderThickness),
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessMedium
@@ -2194,6 +2216,8 @@ fun BottomSheetPlayer(
                         isPlaying = effectiveIsPlaying,
                         activeTrackColor = textButtonColor,
                         thumbColor = textButtonColor,
+                        strokeWidth = scaledWavySliderStrokeWidth(5.dp, sliderThickness),
+                        thumbRadius = scaledWavySliderThumbRadius(sliderThickness),
                         modifier = Modifier.padding(horizontal = PlayerHorizontalPadding)
                     )
                 }
@@ -2229,6 +2253,8 @@ fun BottomSheetPlayer(
                             playerBackground = playerBackground,
                             useDarkTheme = useDarkTheme
                         ),
+                        idleHeight = scaledThinSliderHeight(isActive = false, scale = sliderThickness),
+                        activeHeight = scaledThinSliderHeight(isActive = true, scale = sliderThickness),
                         modifier = Modifier.padding(horizontal = PlayerHorizontalPadding)
                     )
                 }

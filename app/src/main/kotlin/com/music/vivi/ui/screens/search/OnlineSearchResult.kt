@@ -5,6 +5,7 @@
 
 package com.music.vivi.ui.screens.search
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -12,6 +13,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -43,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,7 +57,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -98,8 +106,8 @@ import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.OnlineSearchViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.net.URLDecoder
 import java.net.URLEncoder
 import androidx.compose.ui.platform.LocalContext
 import com.music.vivi.utils.dataStore
@@ -124,6 +132,8 @@ fun OnlineSearchResult(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
@@ -131,6 +141,13 @@ fun OnlineSearchResult(
 
     // Whether the SearchBar is in its "active/expanded" state (showing suggestions)
     var searchActive by rememberSaveable { mutableStateOf(false) }
+    // Prevents Android 11 ViewRootImpl / adjustResize IME focus handoff from auto-expanding
+    // the collapsed SearchBar on entry; only becomes true on deliberate user interaction.
+    var userRequestedSearch by remember { mutableStateOf(false) }
+    var lastSubmittedQuery by remember { mutableStateOf("") }
+    var lastSubmittedAtMs by remember { mutableStateOf(0L) }
+    var clearFocusRequestCount by remember { mutableIntStateOf(0) }
+    var pendingSearchQuery by remember { mutableStateOf<String?>(null) }
 
     // Same animated padding as SearchScreen — pill expands edge-to-edge on activation
     val searchBarHorizontalPadding by animateDpAsState(
@@ -144,49 +161,93 @@ fun OnlineSearchResult(
         label = "SearchBarVerticalPadding"
     )
 
-    // Extract query from navigation arguments
-    val encodedQuery = navController.currentBackStackEntry?.arguments?.getString("query") ?: ""
-    val decodedQuery = remember(encodedQuery) {
-        try {
-            URLDecoder.decode(encodedQuery, "UTF-8")
-        } catch (e: Exception) {
-            encodedQuery
-        }
-    }
+    // Use the SavedStateHandle-backed query so exit transitions never read stale args
+    val decodedQuery = viewModel.query
 
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+    var query by rememberSaveable(decodedQuery, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(decodedQuery, TextRange(decodedQuery.length)))
     }
 
-    val onSearch: (String) -> Unit = remember {
-        { searchQuery ->
-            if (searchQuery.isNotEmpty()) {
-                searchActive = false
-                navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}") {
-                    popUpTo("search/${URLEncoder.encode(decodedQuery, "UTF-8")}") {
-                        inclusive = true
-                    }
+    LaunchedEffect(clearFocusRequestCount) {
+        if (clearFocusRequestCount > 0) {
+            keyboardController?.hide()
+            runCatching { focusManager.clearFocus() }
+        }
+    }
 
-                    if (!pauseSearchHistory) {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            database.query {
-                                insert(SearchHistory(query = searchQuery))
-                            }
-                        }
-                    }
-                }
+    LaunchedEffect(pendingSearchQuery) {
+        val searchQuery = pendingSearchQuery ?: return@LaunchedEffect
+        pendingSearchQuery = null
+
+        keyboardController?.hide()
+        runCatching { focusManager.clearFocus() }
+        kotlinx.coroutines.yield()
+
+        navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}") {
+            popUpTo("search/{query}") {
+                inclusive = true
             }
         }
     }
 
-    // Sync query text when navigating to a new search result
+    val dismissSearchBar: () -> Unit = remember(keyboardController) {
+        {
+            userRequestedSearch = false
+            searchActive = false
+            keyboardController?.hide()
+            clearFocusRequestCount++
+        }
+    }
+
+    val onSearch: (String) -> Unit = remember(pauseSearchHistory) {
+        { rawQuery ->
+            val searchQuery = rawQuery.trim()
+            val now = SystemClock.uptimeMillis()
+            val isDuplicate = searchQuery == lastSubmittedQuery && (now - lastSubmittedAtMs) < 400L
+
+            if (searchQuery.isNotEmpty() && !isDuplicate) {
+                lastSubmittedQuery = searchQuery
+                lastSubmittedAtMs = now
+                dismissSearchBar()
+
+                if (!pauseSearchHistory) {
+                    database.query {
+                        insert(SearchHistory(query = searchQuery))
+                    }
+                }
+
+                pendingSearchQuery = searchQuery
+            }
+        }
+    }
+
+    // Ensure search results always open collapsed with keyboard/focus dismissed (Android 11 IME fix)
     LaunchedEffect(decodedQuery) {
+        userRequestedSearch = false
+        searchActive = false
         query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+        keyboardController?.hide()
+        runCatching { focusManager.clearFocus() }
+        delay(300L)
+        if (!userRequestedSearch && !searchActive) {
+            keyboardController?.hide()
+            runCatching { focusManager.clearFocus() }
+        }
+    }
+
+    // Reset transient tap flag if the user tapped a non-activating control (e.g., clear button)
+    LaunchedEffect(userRequestedSearch, searchActive) {
+        if (userRequestedSearch && !searchActive) {
+            delay(350L)
+            if (!searchActive) {
+                userRequestedSearch = false
+            }
+        }
     }
 
     // Hardware back when suggestions overlay is open — dismiss it first
     BackHandler(enabled = searchActive) {
-        searchActive = false
+        dismissSearchBar()
     }
 
     val searchFilter by viewModel.filter.collectAsState()
@@ -311,10 +372,22 @@ fun OnlineSearchResult(
                     },
                     onSearch = { searchQuery ->
                         onSearch(searchQuery)
-                        searchActive = false
                     },
                     active = searchActive,
-                    onActiveChange = { searchActive = it },
+                    onActiveChange = { nextActive ->
+                        if (nextActive) {
+                            if (userRequestedSearch) {
+                                searchActive = true
+                            } else {
+                                // Reject stray OS/window focus activation asynchronously to avoid
+                                // re-entrant FocusTransactionManager crashes inside onFocusChanged.
+                                keyboardController?.hide()
+                                clearFocusRequestCount++
+                            }
+                        } else {
+                            dismissSearchBar()
+                        }
+                    },
                     placeholder = {
                         Text(
                             text = stringResource(R.string.search_yt_music),
@@ -326,8 +399,9 @@ fun OnlineSearchResult(
                         IconButton(
                             onClick = {
                                 if (searchActive) {
-                                    searchActive = false
+                                    dismissSearchBar()
                                 } else {
+                                    userRequestedSearch = true
                                     searchActive = true
                                 }
                             }
@@ -344,7 +418,12 @@ fun OnlineSearchResult(
                     trailingIcon = {
                         if (query.text.isNotEmpty()) {
                             IconButton(
-                                onClick = { query = TextFieldValue("") }
+                                onClick = {
+                                    query = TextFieldValue("")
+                                    if (!searchActive) {
+                                        userRequestedSearch = false
+                                    }
+                                }
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.close),
@@ -362,8 +441,17 @@ fun OnlineSearchResult(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = searchBarHorizontalPadding)
-                        .padding(vertical = searchBarVerticalPadding)
+                        .padding(horizontal = searchBarHorizontalPadding.coerceAtLeast(0.dp))
+                        .padding(vertical = searchBarVerticalPadding.coerceAtLeast(0.dp))
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial
+                                )
+                                userRequestedSearch = true
+                            }
+                        }
                 ) {
                     // Content shown inside the SearchBar when active (expanded):
                     // reuses the same OnlineSearchScreen suggestion list
@@ -373,9 +461,8 @@ fun OnlineSearchResult(
                         navController = navController,
                         onSearch = { searchQuery ->
                             onSearch(searchQuery)
-                            searchActive = false
                         },
-                        onDismiss = { searchActive = false },
+                        onDismiss = { dismissSearchBar() },
                         pureBlack = pureBlack
                     )
                 }
@@ -419,14 +506,14 @@ fun OnlineSearchResult(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (searchFilter == null) {
-                    searchSummary?.summaries?.forEach { summary ->
-                        item {
+                    searchSummary?.summaries?.forEachIndexed { summaryIndex, summary ->
+                        item(key = "summary_header_$summaryIndex") {
                             NavigationTitle(summary.title)
                         }
 
                         itemsIndexed(
                             items = summary.items,
-                            key = { index, item -> "${summary.title}/${item.id}/$index" },
+                            key = { index, item -> "summary_${summaryIndex}_${item.id}_$index" },
                         ) { index, item ->
                             ytItemContent(item, index, summary.items.size)
                         }
@@ -441,11 +528,12 @@ fun OnlineSearchResult(
                         }
                     }
                 } else {
+                    val filteredItems = itemsPage?.items.orEmpty().distinctBy { it.id }
                     itemsIndexed(
-                        items = itemsPage?.items.orEmpty().distinctBy { it.id },
-                        key = { _, it -> "filtered_${it.id}" },
+                        items = filteredItems,
+                        key = { index, it -> "filtered_${it.id}_$index" },
                     ) { index, item ->
-                        ytItemContent(item, index, itemsPage?.items.orEmpty().distinctBy { it.id }.size)
+                        ytItemContent(item, index, filteredItems.size)
                     }
 
                     if (itemsPage?.continuation != null) {

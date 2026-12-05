@@ -76,8 +76,13 @@ fun WavySlider(
     val inactiveColor = colors.inactiveTrackColor
     val thumbColor = colors.thumbColor
     
-    // Calculate container height to accommodate thumb
-    val containerHeight = maxOf(WavyProgressIndicatorDefaults.LinearContainerHeight, thumbRadius * 2)
+    val indicatorHeight = scaledWavyIndicatorContainerHeight(
+        strokeWidth = strokeWidth,
+        minContainerHeight = WavyProgressIndicatorDefaults.LinearContainerHeight,
+    )
+
+    // Calculate container height to accommodate both the wave envelope and thumb
+    val containerHeight = maxOf(indicatorHeight, thumbRadius * 2)
     
     val baseModifier = modifier
         .fillMaxWidth()
@@ -125,7 +130,9 @@ fun WavySlider(
     ) {
         LinearWavyProgressIndicator(
             progress = { displayValue },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(indicatorHeight),
             color = activeColor,
             trackColor = inactiveColor,
             stroke = stroke,
