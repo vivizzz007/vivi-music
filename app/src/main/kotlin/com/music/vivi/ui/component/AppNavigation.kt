@@ -168,7 +168,8 @@ fun AppNavigationBar(
             pureBlack = pureBlack,
             slimNav = slimNav,
             onSearchLongClick = onSearchLongClick,
-            bottomInset = bottomInset
+            bottomInset = bottomInset,
+            hazeState = hazeState
         )
     } else {
         val baseContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer

@@ -1241,7 +1241,7 @@ class MainActivity : ComponentActivity() {
                                         onSearchLongClick = onSearchLongClick,
                                         floatingNav = floatingNav,
                                         bottomInset = bottomInset,
-                                        hazeState = if (!floatingNav) navHazeState else null,
+                                        hazeState = navHazeState,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .height(bottomInset + navPadding)

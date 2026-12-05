@@ -55,6 +55,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.ui.screens.Screens
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -67,10 +72,27 @@ fun FloatingNavigationBar(
     pureBlack: Boolean = false,
     slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
-    bottomInset: Dp = 0.dp
+    bottomInset: Dp = 0.dp,
+    hazeState: HazeState? = null
 ) {
     val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
     val outlineColor = if (pureBlack) Color(0xFF222222) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    val blurStyle = if (hazeState != null) {
+        remember(containerColor) {
+            HazeBlurStyle {
+                blurRadius(18.dp)
+                backgroundColor(containerColor)
+                colorEffects(listOf(HazeColorEffect.tint(containerColor.copy(alpha = 0.65f))))
+            }
+        }
+    } else null
+    val pillBackgroundModifier = if (hazeState != null && blurStyle != null) {
+        Modifier
+            .clip(CircleShape)
+            .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
+    } else {
+        Modifier.background(containerColor, shape = CircleShape)
+    }
     
     // Left items are all main screens EXCEPT Search
     val leftItems = remember(navigationItems) {
@@ -91,7 +113,7 @@ fun FloatingNavigationBar(
             modifier = Modifier
                 .height(64.dp)
                 .shadow(elevation = 6.dp, shape = CircleShape)
-                .background(containerColor, shape = CircleShape)
+                .then(pillBackgroundModifier)
                 .border(width = 1.dp, color = outlineColor, shape = CircleShape)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +143,7 @@ fun FloatingNavigationBar(
             modifier = Modifier
                 .size(64.dp)
                 .shadow(elevation = 6.dp, shape = CircleShape)
-                .background(containerColor, shape = CircleShape)
+                .then(pillBackgroundModifier)
                 .border(width = 1.dp, color = outlineColor, shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
