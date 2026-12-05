@@ -60,6 +60,8 @@ import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
+import com.music.vivi.lyrics.LyricsRomanizationHelper
+import com.music.vivi.lyrics.LyricsTranslationHelper
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.DiagnosticLogCollector
@@ -238,6 +240,9 @@ fun RepairScreen(
                                 imageDiskCache?.clear()
                                 database.clearSearchHistory()
                                 database.clearLyricsCache()
+                                LyricsRomanizationHelper.clearCache(context.cacheDir)
+                                LyricsTranslationHelper.clearCache(context.cacheDir)
+                                LyricsTranslationHelper.triggerClearTranslations()
 
                                 val savedFile = DiagnosticLogCollector.collectAndSaveLog(
                                     context = context,

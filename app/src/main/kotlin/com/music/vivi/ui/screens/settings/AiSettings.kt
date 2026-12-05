@@ -61,6 +61,8 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.api.OpenRouterService
 import com.music.vivi.constants.AiProviderKey
+import com.music.vivi.constants.AiTranscriptionPersistentKey
+import com.music.vivi.constants.AiTranslationPersistentKey
 import com.music.vivi.constants.AimlApiPreset
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.DeeplFormalityKey
@@ -94,6 +96,14 @@ fun AiSettings(
     val (translateLyricsEnabled, onTranslateLyricsEnabledChange) = rememberPreference(
         TranslateLyricsKey,
         defaultValue = false
+    )
+    val (aiTranslationPersistent, onAiTranslationPersistentChange) = rememberPreference(
+        AiTranslationPersistentKey,
+        defaultValue = true
+    )
+    val (aiTranscriptionPersistent, onAiTranscriptionPersistentChange) = rememberPreference(
+        AiTranscriptionPersistentKey,
+        defaultValue = true
     )
 
     val coroutineScope = rememberCoroutineScope()
@@ -764,6 +774,35 @@ fun AiSettings(
                     onClick = { showLanguageDialog = true }
                 )
             )
+        )
+
+        Spacer(modifier = Modifier.height(27.dp))
+
+        val persistenceOptions = listOf(
+            Triple(R.drawable.translate, R.string.keep_ai_translation_persistent to R.string.keep_ai_translation_persistent_desc, aiTranslationPersistent to onAiTranslationPersistentChange),
+            Triple(R.drawable.language, R.string.keep_ai_transcription_persistent to R.string.keep_ai_transcription_persistent_desc, aiTranscriptionPersistent to onAiTranscriptionPersistentChange),
+        )
+        ExpressiveSettingGroup(
+            title = stringResource(R.string.ai_persistence),
+            items = persistenceOptions.map { (iconRes, textPair, statePair) ->
+                val (titleRes, descRes) = textPair
+                val (checked, onCheckedChange) = statePair
+                Material3SettingsItem(
+                    icon = painterResource(iconRes),
+                    title = { Text(stringResource(titleRes)) },
+                    description = { Text(stringResource(descRes)) },
+                    searchKey = titleRes,
+                    enabled = translateLyricsEnabled,
+                    onClick = { onCheckedChange(!checked) },
+                    trailingContent = {
+                        ModernSwitch(
+                            checked = checked,
+                            onCheckedChange = onCheckedChange,
+                            enabled = translateLyricsEnabled
+                        )
+                    }
+                )
+            }
         )
 
         Spacer(modifier = Modifier.height(16.dp))
