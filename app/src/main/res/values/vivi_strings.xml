@@ -309,7 +309,7 @@
     <string name="clear_downloads_dialog">  Are you sure you want to clear all downloads?</string>
     <string name="lyrics_cache">Lyrics cache</string>
     <string name="clear_lyrics_cache">Clear lyrics cache</string>
-    <string name="clear_lyrics_cache_dialog">Are you sure you want to clear all cached lyrics, romanizations, and translations?</string>
+    <string name="clear_lyrics_cache_dialog">Are you sure you want to clear all cached lyrics, romanizations, AI translations, and AI transcriptions?</string>
     <string name="lyrics_cache_entry_single">1 cached entry</string>
     <string name="lyrics_cache_entries">%d cached entries</string>
     <string name="logout_dialog_title">Logout</string>
@@ -830,6 +830,11 @@
     <string name="ai_lyrics_translation_desc">Translate lyrics into your preferred language using an AI provider or DeepL.</string>
     <string name="enable_ai_translation">Enable AI translation</string>
     <string name="enable_ai_transcription">Enable AI transcription</string>
+    <string name="ai_persistence">Persistence</string>
+    <string name="keep_ai_translation_persistent">Keep AI translation persistent</string>
+    <string name="keep_ai_translation_persistent_desc">Keep AI translation turned on across songs after enabling it in a song\'s lyrics menu</string>
+    <string name="keep_ai_transcription_persistent">Keep AI transcription persistent</string>
+    <string name="keep_ai_transcription_persistent_desc">Keep AI transcription turned on across songs after enabling it in a song\'s lyrics menu</string>
     <string name="ai_translating_lyrics">Translating lyrics...</string>
     <string name="ai_transcribing_lyrics">Transcribing lyrics...</string>
     <string name="ai_lyrics_translated">Lyrics translated</string>

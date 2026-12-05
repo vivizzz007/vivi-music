@@ -179,6 +179,7 @@ import com.music.vivi.di.SpotifyCanvasCache
 import com.music.vivi.eq.EqualizerService
 import com.music.vivi.eq.audio.CustomEqualizerAudioProcessor
 import com.music.vivi.eq.data.EQProfileRepository
+import com.music.vivi.lyrics.LyricsTranslationHelper
 import com.music.vivi.extensions.SilentHandler
 import com.music.vivi.extensions.collect
 import com.music.vivi.extensions.collectLatest
@@ -2634,11 +2635,21 @@ class MusicService :
     }
 
     private var previousMediaItemIndex = C.INDEX_UNSET
+    private var lastAiTrackedMediaId: String? = null
 
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        val transitionMediaId = mediaItem?.mediaId
+        if (!transitionMediaId.isNullOrBlank() && transitionMediaId != lastAiTrackedMediaId) {
+            lastAiTrackedMediaId = transitionMediaId
+            scope.launch {
+                dataStore.edit { preferences ->
+                    LyricsTranslationHelper.syncActiveSongForModes(preferences, transitionMediaId)
+                }
+            }
+        }
         // Force Repeat One if the player ignored it and auto-advanced
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
             if (previousMediaItemIndex != C.INDEX_UNSET && previousMediaItemIndex < player.mediaItemCount) {

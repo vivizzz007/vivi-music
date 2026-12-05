@@ -215,12 +215,18 @@ import com.music.vivi.constants.OpenRouterApiKey
 import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
+import com.music.vivi.constants.AiTranscriptionActiveSongIdKey
+import com.music.vivi.constants.AiTranscriptionPersistentKey
+import com.music.vivi.constants.AiTranslationActiveSongIdKey
+import com.music.vivi.constants.AiTranslationPersistentKey
 import com.music.vivi.constants.OpenRouterBaseUrlKey
 import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.EnableAiTranslationKey
 import com.music.vivi.constants.EnableAiTranscriptionKey
 import com.music.vivi.constants.TranslateLanguageKey
 import com.music.vivi.constants.DeeplFormalityKey
+import androidx.datastore.preferences.core.edit
+import com.music.vivi.utils.dataStore
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import com.music.vivi.lyrics.LyricsEntry
@@ -341,9 +347,13 @@ fun Lyrics(
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     val enableAiTranslation by rememberPreference(EnableAiTranslationKey, false)
     val enableAiTranscription by rememberPreference(EnableAiTranscriptionKey, false)
+    val aiTranslationPersistent by rememberPreference(AiTranslationPersistentKey, true)
+    val aiTranscriptionPersistent by rememberPreference(AiTranscriptionPersistentKey, true)
+    val aiTranslationActiveSongId by rememberPreference(AiTranslationActiveSongIdKey, "")
+    val aiTranscriptionActiveSongId by rememberPreference(AiTranscriptionActiveSongIdKey, "")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
-    
+
     val scope = rememberCoroutineScope()
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -351,6 +361,22 @@ fun Lyrics(
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val lyrics = remember(lyricsEntity) { lyricsEntity?.lyrics?.replace("\uFEFF", "")?.trim() }
+
+    val activeSongId = currentSong?.id ?: mediaMetadata?.id ?: lyricsEntity?.id
+    val isTranslationActive = LyricsTranslationHelper.isModeActiveForSong(
+        masterEnabled = translateLyricsEnabled,
+        modeEnabled = enableAiTranslation,
+        isPersistent = aiTranslationPersistent,
+        activeSongId = aiTranslationActiveSongId,
+        currentSongId = activeSongId,
+    )
+    val isTranscriptionActive = LyricsTranslationHelper.isModeActiveForSong(
+        masterEnabled = translateLyricsEnabled,
+        modeEnabled = enableAiTranscription,
+        isPersistent = aiTranscriptionPersistent,
+        activeSongId = aiTranscriptionActiveSongId,
+        currentSongId = activeSongId,
+    )
 
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
@@ -482,34 +508,38 @@ fun Lyrics(
             LyricsTranslationHelper.cancelTranslation()
         }
     }
-    // Persistent AI translation: stays active across track transitions when enabled
     LaunchedEffect(
-        lines,
-        currentSong?.id,
-        lyricsEntity?.id,
-        lyricsEntity?.lyrics,
-        showLyrics,
-        translateLyricsEnabled,
+        activeSongId,
+        aiTranslationPersistent,
+        aiTranscriptionPersistent,
         enableAiTranslation,
-        translateLanguage,
-        aiProvider,
-        openRouterApiKey,
-        deeplApiKey,
-        openRouterBaseUrl,
-        openRouterModel,
-        deeplFormality,
+        enableAiTranscription,
     ) {
-        if (lines.isEmpty() || !translateLyricsEnabled || !enableAiTranslation) {
-            LyricsTranslationHelper.cancelMode(LyricsTranslationHelper.MODE_TRANSLATION)
-            lines.forEach { it.translatedTextFlow.value = null }
-            return@LaunchedEffect
+        if (activeSongId.isNullOrBlank()) return@LaunchedEffect
+        context.dataStore.edit { preferences ->
+            LyricsTranslationHelper.syncActiveSongForModes(preferences, activeSongId)
+        }
+    }
+
+    suspend fun syncAiMode(mode: String, isActive: Boolean) {
+        if (lines.isEmpty() || !isActive) {
+            LyricsTranslationHelper.cancelMode(mode)
+            lines.forEach { entry ->
+                if (mode == LyricsTranslationHelper.MODE_TRANSCRIPTION) {
+                    entry.transcribedTextFlow.value = null
+                } else {
+                    entry.translatedTextFlow.value = null
+                }
+            }
+            return
         }
 
         val loaded = LyricsTranslationHelper.loadModeFromCacheOrDatabase(
             lyrics = lines,
             lyricsEntity = lyricsEntity,
             targetLanguage = translateLanguage,
-            mode = LyricsTranslationHelper.MODE_TRANSLATION,
+            mode = mode,
+            cacheDir = context.cacheDir,
         )
         if (!loaded && showLyrics && isAiConfigured) {
             LyricsTranslationHelper.translateLyrics(
@@ -518,28 +548,27 @@ fun Lyrics(
                 apiKey = openRouterApiKey,
                 baseUrl = openRouterBaseUrl,
                 model = openRouterModel,
-                mode = LyricsTranslationHelper.MODE_TRANSLATION,
+                mode = mode,
                 scope = scope,
                 context = context,
                 provider = aiProvider,
                 deeplApiKey = deeplApiKey,
                 deeplFormality = deeplFormality,
                 useStreaming = true,
-                songId = currentSong?.id ?: lyricsEntity?.id ?: "",
+                songId = activeSongId ?: "",
                 database = database,
             )
         }
     }
 
-    // Persistent AI transcription: stays active across track transitions and overrides local romanization
+    // Persistent or song-scoped AI translation depending on persistence setting
     LaunchedEffect(
         lines,
-        currentSong?.id,
+        activeSongId,
         lyricsEntity?.id,
         lyricsEntity?.lyrics,
         showLyrics,
-        translateLyricsEnabled,
-        enableAiTranscription,
+        isTranslationActive,
         translateLanguage,
         aiProvider,
         openRouterApiKey,
@@ -548,36 +577,26 @@ fun Lyrics(
         openRouterModel,
         deeplFormality,
     ) {
-        if (lines.isEmpty() || !translateLyricsEnabled || !enableAiTranscription || aiProvider == "DeepL") {
-            LyricsTranslationHelper.cancelMode(LyricsTranslationHelper.MODE_TRANSCRIPTION)
-            lines.forEach { it.transcribedTextFlow.value = null }
-            return@LaunchedEffect
-        }
+        syncAiMode(LyricsTranslationHelper.MODE_TRANSLATION, isTranslationActive)
+    }
 
-        val loaded = LyricsTranslationHelper.loadModeFromCacheOrDatabase(
-            lyrics = lines,
-            lyricsEntity = lyricsEntity,
-            targetLanguage = translateLanguage,
-            mode = LyricsTranslationHelper.MODE_TRANSCRIPTION,
-        )
-        if (!loaded && showLyrics && isAiConfigured) {
-            LyricsTranslationHelper.translateLyrics(
-                lyrics = lines,
-                targetLanguage = translateLanguage,
-                apiKey = openRouterApiKey,
-                baseUrl = openRouterBaseUrl,
-                model = openRouterModel,
-                mode = LyricsTranslationHelper.MODE_TRANSCRIPTION,
-                scope = scope,
-                context = context,
-                provider = aiProvider,
-                deeplApiKey = deeplApiKey,
-                deeplFormality = deeplFormality,
-                useStreaming = true,
-                songId = currentSong?.id ?: lyricsEntity?.id ?: "",
-                database = database,
-            )
-        }
+    // Persistent or song-scoped AI transcription depending on persistence setting
+    LaunchedEffect(
+        lines,
+        activeSongId,
+        lyricsEntity?.id,
+        lyricsEntity?.lyrics,
+        showLyrics,
+        isTranscriptionActive,
+        translateLanguage,
+        aiProvider,
+        openRouterApiKey,
+        deeplApiKey,
+        openRouterBaseUrl,
+        openRouterModel,
+        deeplFormality,
+    ) {
+        syncAiMode(LyricsTranslationHelper.MODE_TRANSCRIPTION, isTranscriptionActive && aiProvider != "DeepL")
     }
 
     // Listen for independent clear triggers

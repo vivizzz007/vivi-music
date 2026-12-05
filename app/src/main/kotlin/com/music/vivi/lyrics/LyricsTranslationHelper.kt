@@ -6,11 +6,20 @@
 package com.music.vivi.lyrics
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import com.music.vivi.api.DeepLService
 import com.music.vivi.api.MistralService
 import com.music.vivi.api.OpenRouterService
 import com.music.vivi.api.OpenRouterStreamingService
+import com.music.vivi.constants.AiTranscriptionActiveSongIdKey
+import com.music.vivi.constants.AiTranscriptionPersistentKey
+import com.music.vivi.constants.AiTranslationActiveSongIdKey
+import com.music.vivi.constants.AiTranslationPersistentKey
+import com.music.vivi.constants.EnableAiTranscriptionKey
+import com.music.vivi.constants.EnableAiTranslationKey
 import com.music.vivi.constants.LanguageCodeToName
+import java.io.File
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.LyricsEntity
 import kotlinx.coroutines.CoroutineScope
@@ -67,11 +76,98 @@ object LyricsTranslationHelper {
     private var transcriptionJob: Job? = null
     private var isCompositionActive = true
 
-    // Cache for AI outputs: key = hash of (lyrics content + mode + language)
-    private val translationCache = mutableMapOf<String, List<String>>()
+    private data class AiModePreferenceSpec(
+        val mode: String,
+        val enabledKey: Preferences.Key<Boolean>,
+        val persistentKey: Preferences.Key<Boolean>,
+        val activeSongIdKey: Preferences.Key<String>,
+    )
+
+    private val aiModeSpecs = listOf(
+        AiModePreferenceSpec(
+            mode = MODE_TRANSLATION,
+            enabledKey = EnableAiTranslationKey,
+            persistentKey = AiTranslationPersistentKey,
+            activeSongIdKey = AiTranslationActiveSongIdKey,
+        ),
+        AiModePreferenceSpec(
+            mode = MODE_TRANSCRIPTION,
+            enabledKey = EnableAiTranscriptionKey,
+            persistentKey = AiTranscriptionPersistentKey,
+            activeSongIdKey = AiTranscriptionActiveSongIdKey,
+        ),
+    )
+
+    private val aiCache = LyricsAiDiskCache()
 
     private fun getCacheKey(lyricsText: String, mode: String, language: String): String =
-        "${lyricsText.hashCode()}_${mode}_$language"
+        aiCache.buildKey(lyricsText, mode, language)
+
+    fun isModeActiveForSong(
+        masterEnabled: Boolean,
+        modeEnabled: Boolean,
+        isPersistent: Boolean,
+        activeSongId: String,
+        currentSongId: String?,
+    ): Boolean = LyricsAiPersistencePolicy.isModeActiveForSong(
+        masterEnabled = masterEnabled,
+        modeEnabled = modeEnabled,
+        isPersistent = isPersistent,
+        activeSongId = activeSongId,
+        currentSongId = currentSongId,
+    )
+
+    /**
+     * Atomically updates a mode toggle and records the originating [songId] so
+     * non-persistent mode automatically turns off when playback moves to another song.
+     */
+    fun applyModeToggle(
+        preferences: MutablePreferences,
+        mode: String,
+        enable: Boolean,
+        songId: String?,
+    ) {
+        val spec = aiModeSpecs.firstOrNull { it.mode == mode } ?: return
+        preferences[spec.enabledKey] = enable
+        if (enable && !songId.isNullOrBlank()) {
+            preferences[spec.activeSongIdKey] = songId
+        } else {
+            preferences.remove(spec.activeSongIdKey)
+        }
+    }
+
+    /**
+     * Synchronizes both AI mode preferences against [currentSongId]:
+     * - If non-persistent and the track changed away from the song that enabled it, turns it off.
+     * - If persistent and enabled, keeps the active song ID synced so disabling persistence
+     *   in settings cleanly scopes the currently playing track until the next song transition.
+     */
+    fun syncActiveSongForModes(
+        preferences: MutablePreferences,
+        currentSongId: String?,
+    ): Boolean {
+        var modified = false
+        for (spec in aiModeSpecs) {
+            val isPersistent = preferences[spec.persistentKey] ?: true
+            val modeEnabled = preferences[spec.enabledKey] ?: false
+            val activeSongId = preferences[spec.activeSongIdKey].orEmpty()
+            if (LyricsAiPersistencePolicy.shouldResetModeOnTransition(
+                    isPersistent = isPersistent,
+                    modeEnabled = modeEnabled,
+                    activeSongId = activeSongId,
+                    newSongId = currentSongId,
+                )
+            ) {
+                preferences[spec.enabledKey] = false
+                preferences.remove(spec.activeSongIdKey)
+                modified = true
+            } else if (isPersistent && modeEnabled && !currentSongId.isNullOrBlank() && activeSongId != currentSongId) {
+                preferences[spec.activeSongIdKey] = currentSongId
+                modified = true
+            }
+        }
+        return modified
+    }
 
     fun isAiConfigured(
         provider: String,
@@ -285,8 +381,11 @@ object LyricsTranslationHelper {
         _status.value = TranslationStatus.Idle
     }
 
-    fun clearCache() {
-        translationCache.clear()
+    suspend fun getCacheSizeBytes(cacheDir: File?): Long =
+        aiCache.getCacheSizeBytes(cacheDir)
+
+    suspend fun clearCache(cacheDir: File? = null) {
+        aiCache.clear(cacheDir)
     }
 
     fun setCompositionActive(active: Boolean) {
@@ -313,34 +412,38 @@ object LyricsTranslationHelper {
         }
     }
 
+    private fun setModeActive(mode: String, active: Boolean) {
+        if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = active
+        else _hasActiveTranslations.value = active
+    }
+
     /**
-     * Attempts to load cached or persisted AI lines for [mode] without triggering network calls.
-     * Returns true if valid data was loaded and applied.
+     * Attempts to load cached (memory or gzipped disk cache) or persisted DB AI lines for [mode]
+     * without triggering network calls. Returns true if valid data was loaded and applied.
      */
-    fun loadModeFromCacheOrDatabase(
+    suspend fun loadModeFromCacheOrDatabase(
         lyrics: List<LyricsEntry>,
         lyricsEntity: LyricsEntity?,
         targetLanguage: String,
         mode: String,
+        cacheDir: File? = null,
     ): Boolean {
         val nonEmptyEntries = lyrics.mapIndexedNotNull { index, entry ->
             if (entry.text.isNotBlank()) index to entry else null
         }
         if (nonEmptyEntries.isEmpty()) {
             clearEntriesForMode(lyrics, mode)
-            if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = false
-            else _hasActiveTranslations.value = false
+            setModeActive(mode, false)
             return false
         }
 
         val lyricsText = nonEmptyEntries.joinToString("\n") { it.second.text }
         val cacheKey = getCacheKey(lyricsText, mode, targetLanguage)
 
-        val memCached = translationCache[cacheKey]
+        val memCached = aiCache.getMemory(cacheKey)
         if (memCached != null && memCached.size >= nonEmptyEntries.size) {
             applyLinesToEntries(lyrics, memCached, mode)
-            if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = true
-            else _hasActiveTranslations.value = true
+            setModeActive(mode, true)
             return true
         }
 
@@ -348,15 +451,20 @@ object LyricsTranslationHelper {
         val storedLines = if (mode == MODE_TRANSCRIPTION) stored.transcription else stored.translation
         if (!storedLines.isNullOrEmpty()) {
             applyLinesToEntries(lyrics, storedLines, mode)
-            translationCache[cacheKey] = storedLines
-            if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = true
-            else _hasActiveTranslations.value = true
+            aiCache.put(cacheDir, cacheKey, storedLines)
+            setModeActive(mode, true)
+            return true
+        }
+
+        val diskCached = aiCache.get(cacheDir, cacheKey)
+        if (diskCached != null && diskCached.size >= nonEmptyEntries.size) {
+            applyLinesToEntries(lyrics, diskCached, mode)
+            setModeActive(mode, true)
             return true
         }
 
         clearEntriesForMode(lyrics, mode)
-        if (mode == MODE_TRANSCRIPTION) _hasActiveTranscriptions.value = false
-        else _hasActiveTranslations.value = false
+        setModeActive(mode, false)
         return false
     }
 
@@ -409,9 +517,9 @@ object LyricsTranslationHelper {
 
                 val fullText = nonEmptyEntries.joinToString("\n") { it.second.text }
 
-                // Check cache first
+                // Check memory and gzipped disk cache first
                 val cacheKey = getCacheKey(fullText, mode, targetLanguage)
-                val cachedLines = translationCache[cacheKey]
+                val cachedLines = aiCache.get(context.cacheDir, cacheKey)
                 if (cachedLines != null && cachedLines.size >= nonEmptyEntries.size) {
                     applyLinesToEntries(lyrics, cachedLines, mode)
                     if (isTranscription) _hasActiveTranscriptions.value = true
@@ -537,7 +645,7 @@ object LyricsTranslationHelper {
                         return@onSuccess
                     }
 
-                    translationCache[cacheKey] = outputLines
+                    aiCache.put(context.cacheDir, cacheKey, outputLines)
 
                     persistModeToDatabase(
                         songId = songId,

@@ -207,14 +207,17 @@ fun StorageSettings(
     suspend fun loadLyricsCacheStats(): Pair<Long, Long> = withContext(Dispatchers.IO) {
         val (dbCount, dbBytes) = try {
             val db = database.openHelper.readableDatabase
-            db.query("SELECT COUNT(*), COALESCE(SUM(LENGTH(CAST(lyrics AS BLOB))), 0) FROM lyrics").use { cursor ->
+            db.query(
+                "SELECT COUNT(*), COALESCE(SUM(LENGTH(CAST(lyrics AS BLOB)) + LENGTH(CAST(translatedLyrics AS BLOB))), 0) FROM lyrics",
+            ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getLong(1) else 0L to 0L
             }
         } catch (_: Exception) {
             0L to 0L
         }
         val romanizationBytes = LyricsRomanizationHelper.getCacheSizeBytes(context.cacheDir)
-        dbCount to (dbBytes + romanizationBytes)
+        val aiCacheBytes = LyricsTranslationHelper.getCacheSizeBytes(context.cacheDir)
+        dbCount to (dbBytes + romanizationBytes + aiCacheBytes)
     }
 
     LaunchedEffect(Unit) {
@@ -358,7 +361,7 @@ fun StorageSettings(
                     database.clearLyricsCache()
                     lyricsHelper?.clearAllCache()
                     LyricsRomanizationHelper.clearCache(context.cacheDir)
-                    LyricsTranslationHelper.clearCache()
+                    LyricsTranslationHelper.clearCache(context.cacheDir)
                     LyricsTranslationHelper.triggerClearTranslations()
                     val (count, size) = loadLyricsCacheStats()
                     withContext(Dispatchers.Main) {
