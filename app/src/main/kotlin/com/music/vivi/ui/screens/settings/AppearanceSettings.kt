@@ -96,6 +96,7 @@ import com.music.vivi.constants.SliderStyle
 import com.music.vivi.constants.SliderStyleKey
 import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedBarsKey
+import com.music.vivi.constants.FrostedMiniPlayerKey
 import com.music.vivi.constants.SlimNavBarKey
 import com.music.vivi.constants.SquigglySliderKey
 import com.music.vivi.constants.SwipeSensitivityKey
@@ -313,6 +314,10 @@ fun AppearanceSettings(
     val (frostedNavBar, onFrostedNavBarChange) = rememberPreference(
         FrostedBarsKey,
         defaultValue = true
+    )
+    val (frostedMiniPlayer, onFrostedMiniPlayerChange) = rememberPreference(
+        FrostedMiniPlayerKey,
+        defaultValue = false
     )
 
     // Density scale preferences
@@ -1086,7 +1091,32 @@ fun AppearanceSettings(
                                 }
                             )
                         },
-                        onClick = { showMiniPlayerBackgroundDialog = true }
+                        enabled = !frostedMiniPlayer,
+                        onClick = if (!frostedMiniPlayer) ({ showMiniPlayerBackgroundDialog = true }) else null
+                    )
+                )
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.blur_on),
+                        title = { Text(stringResource(R.string.frosted_miniplayer)) },
+                        searchKey = R.string.frosted_miniplayer,
+                        description = { Text(stringResource(R.string.frosted_miniplayer_desc)) },
+                        trailingContent = {
+                            Switch(
+                                checked = frostedMiniPlayer,
+                                onCheckedChange = onFrostedMiniPlayerChange,
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (frostedMiniPlayer) R.drawable.check else R.drawable.close
+                                        ),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = { onFrostedMiniPlayerChange(!frostedMiniPlayer) }
                     )
                 )
             }
@@ -1740,7 +1770,7 @@ fun AppearanceSettings(
                     onClick = { onFloatingNavBarChange(!floatingNavBar) }
                 ),
                 Material3SettingsItem(
-                    icon = painterResource(R.drawable.nav_bar),
+                    icon = painterResource(R.drawable.blur_on),
                     title = { Text(stringResource(R.string.frosted_navbar)) },
                     searchKey = R.string.frosted_navbar,
                     description = { Text(stringResource(R.string.frosted_navbar_desc)) },

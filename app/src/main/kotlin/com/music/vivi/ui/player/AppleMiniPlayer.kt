@@ -48,7 +48,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import coil3.compose.AsyncImage
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.LocalListenTogetherManager
+import com.music.vivi.LocalNavHazeState
 import com.music.vivi.LocalPlayerConnection
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import com.music.vivi.R
 import com.music.vivi.constants.*
 import com.music.vivi.listentogether.ListenTogetherManager
@@ -80,6 +85,9 @@ fun AppleMiniPlayer(
     }
     
     val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
+    val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
+    val hazeState = LocalNavHazeState.current
+    val isFrosted = frostedMiniPlayer && hazeState != null
     
     // Player states
     val playbackState by playerConnection.playbackState.collectAsState()
@@ -138,7 +146,7 @@ fun AppleMiniPlayer(
     
     // Memoize colors
     val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surface
-    val isDynamicBackground = miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
+    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
     
     val primaryColor = if (isDynamicBackground) Color.White else MaterialTheme.colorScheme.primary
     val outlineColor = if (isDynamicBackground) Color.White.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
@@ -222,19 +230,34 @@ fun AppleMiniPlayer(
     ) {
         Box(
             modifier = Modifier
-                .then(if (isTabletLandscape) Modifier.width(500.dp).align(Alignment.Center) else Modifier.fillMaxWidth().align(Alignment.Center))
+                .then(if (isTabletLandscape) Modifier.width(500.dp).align(Alignment.BottomCenter) else Modifier.fillMaxWidth().align(Alignment.BottomCenter))
                 .height(56.dp)
                 .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
                 .clip(RoundedCornerShape(8.dp)) // Apple rectangular shape with slightly rounded corners
-                .background(color = backgroundColor)
+                .then(
+                    if (isFrosted) {
+                        val blurStyle = remember(backgroundColor) {
+                            HazeBlurStyle {
+                                blurRadius(18.dp)
+                                backgroundColor(backgroundColor)
+                                colorEffects(listOf(HazeColorEffect.tint(backgroundColor.copy(alpha = 0.65f))))
+                            }
+                        }
+                        Modifier.hazeBlur(input = HazeInput.Sources(hazeState!!), style = blurStyle)
+                    } else {
+                        Modifier.background(color = backgroundColor)
+                    }
+                )
         ) {
             // Background Layers
-            MiniPlayerBackgroundLayer(
-                style = miniPlayerBackground,
-                mediaMetadata = mediaMetadata,
-                gradientColors = gradientColors,
-                isPlaying = isPlaying
-            )
+            if (!isFrosted) {
+                MiniPlayerBackgroundLayer(
+                    style = miniPlayerBackground,
+                    mediaMetadata = mediaMetadata,
+                    gradientColors = gradientColors,
+                    isPlaying = isPlaying
+                )
+            }
 
             // Bottom Progress Bar
             Box(
@@ -254,7 +277,7 @@ fun AppleMiniPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 8.dp, end = 6.dp, bottom = 3.dp),
+                    .padding(horizontal = 10.dp),
             ) {
                 // Rounded square thumbnail
                 Box(
@@ -383,8 +406,8 @@ fun AppleMiniPlayer(
                             when {
                                 isListenTogetherGuest -> if (isMuted) R.drawable.volume_off else R.drawable.volume_up
                                 playbackState == Player.STATE_ENDED -> R.drawable.replay
-                                effectiveIsPlaying -> R.drawable.pause_applemusic
-                                else -> R.drawable.play_applemusic
+                                effectiveIsPlaying -> R.drawable.ic_player_pause
+                                else -> R.drawable.ic_player_play
                             }
                         ),
                         contentDescription = null,
@@ -406,10 +429,10 @@ fun AppleMiniPlayer(
                         }
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.apple_skip_next),
+                        painter = painterResource(R.drawable.ic_player_next),
                         contentDescription = "Next",
                         tint = if (canSkipNext && !isListenTogetherGuest) onSurfaceColor else onSurfaceColor.copy(alpha = 0.3f),
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(width = 32.dp, height = 24.dp)
                     )
                 }
             }

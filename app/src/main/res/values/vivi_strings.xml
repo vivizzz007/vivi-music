@@ -1131,6 +1131,8 @@
     <string name="floating_navbar_desc">Show suspended centered navigation bar at the bottom</string>
     <string name="frosted_navbar">Frosted top &amp; navigation bars</string>
     <string name="frosted_navbar_desc">Apply frosted blur behind the top bar and navigation bar</string>
+    <string name="frosted_miniplayer">Frosted mini player</string>
+    <string name="frosted_miniplayer_desc">Apply frosted blur behind the mini player</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
 

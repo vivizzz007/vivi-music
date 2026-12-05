@@ -178,7 +178,9 @@ import com.music.vivi.constants.SlimNavBarHeight
 import com.music.vivi.constants.SlimNavBarKey
 import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedBarsKey
+import com.music.vivi.constants.FrostedMiniPlayerKey
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -746,6 +748,7 @@ class MainActivity : ComponentActivity() {
                 val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
                 val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
                 val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
+                val (frostedMiniPlayer) = rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
                 val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
                 val (useAppleMiniPlayer) = rememberPreference(UseAppleMiniPlayerKey, defaultValue = false)
                 val defaultOpenTab = remember {
@@ -809,7 +812,8 @@ class MainActivity : ComponentActivity() {
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
                 val showRail = isLandscape && !inSearchScreen
-                val navHazeState = if (frostedNavBar && !isLandscape) rememberHazeState() else null
+                val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
+                val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
                 val navPadding = if (shouldShowNavigationBar && !showRail) {
                     if (slimNav) SlimNavBarHeight else NavigationBarHeight
@@ -1029,6 +1033,7 @@ class MainActivity : ComponentActivity() {
                     LocalSyncUtils provides syncUtils,
                     LocalListenTogetherManager provides listenTogetherManager,
                     LocalSnackbarHostState provides snackbarHostState,
+                    LocalNavHazeState provides navHazeState,
                 ) {
                     Scaffold(
                         containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
@@ -1123,7 +1128,7 @@ class MainActivity : ComponentActivity() {
                                         scrollBehavior = topAppBarScrollBehavior,
                                         colors = run {
                                             val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-                                            val topBarColor = if (navHazeState != null) Color.Transparent else baseTopColor
+                                            val topBarColor = if (barsHazeState != null) Color.Transparent else baseTopColor
                                             TopAppBarDefaults.topAppBarColors(
                                                 containerColor = topBarColor,
                                                 scrolledContainerColor = topBarColor,
@@ -1134,7 +1139,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         modifier = run {
                                             val baseTopColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-                                            val blurModifier = if (navHazeState != null) {
+                                            val blurModifier = if (barsHazeState != null) {
                                                 val topBlurStyle = remember(baseTopColor) {
                                                     HazeBlurStyle {
                                                         blurRadius(18.dp)
@@ -1143,7 +1148,7 @@ class MainActivity : ComponentActivity() {
                                                     }
                                                 }
                                                 Modifier.hazeBlur(
-                                                    input = HazeInput.Sources(navHazeState),
+                                                    input = HazeInput.Sources(barsHazeState),
                                                     style = topBlurStyle
                                                 )
                                             } else {
@@ -1241,7 +1246,7 @@ class MainActivity : ComponentActivity() {
                                         onSearchLongClick = onSearchLongClick,
                                         floatingNav = floatingNav,
                                         bottomInset = bottomInset,
-                                        hazeState = navHazeState,
+                                        hazeState = barsHazeState,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .height(bottomInset + navPadding)
@@ -1596,3 +1601,4 @@ val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No Downl
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
 val LocalListenTogetherManager = staticCompositionLocalOf<com.music.vivi.listentogether.ListenTogetherManager?> { null }
 val LocalIsPlayerExpanded = compositionLocalOf { false }
+val LocalNavHazeState = compositionLocalOf<HazeState?> { null }
