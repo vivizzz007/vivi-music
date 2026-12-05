@@ -98,7 +98,6 @@ import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.constants.ShowArtistDescriptionKey
 import com.music.vivi.constants.ShowArtistSubscriberCountKey
 import com.music.vivi.constants.ShowMonthlyListenersKey
-import com.music.vivi.constants.ShowArtistVideoKey
 import com.music.vivi.constants.ShowArtistBackgroundVideoKey
 import com.music.vivi.constants.ShowWrappedCardKey
 import com.music.vivi.constants.TopSize
@@ -125,7 +124,6 @@ import kotlinx.coroutines.launch
 import com.music.vivi.utils.dataStore
 import com.music.vivi.constants.DataSaverKey
 import com.music.vivi.constants.DataSaverBackupCanvasKey
-import com.music.vivi.constants.DataSaverBackupArtistVideoKey
 import com.music.vivi.constants.DataSaverBackupArtistBgVideoKey
 import com.music.vivi.constants.DataSaverBackupAlbumCanvasKey
 import com.music.vivi.constants.CanvasThumbnailAnimationKey
@@ -149,18 +147,15 @@ fun ContentSettings(
             context.dataStore.edit { prefs ->
                 if (enable) {
                     prefs[DataSaverBackupCanvasKey]        = prefs[CanvasThumbnailAnimationKey] ?: true
-                    prefs[DataSaverBackupArtistVideoKey]   = prefs[ShowArtistVideoKey] ?: true
                     prefs[DataSaverBackupArtistBgVideoKey] = prefs[ShowArtistBackgroundVideoKey] ?: true
                     prefs[DataSaverBackupAlbumCanvasKey]   = prefs[AlbumCanvasEnabledKey] ?: false
                     
                     prefs[CanvasThumbnailAnimationKey]  = false
-                    prefs[ShowArtistVideoKey]           = false
                     prefs[ShowArtistBackgroundVideoKey] = false
                     prefs[AlbumCanvasEnabledKey]        = false
                     prefs[DataSaverKey]                 = true
                 } else {
                     prefs[CanvasThumbnailAnimationKey]  = prefs[DataSaverBackupCanvasKey] ?: true
-                    prefs[ShowArtistVideoKey]           = prefs[DataSaverBackupArtistVideoKey] ?: true
                     prefs[ShowArtistBackgroundVideoKey] = prefs[DataSaverBackupArtistBgVideoKey] ?: true
                     prefs[AlbumCanvasEnabledKey]        = prefs[DataSaverBackupAlbumCanvasKey] ?: false
                     prefs[DataSaverKey]                 = false
@@ -181,7 +176,6 @@ fun ContentSettings(
     val (showArtistDescription, onShowArtistDescriptionChange) = rememberPreference(key = ShowArtistDescriptionKey, defaultValue = true)
     val (showArtistSubscriberCount, onShowArtistSubscriberCountChange) = rememberPreference(key = ShowArtistSubscriberCountKey, defaultValue = true)
     val (showMonthlyListeners, onShowMonthlyListenersChange) = rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
-    val (showArtistVideo, onShowArtistVideoChange) = rememberPreference(key = ShowArtistVideoKey, defaultValue = true)
     val (showArtistBackgroundVideo, onShowArtistBackgroundVideoChange) = rememberPreference(key = ShowArtistBackgroundVideoKey, defaultValue = true)
     val (proxyEnabled, onProxyEnabledChange) = rememberPreference(key = ProxyEnabledKey, defaultValue = false)
     val (proxyType, onProxyTypeChange) = rememberEnumPreference(key = ProxyTypeKey, defaultValue = Proxy.Type.HTTP)
@@ -830,28 +824,6 @@ fun ContentSettings(
                         )
                     },
                     onClick = { onShowMonthlyListenersChange(!showMonthlyListeners) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.slow_motion_video),
-                    title = { Text(stringResource(R.string.show_artist_video)) },
-                    searchKey = R.string.show_artist_video,
-                    description = { Text(stringResource(R.string.show_artist_video_desc)) },
-                    trailingContent = {
-                        Switch(
-                            checked = showArtistVideo,
-                            onCheckedChange = onShowArtistVideoChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (showArtistVideo) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        )
-                    },
-                    onClick = { onShowArtistVideoChange(!showArtistVideo) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.slow_motion_video),

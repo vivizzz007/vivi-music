@@ -76,8 +76,6 @@
     <string name="show_artist_description">Show artist description</string>
     <string name="show_artist_subscriber_count">Show subscriber count</string>
     <string name="show_artist_monthly_listeners">Show monthly listeners</string>
-    <string name="show_artist_video">Show artist motion artwork video</string>
-    <string name="show_artist_video_desc">Display a looping video next to the artist name on the artist page</string>
     <string name="show_artist_background_video">Show artist background video</string>
     <string name="show_artist_background_video_desc">Display a looping motion art video behind the artist image</string>
 

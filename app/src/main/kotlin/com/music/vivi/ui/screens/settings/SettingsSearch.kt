@@ -173,7 +173,6 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.show_artist_description, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.show_artist_subscriber_count, R.string.content, "settings/content", R.drawable.language),
     SettingSearchItem(R.string.show_artist_monthly_listeners, R.string.content, "settings/content", R.drawable.language),
-    SettingSearchItem(R.string.show_artist_video, R.string.content, "settings/content", R.drawable.language, "motion art"),
     SettingSearchItem(R.string.show_artist_background_video, R.string.content, "settings/content", R.drawable.language, "motion art"),
     SettingSearchItem(R.string.show_album_canvas, R.string.content, "settings/content", R.drawable.language, "motion art"),
     SettingSearchItem(R.string.app_language, R.string.content, "settings/content", R.drawable.language),
