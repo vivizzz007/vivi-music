@@ -4010,6 +4010,7 @@ class MusicService :
                         oos.writeObject(persistQueue)
                     }
                     Timber.tag(TAG).d("Queue saved successfully")
+                }
                 }.onFailure {
                     Timber.tag(TAG).e(it, "Failed to save queue")
                     reportException(it)
@@ -4022,6 +4023,7 @@ class MusicService :
                         }
                     }
                     Timber.tag(TAG).d("Automix saved successfully")
+                }
                 }.onFailure {
                     Timber.tag(TAG).e(it, "Failed to save automix")
                     reportException(it)
@@ -4034,11 +4036,11 @@ class MusicService :
                         }
                     }
                     Timber.tag(TAG).d("Player state saved successfully")
+                }
                 }.onFailure {
                     Timber.tag(TAG).e(it, "Failed to save player state")
                     reportException(it)
                 }
-            }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error during queue save operation")
             reportException(e)

@@ -573,9 +573,19 @@ val LyricsBlurStrengthKey = intPreferencesKey("lyricsBlurStrengthPercent")
 val LyricsAnimationStyleKey = stringPreferencesKey("lyricsAnimationStyle")
 enum class LyricsAnimationStyle {
     NONE,
+    FADE,
+    GLOW,
+    SLIDE,
+    KARAOKE,
+    APPLE,
+    APPLE_V2,
     VIVIMUSIC_1,
+    LYRICS_V2,
     METRO_LYRICS,
 }
+
+val LyricsTextSizeKey = floatPreferencesKey("lyricsTextSize")
+val LyricsLineSpacingKey = floatPreferencesKey("lyricsLineSpacing")
 
 val PlayerVolumeKey = floatPreferencesKey("playerVolume")
 val RepeatModeKey = intPreferencesKey("repeatMode")
