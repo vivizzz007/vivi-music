@@ -49,7 +49,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,10 +78,6 @@ import com.music.vivi.viewmodels.LyricsMenuViewModel
 import com.music.vivi.constants.OpenRouterApiKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
-import com.music.vivi.constants.AiTranscriptionActiveSongIdKey
-import com.music.vivi.constants.AiTranscriptionPersistentKey
-import com.music.vivi.constants.AiTranslationActiveSongIdKey
-import com.music.vivi.constants.AiTranslationPersistentKey
 import com.music.vivi.constants.EnableAiTranslationKey
 import com.music.vivi.constants.EnableAiTranscriptionKey
 import com.music.vivi.constants.TranslateLyricsKey
@@ -92,11 +87,8 @@ import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.DeeplFormalityKey
 import com.music.vivi.lyrics.LyricsRomanizationHelper
 import com.music.vivi.lyrics.LyricsTranslationHelper
-import androidx.datastore.preferences.core.edit
 import com.music.vivi.lyrics.LyricsUtils
-import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.rememberPreference
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,30 +109,12 @@ fun LyricsMenu(
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     val openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
-    val coroutineScope = rememberCoroutineScope()
-    val enableAiTranslationPref by rememberPreference(EnableAiTranslationKey, false)
-    val enableAiTranscriptionPref by rememberPreference(EnableAiTranscriptionKey, false)
-    val aiTranslationPersistent by rememberPreference(AiTranslationPersistentKey, true)
-    val aiTranscriptionPersistent by rememberPreference(AiTranscriptionPersistentKey, true)
-    val aiTranslationActiveSongId by rememberPreference(AiTranslationActiveSongIdKey, "")
-    val aiTranscriptionActiveSongId by rememberPreference(AiTranscriptionActiveSongIdKey, "")
+    var enableAiTranslationPref by rememberPreference(EnableAiTranslationKey, false)
+    var enableAiTranscriptionPref by rememberPreference(EnableAiTranscriptionKey, false)
     val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
 
-    val currentSongId = mediaMetadataProvider().id
-    val enableAiTranslation = LyricsTranslationHelper.isModeActiveForSong(
-        masterEnabled = translateLyricsEnabled,
-        modeEnabled = enableAiTranslationPref,
-        isPersistent = aiTranslationPersistent,
-        activeSongId = aiTranslationActiveSongId,
-        currentSongId = currentSongId,
-    )
-    val enableAiTranscription = LyricsTranslationHelper.isModeActiveForSong(
-        masterEnabled = translateLyricsEnabled,
-        modeEnabled = enableAiTranscriptionPref,
-        isPersistent = aiTranscriptionPersistent,
-        activeSongId = aiTranscriptionActiveSongId,
-        currentSongId = currentSongId,
-    )
+    val enableAiTranslation = translateLyricsEnabled && enableAiTranslationPref
+    val enableAiTranscription = translateLyricsEnabled && enableAiTranscriptionPref
 
     val isAiConfigured = LyricsTranslationHelper.isAiConfigured(
         provider = aiProvider,
@@ -429,20 +403,14 @@ fun LyricsMenu(
     }
 
     val updateAiModeToggle: (String, Boolean) -> Unit = { mode, enable ->
-        coroutineScope.launch {
-            context.dataStore.edit { preferences ->
-                LyricsTranslationHelper.applyModeToggle(
-                    preferences = preferences,
-                    mode = mode,
-                    enable = enable,
-                    songId = mediaMetadataProvider().id,
-                )
-            }
-        }
-        if (!enable) {
-            if (mode == LyricsTranslationHelper.MODE_TRANSCRIPTION) {
+        if (mode == LyricsTranslationHelper.MODE_TRANSCRIPTION) {
+            enableAiTranscriptionPref = enable
+            if (!enable) {
                 LyricsTranslationHelper.triggerClearTranscriptionOnly()
-            } else {
+            }
+        } else {
+            enableAiTranslationPref = enable
+            if (!enable) {
                 LyricsTranslationHelper.triggerClearTranslationOnly()
             }
         }

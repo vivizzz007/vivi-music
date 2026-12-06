@@ -210,8 +210,6 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.ai_api_key, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
     SettingSearchItem(R.string.ai_model, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
     SettingSearchItem(R.string.ai_target_language, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.keep_ai_translation_persistent, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
-    SettingSearchItem(R.string.keep_ai_transcription_persistent, R.string.ai_integration_settings, "settings/ai", R.drawable.translate),
 
     // Privacy
     SettingSearchItem(R.string.privacy, null, "settings/privacy", R.drawable.security),

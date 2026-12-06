@@ -215,18 +215,12 @@ import com.music.vivi.constants.OpenRouterApiKey
 import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
-import com.music.vivi.constants.AiTranscriptionActiveSongIdKey
-import com.music.vivi.constants.AiTranscriptionPersistentKey
-import com.music.vivi.constants.AiTranslationActiveSongIdKey
-import com.music.vivi.constants.AiTranslationPersistentKey
 import com.music.vivi.constants.OpenRouterBaseUrlKey
 import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.EnableAiTranslationKey
 import com.music.vivi.constants.EnableAiTranscriptionKey
 import com.music.vivi.constants.TranslateLanguageKey
 import com.music.vivi.constants.DeeplFormalityKey
-import androidx.datastore.preferences.core.edit
-import com.music.vivi.utils.dataStore
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import com.music.vivi.lyrics.LyricsEntry
@@ -347,10 +341,6 @@ fun Lyrics(
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     val enableAiTranslation by rememberPreference(EnableAiTranslationKey, false)
     val enableAiTranscription by rememberPreference(EnableAiTranscriptionKey, false)
-    val aiTranslationPersistent by rememberPreference(AiTranslationPersistentKey, true)
-    val aiTranscriptionPersistent by rememberPreference(AiTranscriptionPersistentKey, true)
-    val aiTranslationActiveSongId by rememberPreference(AiTranslationActiveSongIdKey, "")
-    val aiTranscriptionActiveSongId by rememberPreference(AiTranscriptionActiveSongIdKey, "")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
 
@@ -363,20 +353,8 @@ fun Lyrics(
     val lyrics = remember(lyricsEntity) { lyricsEntity?.lyrics?.replace("\uFEFF", "")?.trim() }
 
     val activeSongId = currentSong?.id ?: mediaMetadata?.id ?: lyricsEntity?.id
-    val isTranslationActive = LyricsTranslationHelper.isModeActiveForSong(
-        masterEnabled = translateLyricsEnabled,
-        modeEnabled = enableAiTranslation,
-        isPersistent = aiTranslationPersistent,
-        activeSongId = aiTranslationActiveSongId,
-        currentSongId = activeSongId,
-    )
-    val isTranscriptionActive = LyricsTranslationHelper.isModeActiveForSong(
-        masterEnabled = translateLyricsEnabled,
-        modeEnabled = enableAiTranscription,
-        isPersistent = aiTranscriptionPersistent,
-        activeSongId = aiTranscriptionActiveSongId,
-        currentSongId = activeSongId,
-    )
+    val isTranslationActive = translateLyricsEnabled && enableAiTranslation
+    val isTranscriptionActive = translateLyricsEnabled && enableAiTranscription
 
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
@@ -508,18 +486,6 @@ fun Lyrics(
             LyricsTranslationHelper.cancelTranslation()
         }
     }
-    LaunchedEffect(
-        activeSongId,
-        aiTranslationPersistent,
-        aiTranscriptionPersistent,
-        enableAiTranslation,
-        enableAiTranscription,
-    ) {
-        if (activeSongId.isNullOrBlank()) return@LaunchedEffect
-        context.dataStore.edit { preferences ->
-            LyricsTranslationHelper.syncActiveSongForModes(preferences, activeSongId)
-        }
-    }
 
     suspend fun syncAiMode(mode: String, isActive: Boolean) {
         if (lines.isEmpty() || !isActive) {
@@ -561,7 +527,7 @@ fun Lyrics(
         }
     }
 
-    // Persistent or song-scoped AI translation depending on persistence setting
+    // Persistent AI translation across song changes
     LaunchedEffect(
         lines,
         activeSongId,
@@ -580,7 +546,7 @@ fun Lyrics(
         syncAiMode(LyricsTranslationHelper.MODE_TRANSLATION, isTranslationActive)
     }
 
-    // Persistent or song-scoped AI transcription depending on persistence setting
+    // Persistent AI transcription across song changes
     LaunchedEffect(
         lines,
         activeSongId,

@@ -830,11 +830,6 @@
     <string name="ai_lyrics_translation_desc">Translate lyrics into your preferred language using an AI provider or DeepL.</string>
     <string name="enable_ai_translation">Enable AI translation</string>
     <string name="enable_ai_transcription">Enable AI transcription</string>
-    <string name="ai_persistence">Persistence</string>
-    <string name="keep_ai_translation_persistent">Keep AI translation persistent</string>
-    <string name="keep_ai_translation_persistent_desc">Keep AI translation turned on across songs after enabling it in a song\'s lyrics menu</string>
-    <string name="keep_ai_transcription_persistent">Keep AI transcription persistent</string>
-    <string name="keep_ai_transcription_persistent_desc">Keep AI transcription turned on across songs after enabling it in a song\'s lyrics menu</string>
     <string name="ai_translating_lyrics">Translating lyrics...</string>
     <string name="ai_transcribing_lyrics">Transcribing lyrics...</string>
     <string name="ai_lyrics_translated">Lyrics translated</string>

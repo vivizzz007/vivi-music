@@ -21,34 +21,6 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
- * Pure policy helpers determining when a song-scoped or persistent AI mode
- * (translation or transcription) is active or should reset on track transitions.
- */
-internal object LyricsAiPersistencePolicy {
-    fun isModeActiveForSong(
-        masterEnabled: Boolean,
-        modeEnabled: Boolean,
-        isPersistent: Boolean,
-        activeSongId: String,
-        currentSongId: String?,
-    ): Boolean {
-        if (!masterEnabled || !modeEnabled) return false
-        if (isPersistent) return true
-        return !currentSongId.isNullOrBlank() && activeSongId == currentSongId
-    }
-
-    fun shouldResetModeOnTransition(
-        isPersistent: Boolean,
-        modeEnabled: Boolean,
-        activeSongId: String,
-        newSongId: String?,
-    ): Boolean {
-        if (isPersistent || !modeEnabled || newSongId.isNullOrBlank()) return false
-        return activeSongId != newSongId
-    }
-}
-
-/**
  * Bounded in-memory LRU and atomic gzipped on-disk cache for AI lyrics translations
  * and AI transcriptions. Stored under [CACHE_DIRECTORY] inside the app's cache directory
  * and cleared alongside lyrics cache in Storage Settings and Repair flows.
