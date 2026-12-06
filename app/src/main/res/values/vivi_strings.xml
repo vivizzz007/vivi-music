@@ -1319,4 +1319,12 @@
     <string name="announcement_close">Close</string>
     <string name="announcement_loading">Loading announcement…</string>
     <string name="announcement_error">Unable to load details</string>
+
+    <!-- Library Collection Header -->
+    <string name="collection">Collection</string>
+    <string name="syncing">Syncing</string>
+    <plurals name="n_item">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
 </resources>
