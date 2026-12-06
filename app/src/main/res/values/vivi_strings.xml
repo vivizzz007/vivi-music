@@ -1323,6 +1323,9 @@
     <!-- Library Collection Header -->
     <string name="collection">Collection</string>
     <string name="syncing">Syncing</string>
+    <string name="import_playlist_link_hint">Paste Spotify, YouTube Music, or Apple Music link</string>
+    <string name="import_playlist_link_error">Could not load playlist. Check that the link is valid and public.</string>
+    <string name="import_playlist_public_note">Only public links from Spotify, YouTube Music, and Apple Music can be imported. Large playlists may take a little while.</string>
     <plurals name="n_item">
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>

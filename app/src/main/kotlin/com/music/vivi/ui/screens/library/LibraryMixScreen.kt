@@ -53,6 +53,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
@@ -62,11 +64,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,6 +88,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -139,11 +148,13 @@ import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.PlaylistGridItem
 import com.music.vivi.ui.component.shimmer.GridItemPlaceHolder
 import com.music.vivi.ui.component.shimmer.ShimmerHost
+import com.music.vivi.utils.PlaylistLinkImporter
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.LibraryMixViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -152,7 +163,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 
 enum class LibraryFilterType { ALL, ARTIST, ALBUM, PLAYLIST }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LibraryMixScreen(
     navController: NavController,
@@ -249,6 +260,54 @@ fun LibraryMixScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var showImportDialog by rememberSaveable { mutableStateOf(false) }
+    var isImportProgressStarted by remember { mutableStateOf(false) }
+    val importSheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !(isImportProgressStarted && it == SheetValue.Hidden) }
+    )
+    var importUrl by rememberSaveable { mutableStateOf("") }
+    var isFetchingImport by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
+    var importPreview by remember { mutableStateOf<PlaylistLinkImporter.ImportedPlaylistPreview?>(null) }
+    var isImportFinished by remember { mutableStateOf(false) }
+    var importProgressPercentage by remember { mutableIntStateOf(0) }
+    val coroutineScope = rememberCoroutineScope()
+
+    val importLinkErrorText = stringResource(R.string.import_playlist_link_error)
+    LaunchedEffect(showImportDialog, importUrl) {
+        if (!showImportDialog) return@LaunchedEffect
+        val trimmed = importUrl.trim()
+        if (trimmed.isEmpty()) {
+            importPreview = null
+            importError = null
+            isFetchingImport = false
+            return@LaunchedEffect
+        }
+        val looksLikePlaylistLink = trimmed.contains("spotify.com/playlist/", ignoreCase = true) ||
+            trimmed.contains("music.apple.com/", ignoreCase = true) ||
+            ((trimmed.contains("youtube.com", ignoreCase = true) || trimmed.contains("youtu.be", ignoreCase = true)) &&
+                trimmed.contains("list=", ignoreCase = true))
+        if (!looksLikePlaylistLink) {
+            importPreview = null
+            delay(400L)
+            importError = importLinkErrorText
+            return@LaunchedEffect
+        }
+        delay(400L)
+        isFetchingImport = true
+        importError = null
+        viewModel.fetchPlaylistFromUrl(trimmed)
+            .onSuccess { preview ->
+                importPreview = preview
+                isFetchingImport = false
+            }
+            .onFailure {
+                importPreview = null
+                isFetchingImport = false
+                importError = importLinkErrorText
+            }
+    }
 
     if (showCreatePlaylistDialog) {
         CreatePlaylistDialog(
@@ -258,6 +317,380 @@ fun LibraryMixScreen(
                 navController.navigate("local_playlist/$playlistId")
             }
         )
+    }
+
+    if (showImportDialog) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                if (!isFetchingImport && !isImportProgressStarted) {
+                    showImportDialog = false
+                    importError = null
+                    importPreview = null
+                }
+            },
+            sheetState = importSheetState,
+            properties = ModalBottomSheetProperties(
+                shouldDismissOnBackPress = !isImportProgressStarted
+            )
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(MaterialShapes.Cookie9Sided.toShape())
+                            .background(MaterialTheme.colorScheme.primary)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.upload),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.import_playlist),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                val showClear = importUrl.isNotEmpty() && !isImportProgressStarted
+                val fieldShape = if (showClear) {
+                    RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                } else {
+                    CircleShape
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (isImportProgressStarted) 0.55f else 1f)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(fieldShape)
+                            .background(
+                                if (importError != null) MaterialTheme.colorScheme.errorContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                            .then(
+                                if (importError != null) {
+                                    Modifier.border(2.dp, MaterialTheme.colorScheme.error, fieldShape)
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 18.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.link),
+                            contentDescription = null,
+                            tint = if (importError != null) MaterialTheme.colorScheme.onErrorContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Box(
+                            contentAlignment = Alignment.CenterStart,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (importUrl.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.import_playlist_link_hint),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = importUrl,
+                                onValueChange = {
+                                    importUrl = it
+                                    importError = null
+                                },
+                                enabled = !isImportProgressStarted,
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = if (importError != null) MaterialTheme.colorScheme.onErrorContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = showClear,
+                        enter = fadeIn() + expandHorizontally(),
+                        exit = fadeOut() + shrinkHorizontally()
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(
+                                    RoundedCornerShape(
+                                        topStart = 6.dp,
+                                        bottomStart = 6.dp,
+                                        topEnd = 24.dp,
+                                        bottomEnd = 24.dp
+                                    )
+                                )
+                                .background(
+                                    if (importError != null) MaterialTheme.colorScheme.errorContainer
+                                    else MaterialTheme.colorScheme.secondaryContainer
+                                )
+                                .clickable {
+                                    importUrl = ""
+                                    importError = null
+                                    importPreview = null
+                                }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.close),
+                                contentDescription = null,
+                                tint = if (importError != null) MaterialTheme.colorScheme.onErrorContainer
+                                else MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+                val sourceLabel = when {
+                    importUrl.contains("spotify.com/playlist/", ignoreCase = true) -> "Spotify"
+                    importUrl.contains("music.apple.com/", ignoreCase = true) -> "Apple Music"
+                    (importUrl.contains("youtube.com", ignoreCase = true) || importUrl.contains("youtu.be", ignoreCase = true)) &&
+                        importUrl.contains("list=", ignoreCase = true) -> "YouTube Music"
+                    else -> null
+                }
+                if (sourceLabel != null && importError == null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = sourceLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+                if (isFetchingImport) {
+                    LinearProgressIndicator(
+                        strokeCap = StrokeCap.Round,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                    )
+                }
+                if (isImportProgressStarted) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isImportFinished) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.check),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.imported_playlist),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Text(
+                                text = "$importProgressPercentage%",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { importProgressPercentage / 100f },
+                            strokeCap = StrokeCap.Round,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                        )
+                    }
+                }
+                importPreview?.let { preview ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(12.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        ) {
+                            if (!preview.thumbnailUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = preview.thumbnailUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.playlist_play),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = preview.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = pluralStringResource(
+                                    R.plurals.n_song,
+                                    preview.songs.size,
+                                    preview.songs.size
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                importError?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (importUrl.isBlank() && !isFetchingImport && !isImportProgressStarted) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.warning),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(20.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.import_playlist_public_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Button(
+                        enabled = !isFetchingImport && !isImportProgressStarted,
+                        onClick = {
+                            showImportDialog = false
+                            importError = null
+                            importPreview = null
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(android.R.string.cancel),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Button(
+                        enabled = importPreview != null && !isFetchingImport && !isImportProgressStarted,
+                        onClick = {
+                            val preview = importPreview ?: return@Button
+                            importProgressPercentage = 0
+                            isImportFinished = false
+                            isImportProgressStarted = true
+                            coroutineScope.launch {
+                                val playlistId = viewModel.importPlaylistPreview(preview) { percent ->
+                                    importProgressPercentage = percent
+                                }
+                                importProgressPercentage = 100
+                                isImportFinished = true
+                                delay(800L)
+                                isImportProgressStarted = false
+                                isImportFinished = false
+                                showImportDialog = false
+                                importUrl = ""
+                                importPreview = null
+                                navController.navigate("local_playlist/$playlistId")
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.import_action),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
     }
 
     val visibleStaticItems = remember(showLiked, showDownloaded, showTop, showCached, activeFilter) {
@@ -282,8 +715,6 @@ fun LibraryMixScreen(
             else -> RoundedCornerShape(2.dp)
         }
     }
-
-    val coroutineScope = rememberCoroutineScope()
 
     val lazyListState = rememberLazyListState()
     val lazyGridState = rememberLazyGridState()
@@ -1180,6 +1611,8 @@ fun LibraryMixScreen(
             FloatingActionButtonMenuItem(
                 onClick = {
                     fabMenuExpanded = false
+                    importError = null
+                    showImportDialog = true
                 },
                 icon = {
                     Icon(

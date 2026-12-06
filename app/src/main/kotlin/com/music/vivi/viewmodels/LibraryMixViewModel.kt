@@ -52,6 +52,7 @@ import java.util.Locale
 import javax.inject.Inject
 import com.music.innertube.YouTube
 import kotlinx.coroutines.delay
+import com.music.vivi.utils.PlaylistLinkImporter
 import com.music.vivi.utils.reportException
 import com.music.vivi.extensions.filterExplicit
 import com.music.vivi.extensions.filterExplicitAlbums
@@ -347,5 +348,15 @@ constructor(
             }
         }
     }
+
+    // Fetches playlist metadata and tracks from a public YouTube Music, Spotify, or Apple Music link.
+    suspend fun fetchPlaylistFromUrl(rawUrl: String): Result<PlaylistLinkImporter.ImportedPlaylistPreview> =
+        PlaylistLinkImporter.fetchFromUrl(rawUrl)
+
+    // Creates a local bookmarked playlist from the fetched preview and reports import progress (0-100).
+    suspend fun importPlaylistPreview(
+        preview: PlaylistLinkImporter.ImportedPlaylistPreview,
+        onProgress: (Int) -> Unit,
+    ): String = PlaylistLinkImporter.importPreview(database, preview, onProgress)
 
 }
