@@ -263,6 +263,7 @@ import com.music.vivi.extensions.SwipeGesture
 import com.music.vivi.extensions.togglePlayPause
 import com.music.vivi.extensions.toggleRepeatMode
 import com.music.vivi.extensions.move
+import com.music.vivi.extensions.restoreMediaItem
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.ExoDownloadService
@@ -4555,6 +4556,8 @@ fun InlineQueueView(
                                     dv == SwipeToDismissBoxValue.StartToEnd || dv == SwipeToDismissBoxValue.EndToStart
                                 )) {
                                     processedDismiss = true
+                                    val removedDisplayIndex = mutableQueueWindows.indexOfFirst { it.uid == currentItem.uid }
+                                        .takeIf { it >= 0 } ?: currentItem.firstPeriodIndex
                                     playerConnection.player.removeWindow(currentItem)
                                     dismissJob?.cancel()
                                     dismissJob = coroutineScope.launch {
@@ -4567,12 +4570,11 @@ fun InlineQueueView(
                                             duration = SnackbarDuration.Short
                                         )
                                         if (snackbarResult == SnackbarResult.ActionPerformed) {
-                                            playerConnection.player.addMediaItem(currentItem.mediaItem)
-                                            val targetIndex = currentItem.firstPeriodIndex.coerceIn(0, playerConnection.player.mediaItemCount)
-                                            Timber.tag("Queue").d("undo: restored '${currentItem.mediaItem.metadata?.title}' at index $targetIndex")
-                                            playerConnection.player.moveMediaItem(
-                                                mutableQueueWindows.size.coerceIn(0, playerConnection.player.mediaItemCount - 1),
-                                                targetIndex
+                                            Timber.tag("Queue").d("undo: restoring '${currentItem.mediaItem.metadata?.title}' at display=$removedDisplayIndex timeline=${currentItem.firstPeriodIndex}")
+                                            playerConnection.player.restoreMediaItem(
+                                                mediaItem = currentItem.mediaItem,
+                                                displayIndex = removedDisplayIndex,
+                                                timelineIndex = currentItem.firstPeriodIndex,
                                             )
                                         }
                                     }
