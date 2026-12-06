@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.concurrent.ConcurrentHashMap
 
 class WrappedAudioService(
     private val context: Context,
@@ -33,28 +34,83 @@ class WrappedAudioService(
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     private var player: ExoPlayer? = null
+    private var preloadedPlayer: ExoPlayer? = null
+    private var preloadedMediaId: String? = null
     private var playbackJob: Job? = null
+    private var preloadJob: Job? = null
+    private val uriCache = ConcurrentHashMap<String, Uri>()
+    private val prefetchJobs = ConcurrentHashMap<String, Job>()
 
     private val _isMuted = MutableStateFlow(true)
     val isMuted = _isMuted.asStateFlow()
 
+    private fun createPlayer(): ExoPlayer = ExoPlayer.Builder(context).build().apply {
+        volume = if (_isMuted.value) 0f else 1f
+        addListener(object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                Timber.tag("WrappedAudioService").e(error, "Player error")
+            }
+        })
+    }
+
     private fun initPlayer() {
         if (player == null) {
-            player = ExoPlayer.Builder(context).build().apply {
-                volume = if (_isMuted.value) 0f else 1f
-                addListener(object : Player.Listener {
-                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                        Timber.tag("WrappedAudioService").e(error, "Player error")
-                        playbackJob?.cancel()
-                    }
-                })
-            }
+            player = createPlayer()
         }
     }
 
     fun toggleMute() {
         _isMuted.value = !_isMuted.value
-        player?.volume = if (_isMuted.value) 0f else 1f
+        val vol = if (_isMuted.value) 0f else 1f
+        player?.volume = vol
+        preloadedPlayer?.volume = vol
+    }
+
+    fun prefetchTracks(songIds: Collection<String?>) {
+        songIds.filterNotNull().distinct().forEach { songId ->
+            if (uriCache.containsKey(songId) || prefetchJobs.containsKey(songId)) return@forEach
+            prefetchJobs[songId] = scope.launch {
+                try {
+                    getSongUri(songId)
+                } finally {
+                    prefetchJobs.remove(songId)
+                }
+            }
+        }
+    }
+
+    fun preloadNext(songId: String?) {
+        val targetMediaId = songId ?: "fallback"
+        if (player?.currentMediaItem?.mediaId == targetMediaId || preloadedMediaId == targetMediaId) {
+            return
+        }
+        preloadJob?.cancel()
+        preloadJob = scope.launch {
+            try {
+                val songUri = getSongUri(songId)
+                withContext(Dispatchers.Main) {
+                    if (preloadedPlayer == null) {
+                        preloadedPlayer = createPlayer()
+                    }
+                    val nextPlayer = preloadedPlayer ?: return@withContext
+                    val mediaItem = MediaItem.Builder()
+                        .setUri(songUri)
+                        .setMediaId(targetMediaId)
+                        .build()
+                    nextPlayer.playWhenReady = false
+                    nextPlayer.setMediaItem(mediaItem)
+                    nextPlayer.prepare()
+                    if (songId != null && songId != "2-p9DM2Xvsc") {
+                        nextPlayer.seekTo(30_000)
+                    } else {
+                        nextPlayer.seekTo(0)
+                    }
+                    preloadedMediaId = targetMediaId
+                }
+            } catch (e: Exception) {
+                Timber.tag("WrappedAudioService").e(e, "Error preloading next track")
+            }
+        }
     }
 
     suspend fun prepareTrack(songId: String?) {
@@ -71,13 +127,27 @@ class WrappedAudioService(
     }
 
     fun playTrack(songId: String?) {
-        if (player?.currentMediaItem?.mediaId == songId) {
-            Timber.tag("WrappedAudioService").d("Track $songId is already loaded or playing.")
+        val targetMediaId = songId ?: "fallback"
+        if (player?.currentMediaItem?.mediaId == targetMediaId) {
+            Timber.tag("WrappedAudioService").d("Track $targetMediaId is already loaded or playing.")
             if (player?.isPlaying == false) player?.play()
             return
         }
-        playbackJob?.cancel()
 
+        // Instant swap if the track was already pre-buffered in preloadedPlayer
+        if (preloadedMediaId == targetMediaId && preloadedPlayer != null) {
+            playbackJob?.cancel()
+            val oldPlayer = player
+            oldPlayer?.pause()
+            player = preloadedPlayer
+            preloadedPlayer = oldPlayer
+            preloadedMediaId = oldPlayer?.currentMediaItem?.mediaId
+            player?.volume = if (_isMuted.value) 0f else 1f
+            player?.play()
+            return
+        }
+
+        playbackJob?.cancel()
         playbackJob = scope.launch {
             try {
                 prepareTrack(songId)
@@ -102,6 +172,7 @@ class WrappedAudioService(
             Timber.tag("WrappedAudio").i("No song ID provided, using fallback audio.")
             return fallbackUri
         }
+        uriCache[songId]?.let { return it }
 
         return try {
             val audioQuality = context.dataStore.get(com.music.vivi.constants.AudioQualityKey).let {
@@ -120,7 +191,7 @@ class WrappedAudioService(
                     .w("Resolved URL for $songId is null or blank. Using fallback.")
                 fallbackUri
             } else {
-                streamUrl.toUri()
+                streamUrl.toUri().also { uriCache[songId] = it }
             }
         } catch (e: Exception) {
             Timber.tag("WrappedAudio").e(e, "Failed to resolve URL for $songId. Using fallback.")
@@ -138,8 +209,15 @@ class WrappedAudioService(
 
     fun release() {
         playbackJob?.cancel()
+        preloadJob?.cancel()
+        prefetchJobs.values.forEach { it.cancel() }
+        prefetchJobs.clear()
+        uriCache.clear()
         player?.release()
         player = null
+        preloadedPlayer?.release()
+        preloadedPlayer = null
+        preloadedMediaId = null
         Timber.tag("WrappedAudioService").d("Player released.")
     }
 }

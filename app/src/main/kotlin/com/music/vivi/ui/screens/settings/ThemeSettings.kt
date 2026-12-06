@@ -325,6 +325,7 @@ fun ThemeControls(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.routine_theme),
                         title = { Text(stringResource(R.string.theme_mode)) },
+                        searchKey = R.string.theme_mode,
                         descriptionBelow = true,
                         description = {
                             val themeOptions = listOf(
@@ -366,6 +367,7 @@ fun ThemeControls(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.palette),
                         title = { Text(stringResource(R.string.color_palette)) },
+                        searchKey = R.string.color_palette,
                         descriptionBelow = true,
                         description = {
                             LazyRow(
@@ -401,6 +403,7 @@ fun ThemeControls(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.contrast),
                         title = { Text(stringResource(R.string.cd_pure_black_mode)) },
+                        searchKey = R.string.cd_pure_black_mode,
                         trailingContent = {
                             Switch(
                                 checked = pureBlack,
@@ -425,6 +428,7 @@ fun ThemeControls(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.dynamic),
                             title = { Text(stringResource(R.string.enable_dynamic_theme)) },
+                            searchKey = R.string.enable_dynamic_theme,
                             trailingContent = {
                                 Switch(
                                     checked = dynamicTheme,

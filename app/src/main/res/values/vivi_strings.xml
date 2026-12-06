@@ -76,8 +76,6 @@
     <string name="show_artist_description">Show artist description</string>
     <string name="show_artist_subscriber_count">Show subscriber count</string>
     <string name="show_artist_monthly_listeners">Show monthly listeners</string>
-    <string name="show_artist_video">Show artist motion artwork video</string>
-    <string name="show_artist_video_desc">Display a looping video next to the artist name on the artist page</string>
     <string name="show_artist_background_video">Show artist background video</string>
     <string name="show_artist_background_video_desc">Display a looping motion art video behind the artist image</string>
 
@@ -103,6 +101,8 @@
     <string name="maximum_volume">Maximum Volume</string>
     <string name="hide_player_thumbnail">Hide Player Thumbnail</string>
     <string name="hide_player_thumbnail_desc">Replace album artwork with app logo in player</string>
+    <string name="hide_player_status_bar">Hide status bar in player</string>
+    <string name="hide_player_status_bar_desc">Hide the Android status bar when the full-screen player is open</string>
     <string name="show_player_thumbnail_shadow">Player Thumbnail Shadow</string>
     <string name="show_player_thumbnail_shadow_desc">Show shadow around the player thumbnail image</string>
     <string name="player_thumbnail_shadow_depth">Shadow Depth</string>
@@ -129,6 +129,10 @@
     <string name="max_spotify_canvas_cache_size">Max Spotify Canvas Cache Size</string>
     <string name="clear_spotify_canvas_cache">Clear Spotify Canvas Cache</string>
     <string name="clear_spotify_canvas_cache_dialog">Are you sure you want to delete all cached Spotify Canvas videos from internal storage?</string>
+    <string name="motion_artwork_cache">Motion Artwork Cache</string>
+    <string name="max_motion_artwork_cache_size">Max Motion Artwork Cache Size</string>
+    <string name="clear_motion_artwork_cache">Clear Motion Artwork Cache</string>
+    <string name="clear_motion_artwork_cache_dialog">Are you sure you want to delete all cached Motion Artwork videos from internal storage?</string>
     <string name="show_album_canvas">Show Album Motion Artwork</string>
     <string name="show_album_canvas_desc">Display animated motion artwork in album</string>
     <string name="canvas_load_only_wifi">Load only on Wi-Fi</string>
@@ -187,6 +191,17 @@
     <string name="tertiary_color_style">Tertiary color</string>
     <string name="secondary_color_style">Secondary</string>
     <string name="display_density">Display density</string>
+    <string name="settings_interface_density_summary">Size of text, icons and controls across the app</string>
+    <string name="enable_landscape_scaling">Landscape scaling</string>
+    <string name="enable_landscape_scaling_desc">Scale the interface for larger screens in landscape mode</string>
+    <string name="density_extra_large">Extra large (150%)</string>
+    <string name="density_large">Large (125%)</string>
+    <string name="density_slightly_large">Slightly large (115%)</string>
+    <string name="density_native">Native (100%)</string>
+    <string name="density_slightly_compact">Slightly compact (85%)</string>
+    <string name="density_compact">Compact (75%)</string>
+    <string name="density_very_compact">Very compact (65%)</string>
+    <string name="density_ultra_compact">Ultra compact (55%)</string>
     <string name="restart">Restart</string>
     <string name="restart_required">Restart required</string>
     <string name="density_restart_message">The display density change will take effect after restarting the app. Do you want to restart now?</string>
@@ -346,6 +361,7 @@
     <string name="pause_music_when_media_is_muted">Pause music when media is muted</string>
     <string name="resume_on_bluetooth_connect">Resume on Bluetooth connect</string>
     <string name="keep_screen_on_when_player_is_expanded">Keep screen on when player is expanded</string>
+    <string name="keep_screen_on_when_player_is_expanded_desc">Prevent the display from turning off while the player or lyrics are open</string>
 
     <string name="crossfade">Crossfade</string>
     <string name="crossfade_desc">Crossfade between songs</string>
@@ -559,6 +575,10 @@
     <string name="wrapped_playlist_title">Your %s Wrapped</string>
     <string name="wrapped_create_playlist">Create playlist</string>
     <string name="wrapped_playlist_saved">Playlist saved</string>
+    <string name="wrapped_share_card">Share card</string>
+    <string name="wrapped_card_listen_time">TOTAL LISTEN</string>
+    <string name="wrapped_card_top_artist">TOP ARTIST</string>
+    <string name="wrapped_card_top_album">TOP ALBUM</string>
 
     <!-- Equalizer UI -->
     <plurals name="profiles_count">
@@ -796,6 +816,7 @@
 
     <!-- AI Lyrics Translation -->
     <string name="ai_lyrics_translation">AI Lyrics Translation</string>
+    <string name="ai_lyrics_translation_desc">Translate lyrics into your preferred language using an AI provider or DeepL.</string>
     <string name="ai_translating_lyrics">Translating lyrics...</string>
     <string name="ai_lyrics_translated">Lyrics translated</string>
     <string name="ai_provider">Provider</string>
@@ -819,6 +840,7 @@
     <string name="ai_error_translation_failed">Translation failed</string>
     <string name="ai_provider_help">Get API Keys</string>
     <string name="ai_provider_openrouter_help">Visit openrouter.ai for free and paid models</string>
+    <string name="ai_provider_aimlapi_help">Visit aimlapi.com/app/keys</string>
     <string name="ai_provider_mistral_help">Visit console.mistral.ai/api-keys</string>
     <string name="ai_provider_openai_help">Visit platform.openai.com/api-keys</string>
     <string name="ai_provider_claude_help">Visit console.anthropic.com/settings/keys</string>
@@ -1024,7 +1046,7 @@
     <string name="build_nightly">NIGHTLY</string>
     <string name="jiosaavn_settings">JioSaavn Settings</string>
     <string name="jiosaavn_streaming_disabled">Disabled</string>
-    <string name="jiosaavn_beta_info">This is currently in beta, don\'t report things based on JioSaavn. If JioSaavn is enabled and a song isn\'t available in JioSaavn, it will use YouTube Music as the next source. Downloading at 320 kbps is also supported when using JioSaavn.</string>
+    <string name="jiosaavn_beta_info">JioSaavn streaming is currently in beta. Because songs are matched automatically between YouTube Music and JioSaavn, you may occasionally experience a different version, edit, or release of a song. If a matching track isn\'t available on JioSaavn, playback seamlessly falls back to YouTube Music. High-quality 320 kbps streaming and downloading are supported.</string>
 
     <!-- Spotify Import -->
     <string name="spotify">Spotify</string>
@@ -1105,6 +1127,10 @@
     <!-- Floating Navigation Bar -->
     <string name="floating_navbar">Floating navigation bar</string>
     <string name="floating_navbar_desc">Show suspended centered navigation bar at the bottom</string>
+    <string name="frosted_navbar">Frosted top &amp; navigation bars</string>
+    <string name="frosted_navbar_desc">Apply frosted blur behind the top bar and navigation bar</string>
+    <string name="frosted_miniplayer">Frosted mini player</string>
+    <string name="frosted_miniplayer_desc">Apply frosted blur behind the mini player</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
 
@@ -1262,6 +1288,30 @@
     <string name="enable_youtube_lyrics">YouTube Music</string>
     <string name="enable_youtube_lyrics_desc">Fetch official lyrics from YouTube Music (supports synced lyrics when available)</string>
 
+    <!-- LrcAPI (api.lrc.cx) Lyrics -->
+    <string name="enable_lrccx">LrcAPI</string>
+    <string name="enable_lrccx_desc">Fetch synced lyrics from api.lrc.cx</string>
+
+    <!-- Extra Lyrics Providers -->
+    <string name="enable_spotify_lyrics">Spotify Lyrics</string>
+    <string name="enable_spotify_lyrics_desc">Requires Spotify account login (via sp_dc cookie)</string>
+    <string name="enable_youlyplus">YouLyPlus</string>
+    <string name="enable_youlyplus_desc">LyricsPlus multi-server provider (YouLy+ extension backend)</string>
+    <string name="enable_paxsenix">PaxSenix</string>
+    <string name="enable_paxsenix_desc">Apple Music quality synced lyrics with syllable-level timing</string>
+    <string name="enable_unison">Unison</string>
+    <string name="enable_unison_desc">Crowdsourced community lyrics with voting &amp; confidence scores</string>
+    <string name="enable_bini_lyrics">Bini Lyrics</string>
+    <string name="enable_bini_lyrics_desc">Binimum/KPoe LyricsPlus (Apple Music, Spotify &amp; more — word-synced)</string>
+
+    <!-- Misc Settings & About -->
+    <string name="enable_settings_dropdown">Enable Settings Dropdown</string>
+    <string name="enable_settings_dropdown_desc">Show a Material 3 dropdown menu when clicking the settings icon on the home screen</string>
+    <string name="github_stars">GitHub Stars</string>
+    <string name="paypal">PayPal</string>
+    <string name="upi">UPI</string>
+    <string name="kofi">Ko-fi</string>
+
     <!-- Announcements & News -->
     <string name="announcement_tag_news">News</string>
     <string name="announcement_read_more">Tap to read more</string>
@@ -1269,4 +1319,23 @@
     <string name="announcement_close">Close</string>
     <string name="announcement_loading">Loading announcement…</string>
     <string name="announcement_error">Unable to load details</string>
+
+    <!-- Library Collection Header -->
+    <string name="collection">Collection</string>
+    <string name="syncing">Syncing</string>
+    <string name="import_playlist_link_hint">Paste Spotify, YouTube Music, or Apple Music link</string>
+    <string name="import_playlist_link_error">Could not load playlist. Check that the link is valid and public.</string>
+    <string name="import_playlist_public_note">Only public links from Spotify, YouTube Music, and Apple Music can be imported. Large playlists may take a little while.</string>
+    <plurals name="n_item">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+
+    <!-- Voice Search -->
+    <string name="voice_search">Voice search</string>
+    <string name="voice_search_listening">Listening…</string>
+    <string name="voice_search_try_again">Try again</string>
+    <string name="voice_search_no_match">Didn\'t catch that. Try again.</string>
+    <string name="voice_search_permission_denied">Microphone permission is required for voice search</string>
+    <string name="voice_search_not_available">Voice search is not available on this device</string>
 </resources>

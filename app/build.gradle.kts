@@ -25,9 +25,9 @@ android {
         applicationId = "com.vivi.vivimusic"
         minSdk = 26
         targetSdk = 37
-        versionCode = 82
+        versionCode = 83
         val betaVersionName = project.findProperty("betaVersionName") as String?
-        versionName = betaVersionName ?: "7.0.3"
+        versionName = betaVersionName ?: "7.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -119,7 +119,7 @@ buildTypes {
             signingConfigs.getByName("debug")
         isMinifyEnabled = true
         isShrinkResources = true
-        isCrunchPngs = false
+        isCrunchPngs = true
         isDebuggable = false
         proguardFiles(
             getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -235,9 +235,11 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.util)
-    implementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling)
     implementation(libs.compose.animation)
     implementation(libs.compose.reorderable)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
 
     implementation(libs.viewmodel)
     implementation(libs.viewmodel.compose)

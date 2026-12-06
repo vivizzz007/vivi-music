@@ -5,17 +5,34 @@
 
 package com.music.vivi.ui.screens.search
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -25,20 +42,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -51,14 +80,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_ALBUM
@@ -158,6 +192,34 @@ fun OnlineSearchResult(
         mutableStateOf(TextFieldValue(decodedQuery, TextRange(decodedQuery.length)))
     }
 
+    var showVoiceSheet by remember { mutableStateOf(false) }
+    var voiceTranscript by remember { mutableStateOf("") }
+    var isListening by remember { mutableStateOf(false) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+    var voiceAttempt by remember { mutableStateOf(0) }
+
+    val beginVoiceListening: () -> Unit = {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            voiceTranscript = ""
+            voiceError = null
+            isListening = true
+            voiceAttempt++
+            showVoiceSheet = true
+        } else {
+            Toast.makeText(context, R.string.voice_search_not_available, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            beginVoiceListening()
+        } else {
+            Toast.makeText(context, R.string.voice_search_permission_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val onSearch: (String) -> Unit = remember {
         { searchQuery ->
             if (searchQuery.isNotEmpty()) {
@@ -179,9 +241,13 @@ fun OnlineSearchResult(
         }
     }
 
-    // Sync query text when navigating to a new search result
+    // Sync query text only when navigating to a different search result (preserves user clear across tab switches)
+    var lastSyncedQuery by rememberSaveable { mutableStateOf(decodedQuery) }
     LaunchedEffect(decodedQuery) {
-        query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+        if (decodedQuery != lastSyncedQuery) {
+            lastSyncedQuery = decodedQuery
+            query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+        }
     }
 
     // Hardware back when suggestions overlay is open — dismiss it first
@@ -304,7 +370,14 @@ fun OnlineSearchResult(
 
     Scaffold(
         topBar = {
-            SearchBar(
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = searchBarHorizontalPadding, vertical = searchBarVerticalPadding)
+            ) {
+                SearchBar(
                     query = query.text,
                     onQueryChange = { newText ->
                         query = TextFieldValue(newText, TextRange(newText.length))
@@ -315,6 +388,11 @@ fun OnlineSearchResult(
                     },
                     active = searchActive,
                     onActiveChange = { searchActive = it },
+                    shape = if (searchActive) {
+                        SearchBarDefaults.inputFieldShape
+                    } else {
+                        RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+                    },
                     placeholder = {
                         Text(
                             text = stringResource(R.string.search_yt_music),
@@ -342,7 +420,7 @@ fun OnlineSearchResult(
                         }
                     },
                     trailingIcon = {
-                        if (query.text.isNotEmpty()) {
+                        if (searchActive && query.text.isNotEmpty()) {
                             IconButton(
                                 onClick = { query = TextFieldValue("") }
                             ) {
@@ -358,12 +436,9 @@ fun OnlineSearchResult(
                         containerColor = if (pureBlack)
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                         else
-                            MaterialTheme.colorScheme.surfaceVariant
+                            MaterialTheme.colorScheme.surfaceContainerHigh
                     ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = searchBarHorizontalPadding)
-                        .padding(vertical = searchBarVerticalPadding)
+                    modifier = Modifier.weight(1f)
                 ) {
                     // Content shown inside the SearchBar when active (expanded):
                     // reuses the same OnlineSearchScreen suggestion list
@@ -379,6 +454,38 @@ fun OnlineSearchResult(
                         pureBlack = pureBlack
                     )
                 }
+
+                AnimatedVisibility(
+                    visible = !searchActive,
+                    enter = fadeIn() + expandHorizontally(),
+                    exit = fadeOut() + shrinkHorizontally()
+                ) {
+                    Surface(
+                        onClick = {
+                            if (query.text.isNotEmpty()) {
+                                query = TextFieldValue("")
+                            } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                beginVoiceListening()
+                            } else {
+                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        },
+                        shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 28.dp, bottomEnd = 28.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .windowInsetsPadding(SearchBarDefaults.windowInsets.only(WindowInsetsSides.Top))
+                            .size(SearchBarDefaults.InputFieldHeight)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(if (query.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
+                                contentDescription = if (query.text.isNotEmpty()) null else stringResource(R.string.voice_search)
+                            )
+                        }
+                    }
+                }
+            }
         },
         containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
     ) { paddingValues ->
@@ -486,6 +593,135 @@ fun OnlineSearchResult(
 
                 item(key = "bottom_spacer") {
                     Spacer(modifier = Modifier.height(MiniPlayerHeight + MiniPlayerBottomSpacing + NavigationBarHeight))
+                }
+            }
+        }
+    }
+
+    if (showVoiceSheet) {
+        DisposableEffect(voiceAttempt) {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    isListening = true
+                    voiceError = null
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    isListening = false
+                }
+                override fun onError(error: Int) {
+                    isListening = false
+                    voiceError = context.getString(R.string.voice_search_no_match)
+                }
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+                    val spoken = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull { it.isNotBlank() }
+                    if (!spoken.isNullOrBlank()) {
+                        showVoiceSheet = false
+                        query = TextFieldValue(spoken, TextRange(spoken.length))
+                        searchActive = false
+                        onSearch(spoken)
+                    } else {
+                        voiceError = context.getString(R.string.voice_search_no_match)
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull { it.isNotBlank() }
+                    if (!partial.isNullOrBlank()) {
+                        voiceTranscript = partial
+                    }
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            }
+            recognizer.startListening(intent)
+            onDispose {
+                recognizer.destroy()
+            }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { showVoiceSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(MaterialShapes.Cookie9Sided.toShape())
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.mic),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.voice_search),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = voiceError ?: voiceTranscript.ifBlank { stringResource(R.string.voice_search_listening) },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (isListening) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp),
+                        strokeCap = StrokeCap.Round
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(onClick = { showVoiceSheet = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                    if (!isListening) {
+                        Button(onClick = {
+                            voiceTranscript = ""
+                            voiceError = null
+                            isListening = true
+                            voiceAttempt++
+                        }) {
+                            Text(stringResource(R.string.voice_search_try_again))
+                        }
+                    }
                 }
             }
         }

@@ -73,6 +73,7 @@ import com.music.vivi.constants.EnableYouTubeLyricsKey
 import com.music.vivi.constants.EnableKugouKey
 import com.music.vivi.constants.EnableLrcLibKey
 import com.music.vivi.constants.EnableLrcRedKey
+import com.music.vivi.constants.EnableLrcCxKey
 import com.music.vivi.constants.EnableYouLyPlusKey
 import com.music.vivi.constants.EnablePaxsenixKey
 import com.music.vivi.constants.EnableUnisonKey
@@ -97,7 +98,6 @@ import com.music.vivi.constants.SYSTEM_DEFAULT
 import com.music.vivi.constants.ShowArtistDescriptionKey
 import com.music.vivi.constants.ShowArtistSubscriberCountKey
 import com.music.vivi.constants.ShowMonthlyListenersKey
-import com.music.vivi.constants.ShowArtistVideoKey
 import com.music.vivi.constants.ShowArtistBackgroundVideoKey
 import com.music.vivi.constants.ShowWrappedCardKey
 import com.music.vivi.constants.TopSize
@@ -118,16 +118,12 @@ import com.music.vivi.lyrics.LyricsProviderRegistry
 import com.music.vivi.ui.component.DraggableLyricsProviderItem
 import com.music.vivi.ui.component.DraggableLyricsProviderList
 import androidx.compose.runtime.mutableStateListOf
-import com.music.vivi.utils.PlaybackLogManager
-import com.music.vivi.ui.component.PlaybackLogsDialog
-import androidx.compose.runtime.collectAsState
 import java.net.Proxy
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.launch
 import com.music.vivi.utils.dataStore
 import com.music.vivi.constants.DataSaverKey
 import com.music.vivi.constants.DataSaverBackupCanvasKey
-import com.music.vivi.constants.DataSaverBackupArtistVideoKey
 import com.music.vivi.constants.DataSaverBackupArtistBgVideoKey
 import com.music.vivi.constants.DataSaverBackupAlbumCanvasKey
 import com.music.vivi.constants.CanvasThumbnailAnimationKey
@@ -151,18 +147,15 @@ fun ContentSettings(
             context.dataStore.edit { prefs ->
                 if (enable) {
                     prefs[DataSaverBackupCanvasKey]        = prefs[CanvasThumbnailAnimationKey] ?: true
-                    prefs[DataSaverBackupArtistVideoKey]   = prefs[ShowArtistVideoKey] ?: true
                     prefs[DataSaverBackupArtistBgVideoKey] = prefs[ShowArtistBackgroundVideoKey] ?: true
                     prefs[DataSaverBackupAlbumCanvasKey]   = prefs[AlbumCanvasEnabledKey] ?: false
                     
                     prefs[CanvasThumbnailAnimationKey]  = false
-                    prefs[ShowArtistVideoKey]           = false
                     prefs[ShowArtistBackgroundVideoKey] = false
                     prefs[AlbumCanvasEnabledKey]        = false
                     prefs[DataSaverKey]                 = true
                 } else {
                     prefs[CanvasThumbnailAnimationKey]  = prefs[DataSaverBackupCanvasKey] ?: true
-                    prefs[ShowArtistVideoKey]           = prefs[DataSaverBackupArtistVideoKey] ?: true
                     prefs[ShowArtistBackgroundVideoKey] = prefs[DataSaverBackupArtistBgVideoKey] ?: true
                     prefs[AlbumCanvasEnabledKey]        = prefs[DataSaverBackupAlbumCanvasKey] ?: false
                     prefs[DataSaverKey]                 = false
@@ -183,7 +176,6 @@ fun ContentSettings(
     val (showArtistDescription, onShowArtistDescriptionChange) = rememberPreference(key = ShowArtistDescriptionKey, defaultValue = true)
     val (showArtistSubscriberCount, onShowArtistSubscriberCountChange) = rememberPreference(key = ShowArtistSubscriberCountKey, defaultValue = true)
     val (showMonthlyListeners, onShowMonthlyListenersChange) = rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
-    val (showArtistVideo, onShowArtistVideoChange) = rememberPreference(key = ShowArtistVideoKey, defaultValue = true)
     val (showArtistBackgroundVideo, onShowArtistBackgroundVideoChange) = rememberPreference(key = ShowArtistBackgroundVideoKey, defaultValue = true)
     val (proxyEnabled, onProxyEnabledChange) = rememberPreference(key = ProxyEnabledKey, defaultValue = false)
     val (proxyType, onProxyTypeChange) = rememberEnumPreference(key = ProxyTypeKey, defaultValue = Proxy.Type.HTTP)
@@ -193,6 +185,7 @@ fun ContentSettings(
     val (enableKugou, onEnableKugouChange) = rememberPreference(key = EnableKugouKey, defaultValue = true)
     val (enableLrclib, onEnableLrclibChange) = rememberPreference(key = EnableLrcLibKey, defaultValue = true)
     val (enableLrcRed, onEnableLrcRedChange) = rememberPreference(key = EnableLrcRedKey, defaultValue = true)
+    val (enableLrcCx, onEnableLrcCxChange) = rememberPreference(key = EnableLrcCxKey, defaultValue = true)
     val (enableBetterLyrics, onEnableBetterLyricsChange) = rememberPreference(key = EnableBetterLyricsKey, defaultValue = true)
     val (enableBetterLyricsPortato, onEnableBetterLyricsPortatoChange) = rememberPreference(key = EnableBetterLyricsPortatoKey, defaultValue = true)
     val (enableGenius, onEnableGeniusChange) = rememberPreference(key = EnableGeniusLyricsKey, defaultValue = true)
@@ -221,9 +214,6 @@ fun ContentSettings(
         defaultValue = IpVersion.AUTO
     )
     val (albumCanvasEnabled, onAlbumCanvasEnabledChange) = rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
-
-    var showPlaybackLogsDialog by rememberSaveable { mutableStateOf(false) }
-    val playbackLogs by PlaybackLogManager.logs.collectAsState()
 
     var showProxyConfigurationDialog by rememberSaveable {
         mutableStateOf(false)
@@ -415,11 +405,12 @@ fun ContentSettings(
     if (showProviderPriorityDialog) {
         val defaultOrder = LyricsProviderRegistry.getDefaultProviderOrder()
         // User-toggleable provider names
-        val userToggleable = setOf("YouTubeMusic", "YouLyPlus", "Paxsenix", "BetterLyrics", "BetterLyricsPortato", "LrcLib", "LrcRed", "Kugou", "Unison", "BiniLyrics", "Spotify", "Genius")
+        val userToggleable = setOf("YouTubeMusic", "YouLyPlus", "Paxsenix", "BetterLyrics", "BetterLyricsPortato", "LrcLib", "LrcRed", "LrcCx", "Kugou", "Unison", "BiniLyrics", "Spotify", "Genius")
         val enabledProviders = setOfNotNull(
             "YouTubeMusic".takeIf { enableYouTubeLyrics },
             "LrcLib".takeIf { enableLrclib },
             "LrcRed".takeIf { enableLrcRed },
+            "LrcCx".takeIf { enableLrcCx },
             "Kugou".takeIf { enableKugou },
             "BetterLyrics".takeIf { enableBetterLyrics },
             "BetterLyricsPortato".takeIf { enableBetterLyricsPortato },
@@ -644,14 +635,6 @@ fun ContentSettings(
         )
     }
 
-    if (showPlaybackLogsDialog) {
-        PlaybackLogsDialog(
-            logs = playbackLogs,
-            onClear = { PlaybackLogManager.clearLogs() },
-            onDismiss = { showPlaybackLogsDialog = false }
-        )
-    }
-
     Column(
         Modifier
             .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
@@ -664,6 +647,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.language),
                     title = { Text(stringResource(R.string.content_language)) },
+                    searchKey = R.string.content_language,
                     description = {
                         Text(
                             if (contentLanguage == SYSTEM_DEFAULT) stringResource(R.string.system_default)
@@ -675,6 +659,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.location_on),
                     title = { Text(stringResource(R.string.content_country)) },
+                    searchKey = R.string.content_country,
                     description = {
                         Text(
                             if (contentCountry == SYSTEM_DEFAULT) stringResource(R.string.system_default)
@@ -686,6 +671,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.explicit),
                     title = { Text(stringResource(R.string.hide_explicit)) },
+                    searchKey = R.string.hide_explicit,
                     trailingContent = {
                         Switch(
                             checked = hideExplicit,
@@ -706,6 +692,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.slow_motion_video),
                     title = { Text(stringResource(R.string.hide_video_songs)) },
+                    searchKey = R.string.hide_video_songs,
                     trailingContent = {
                         Switch(
                             checked = hideVideoSongs,
@@ -727,6 +714,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.hide_image),
                     title = { Text(stringResource(R.string.hide_youtube_shorts)) },
+                    searchKey = R.string.hide_youtube_shorts,
                     trailingContent = {
                         Switch(
                             checked = hideYoutubeShorts,
@@ -747,6 +735,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.energy_savings_leaf),
                     title = { Text(stringResource(R.string.data_saver)) },
+                    searchKey = R.string.data_saver,
                     description = { Text(stringResource(R.string.setting_data_saver_desc)) },
                     trailingContent = {
                         Switch(
@@ -776,6 +765,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.info),
                     title = { Text(stringResource(R.string.show_artist_description)) },
+                    searchKey = R.string.show_artist_description,
                     trailingContent = {
                         Switch(
                             checked = showArtistDescription,
@@ -796,6 +786,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.person),
                     title = { Text(stringResource(R.string.show_artist_subscriber_count)) },
+                    searchKey = R.string.show_artist_subscriber_count,
                     trailingContent = {
                         Switch(
                             checked = showArtistSubscriberCount,
@@ -816,6 +807,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.person),
                     title = { Text(stringResource(R.string.show_artist_monthly_listeners)) },
+                    searchKey = R.string.show_artist_monthly_listeners,
                     trailingContent = {
                         Switch(
                             checked = showMonthlyListeners,
@@ -835,28 +827,8 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.slow_motion_video),
-                    title = { Text(stringResource(R.string.show_artist_video)) },
-                    description = { Text(stringResource(R.string.show_artist_video_desc)) },
-                    trailingContent = {
-                        Switch(
-                            checked = showArtistVideo,
-                            onCheckedChange = onShowArtistVideoChange,
-                            thumbContent = {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (showArtistVideo) R.drawable.check else R.drawable.close
-                                    ),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        )
-                    },
-                    onClick = { onShowArtistVideoChange(!showArtistVideo) }
-                ),
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.slow_motion_video),
                     title = { Text(stringResource(R.string.show_artist_background_video)) },
+                    searchKey = R.string.show_artist_background_video,
                     description = { Text(stringResource(R.string.show_artist_background_video_desc)) },
                     trailingContent = {
                         Switch(
@@ -884,6 +856,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.slow_motion_video),
                     title = { Text(stringResource(R.string.show_album_canvas)) },
+                    searchKey = R.string.show_album_canvas,
                     description = { Text(stringResource(R.string.show_album_canvas_desc)) },
                     trailingContent = {
                         Switch(
@@ -914,6 +887,7 @@ fun ContentSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.language),
                         title = { Text(stringResource(R.string.app_language)) },
+                        searchKey = R.string.app_language,
                         onClick = {
                             context.startActivity(
                                 Intent(
@@ -927,6 +901,7 @@ fun ContentSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.language),
                         title = { Text(stringResource(R.string.app_language)) },
+                        searchKey = R.string.app_language,
                         description = {
                             Text(
                                 LanguageCodeToName.getOrElse(appLanguage) { stringResource(R.string.system_default) }
@@ -946,6 +921,7 @@ fun ContentSettings(
                 add(Material3SettingsItem(
                     icon = painterResource(R.drawable.network_node),
                     title = { Text(stringResource(R.string.network_ip_version)) },
+                    searchKey = R.string.network_ip_version,
                     trailingContent = {
                         Text(
                             when (ipVersion) {
@@ -961,6 +937,7 @@ fun ContentSettings(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.wifi_proxy),
                         title = { Text(stringResource(R.string.enable_proxy)) },
+                        searchKey = R.string.enable_proxy,
                         trailingContent = {
                             Switch(
                                 checked = proxyEnabled,
@@ -995,6 +972,7 @@ fun ContentSettings(
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.settings),
                             title = { Text(stringResource(R.string.config_proxy)) },
+                            searchKey = R.string.config_proxy,
                             onClick = { showProxyConfigurationDialog = true }
                         )
                     )
@@ -1010,6 +988,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_lrclib)) },
+                    searchKey = R.string.enable_lrclib,
                     trailingContent = {
                         Switch(
                             checked = enableLrclib,
@@ -1030,6 +1009,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_lrcred)) },
+                    searchKey = R.string.enable_lrcred,
                     description = { Text(stringResource(R.string.enable_lrcred_desc)) },
                     trailingContent = {
                         Switch(
@@ -1050,7 +1030,30 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.enable_lrccx)) },
+                    searchKey = R.string.enable_lrccx,
+                    description = { Text(stringResource(R.string.enable_lrccx_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = enableLrcCx,
+                            onCheckedChange = onEnableLrcCxChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (enableLrcCx) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onEnableLrcCxChange(!enableLrcCx) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_kugou)) },
+                    searchKey = R.string.enable_kugou,
                     trailingContent = {
                         Switch(
                             checked = enableKugou,
@@ -1071,6 +1074,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_better_lyrics)) },
+                    searchKey = R.string.enable_better_lyrics,
                     description = { Text(stringResource(R.string.enable_better_lyrics_desc)) },
                     trailingContent = {
                         Switch(
@@ -1092,6 +1096,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_better_lyrics_portato)) },
+                    searchKey = R.string.enable_better_lyrics_portato,
                     description = { Text(stringResource(R.string.enable_better_lyrics_portato_desc)) },
                     trailingContent = {
                         Switch(
@@ -1112,8 +1117,9 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.spotify),
-                    title = { Text("Spotify Lyrics") },
-                    description = { Text("Requires Spotify account login (via sp_dc cookie)") },
+                    title = { Text(stringResource(R.string.enable_spotify_lyrics)) },
+                    searchKey = R.string.enable_spotify_lyrics,
+                    description = { Text(stringResource(R.string.enable_spotify_lyrics_desc)) },
                     enabled = isSpotifySignedIn,
                     trailingContent = {
                         Switch(
@@ -1135,8 +1141,9 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
-                    title = { Text("YouLyPlus") },
-                    description = { Text("LyricsPlus multi-server provider (YouLy+ extension backend)") },
+                    title = { Text(stringResource(R.string.enable_youlyplus)) },
+                    searchKey = R.string.enable_youlyplus,
+                    description = { Text(stringResource(R.string.enable_youlyplus_desc)) },
                     trailingContent = {
                         Switch(
                             checked = enableYouLyPlus,
@@ -1156,8 +1163,9 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
-                    title = { Text("PaxSenix") },
-                    description = { Text("Apple Music quality synced lyrics with syllable-level timing") },
+                    title = { Text(stringResource(R.string.enable_paxsenix)) },
+                    searchKey = R.string.enable_paxsenix,
+                    description = { Text(stringResource(R.string.enable_paxsenix_desc)) },
                     trailingContent = {
                         Switch(
                             checked = enablePaxsenix,
@@ -1177,8 +1185,9 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
-                    title = { Text("Unison") },
-                    description = { Text("Crowdsourced community lyrics with voting & confidence scores") },
+                    title = { Text(stringResource(R.string.enable_unison)) },
+                    searchKey = R.string.enable_unison,
+                    description = { Text(stringResource(R.string.enable_unison_desc)) },
                     trailingContent = {
                         Switch(
                             checked = enableUnison,
@@ -1198,8 +1207,9 @@ fun ContentSettings(
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
-                    title = { Text("Bini Lyrics") },
-                    description = { Text("Binimum/KPoe LyricsPlus (Apple Music, Spotify & more — word-synced)") },
+                    title = { Text(stringResource(R.string.enable_bini_lyrics)) },
+                    searchKey = R.string.enable_bini_lyrics,
+                    description = { Text(stringResource(R.string.enable_bini_lyrics_desc)) },
                     trailingContent = {
                         Switch(
                             checked = enableBiniLyrics,
@@ -1220,6 +1230,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_genius_lyrics)) },
+                    searchKey = R.string.enable_genius_lyrics,
                     description = { Text(stringResource(R.string.enable_genius_lyrics_desc)) },
                     trailingContent = {
                         Switch(
@@ -1241,6 +1252,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.enable_youtube_lyrics)) },
+                    searchKey = R.string.enable_youtube_lyrics,
                     description = { Text(stringResource(R.string.enable_youtube_lyrics_desc)) },
                     trailingContent = {
                         Switch(
@@ -1262,12 +1274,14 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_provider_priority)) },
+                    searchKey = R.string.lyrics_provider_priority,
                     description = { Text(stringResource(R.string.lyrics_provider_priority_desc)) },
                     onClick = { showProviderPriorityDialog = true }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
                     title = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy)) },
+                    searchKey = R.string.lyrics_prioritize_sync_accuracy,
                     description = { Text(stringResource(R.string.lyrics_prioritize_sync_accuracy_desc)) },
                     trailingContent = {
                         Switch(
@@ -1290,6 +1304,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.language_korean_latin),
                     title = { Text(stringResource(R.string.lyrics_romanization)) },
+                    searchKey = R.string.lyrics_romanization,
                     onClick = { navController.navigate("settings/content/romanization") }
                 )
             )
@@ -1330,6 +1345,7 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.shuffle),
                     title = { Text(stringResource(R.string.randomize_home_order)) },
+                    searchKey = R.string.randomize_home_order,
                     description = { Text(stringResource(R.string.randomize_home_order_desc)) },
                     trailingContent = {
                         Switch(
@@ -1351,12 +1367,14 @@ fun ContentSettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.trending_up),
                     title = { Text(stringResource(R.string.top_length)) },
+                    searchKey = R.string.top_length,
                     description = { Text(lengthTop) },
                     onClick = { showTopLengthDialog = true }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.home_outlined),
                     title = { Text(stringResource(R.string.set_quick_picks)) },
+                    searchKey = R.string.set_quick_picks,
                     description = {
                         Text(
                             when (quickPicks) {
@@ -1366,20 +1384,6 @@ fun ContentSettings(
                         )
                     },
                     onClick = { showQuickPicksDialog = true }
-                )
-            )
-        )
-
-        Spacer(modifier = Modifier.height(27.dp))
-
-        ExpressiveSettingGroup(
-            title = stringResource(R.string.logs_heading),
-            items = listOf(
-                Material3SettingsItem(
-                    icon = painterResource(R.drawable.bug_report),
-                    title = { Text(stringResource(R.string.playback_logs)) },
-                    description = { Text(stringResource(R.string.playback_logs_desc)) },
-                    onClick = { showPlaybackLogsDialog = true }
                 )
             )
         )

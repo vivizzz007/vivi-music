@@ -6,10 +6,9 @@
 package com.music.vivi.ui.component
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.text.Layout
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -33,6 +32,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -92,8 +92,10 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -112,6 +114,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -132,8 +135,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.music.vivi.ui.player.lyricsanimation.rememberLyricClock
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.runtime.State
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.drawWithContent
@@ -152,6 +153,7 @@ import com.music.vivi.ui.player.lyricsanimation.GROW_HEADROOM
 import com.music.vivi.ui.player.lyricsanimation.GrowingWord
 import com.music.vivi.ui.player.lyricsanimation.DUET_LANE
 import com.music.vivi.ui.player.lyricsanimation.LyricAlignment
+import com.music.vivi.ui.player.lyricsanimation.MIN_GAP_MS
 import com.music.vivi.ui.player.lyricsanimation.computeLineAlignments
 import com.music.vivi.ui.player.lyricsanimation.PHASE_AFTER
 import com.music.vivi.ui.player.lyricsanimation.PHASE_BEFORE
@@ -186,6 +188,7 @@ import com.music.vivi.constants.LyricsRomanizeBelarusianKey
 import com.music.vivi.constants.LyricsRomanizeBulgarianKey
 import com.music.vivi.constants.LyricsRomanizeChineseKey
 import com.music.vivi.constants.LyricsRomanizeCyrillicByLineKey
+import com.music.vivi.constants.LyricsRomanizeKey
 import com.music.vivi.constants.LyricsRomanizeHindiKey
 import com.music.vivi.constants.LyricsRomanizePunjabiKey
 import com.music.vivi.constants.LyricsRomanizeMalayalamKey
@@ -201,6 +204,7 @@ import com.music.vivi.constants.LyricsTextPositionKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.OpenRouterApiKey
+import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.OpenRouterBaseUrlKey
@@ -222,6 +226,7 @@ import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.offset
@@ -257,12 +262,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.snapshotFlow
+import com.music.vivi.lyrics.LyricsUtils
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 
 private const val LYRICS_ANCHOR_RATIO = 0.35f
+private const val APPLE_MUSIC_ANCHOR_RATIO = 0.18f
 private val LYRICS_ITEM_FALLBACK_HEIGHT_DP = 68.dp
 private val LYRICS_ITEM_GAP_DP = 16.dp
 private val LYRICS_FADE_TOP_DP = 130.dp
@@ -303,6 +310,7 @@ fun Lyrics(
     val romanizeCyrillicByLine by rememberPreference(LyricsRomanizeCyrillicByLineKey, false)
     val romanizeAllLyrics by rememberPreference(LyricsRomanizeAllKey, false)
     val romanizeAsMain by rememberPreference(LyricsRomanizeAsMainKey, false)
+    val romanizeLyrics by rememberPreference(LyricsRomanizeKey, true)
     val romanizeChineseLyrics by rememberPreference(LyricsRomanizeChineseKey, true)
     val romanizeHindiLyrics by rememberPreference(LyricsRomanizeHindiKey, true)
     val romanizePunjabiLyrics by rememberPreference(LyricsRomanizePunjabiKey, true)
@@ -319,6 +327,7 @@ fun Lyrics(
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
+    val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
     
     val scope = rememberCoroutineScope()
 
@@ -326,13 +335,19 @@ fun Lyrics(
     val lyricsEntity by playerConnection.currentLyrics.collectAsState(initial = null)
     val currentSong by playerConnection.currentSong.collectAsState(initial = null)
     val isPlaying by playerConnection.isPlaying.collectAsState()
-    val lyrics = remember(lyricsEntity) { lyricsEntity?.lyrics?.trim() }
+    val lyrics = remember(lyricsEntity) { lyricsEntity?.lyrics?.replace("\uFEFF", "")?.trim() }
 
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
         defaultValue = PlayerBackgroundStyle.LIVE_MESH
     )
     val (useNewPlayerDesign) = rememberPreference(UseNewPlayerDesignKey, defaultValue = false)
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val anchorRatio = when {
+        isLandscape -> 0.5f
+        useNewPlayerDesign -> LYRICS_ANCHOR_RATIO
+        else -> APPLE_MUSIC_ANCHOR_RATIO
+    }
 
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
     val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -340,10 +355,15 @@ fun Lyrics(
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
     }
 
-    val lines = remember(lyrics) {
+    val isSynced =
+        remember(lyrics) {
+            !lyrics.isNullOrEmpty() && LyricsUtils.getSyncType(lyrics) != LyricsUtils.SyncType.NONE
+        }
+
+    val lines = remember(lyrics, isSynced) {
         if (lyrics == null || lyrics == LYRICS_NOT_FOUND) {
             emptyList()
-        } else if (lyrics.startsWith("[")) {
+        } else if (isSynced) {
             val parsedLines = parseLyrics(lyrics)
             parsedLines.map { entry ->
                 LyricsEntry(entry.time, entry.text, entry.words, agent = entry.agent, isBackground = entry.isBackground)
@@ -358,13 +378,13 @@ fun Lyrics(
     }
 
     LaunchedEffect(
-        lines, currentSong?.id, currentSong?.romanizeLyrics, romanizeAllLyrics,
+        lines, currentSong?.id, romanizeLyrics, romanizeAllLyrics,
         romanizeJapaneseLyrics, romanizeKoreanLyrics, romanizeRussianLyrics,
         romanizeUkrainianLyrics, romanizeSerbianLyrics, romanizeBulgarianLyrics,
         romanizeBelarusianLyrics, romanizeKyrgyzLyrics, romanizeMacedonianLyrics,
         romanizeChineseLyrics, romanizeHindiLyrics, romanizePunjabiLyrics, romanizeMalayalamLyrics
     ) {
-        if (lines.isNotEmpty() && currentSong?.romanizeLyrics != false) {
+        if (lines.isNotEmpty() && romanizeLyrics) {
             val enabledLanguages: Set<String>? = if (romanizeAllLyrics) {
                 null
             } else {
@@ -392,10 +412,6 @@ fun Lyrics(
             )
         }
     }
-    val isSynced =
-        remember(lyrics) {
-            !lyrics.isNullOrEmpty() && lyrics.startsWith("[")
-        }
 
     // State for translation status
     val translationStatus by LyricsTranslationHelper.status.collectAsState()
@@ -411,8 +427,12 @@ fun Lyrics(
     }
     
     // Load translations from database on initial display
-    LaunchedEffect(lines, lyricsEntity, translateLanguage, translateMode) {
-        if (lines.isNotEmpty() && lyricsEntity != null) {
+    LaunchedEffect(lines, lyricsEntity, translateLanguage, translateMode, translateLyricsEnabled) {
+        if (!translateLyricsEnabled) {
+            if (LyricsTranslationHelper.hasActiveTranslations.value) {
+                LyricsTranslationHelper.triggerClearTranslations()
+            }
+        } else if (lines.isNotEmpty() && lyricsEntity != null) {
             LyricsTranslationHelper.loadTranslationsFromDatabase(
                 lyrics = lines,
                 lyricsEntity = lyricsEntity,
@@ -425,6 +445,7 @@ fun Lyrics(
     // Listen for manual trigger
     LaunchedEffect(showLyrics, lines.size) {
         LyricsTranslationHelper.manualTrigger.collect {
+            if (!translateLyricsEnabled) return@collect
             val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
             if (showLyrics && lines.isNotEmpty() && effectiveApiKey.isNotBlank()) {
                 LyricsTranslationHelper.translateLyrics(
@@ -578,8 +599,8 @@ fun Lyrics(
     val itemHeights = remember(lyrics, mergedLyricsList) { mutableStateMapOf<Int, Int>() }
     var isInitialLayout by remember(lyrics, mergedLyricsList) { mutableStateOf(true) }
 
-    LaunchedEffect(showLyrics, lyrics, mergedLyricsList.size) {
-        if (showLyrics && mergedLyricsList.isNotEmpty()) {
+    LaunchedEffect(showLyrics, lyrics, mergedLyricsList.size, lyricsAnimationStyle) {
+        if (lyricsAnimationStyle == LyricsAnimationStyle.METRO_LYRICS && showLyrics && mergedLyricsList.isNotEmpty()) {
             isInitialLayout = true
             snapshotFlow { 
                 val h = itemHeights.toMap()
@@ -589,23 +610,8 @@ fun Lyrics(
             }.first { it }
             delay(150)
             isInitialLayout = false
-        }
-    }
-
-    LaunchedEffect(activeListIndex) {
-        if (mergedLyricsList.isNotEmpty()) {
-            val h = itemHeights.toMap()
-            val windowStart = (activeListIndex - 3).coerceAtLeast(0)
-            val windowEnd = (activeListIndex + 3).coerceAtMost(mergedLyricsList.size - 1)
-            val needsMeasurement = (windowStart..windowEnd).any { !h.containsKey(it) }
-            if (needsMeasurement) {
-                isInitialLayout = true
-                snapshotFlow { 
-                    val hh = itemHeights.toMap()
-                    (windowStart..windowEnd).all { hh.containsKey(it) } 
-                }.first { it }
-                isInitialLayout = false
-            }
+        } else {
+            isInitialLayout = false
         }
     }
 
@@ -632,15 +638,10 @@ fun Lyrics(
 
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Keep screen on while lyrics are visible, and re-enable auto-scroll when lyrics are shown
-    DisposableEffect(showLyrics) {
-        val activity = context as? Activity
+    // Re-enable auto-scroll when lyrics are shown (FLAG_KEEP_SCREEN_ON is managed by BottomSheetPlayer)
+    LaunchedEffect(showLyrics) {
         if (showLyrics) {
-            activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             isAutoScrollEnabled = true
-        }
-        onDispose {
-            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 
@@ -666,6 +667,9 @@ fun Lyrics(
     // Reset selection mode if lyrics change
     LaunchedEffect(lyrics, lines) {
         isAutoScrollEnabled = true
+        flingJob?.cancel()
+        flingJob = null
+        userManualOffset = 0f
         scrollTargetIndex = -1
         deferredCurrentLineIndex = 0
         isSelectionModeActive = false
@@ -676,7 +680,7 @@ fun Lyrics(
     }
 
     LaunchedEffect(lyrics, lines, lyricsAnimationStyle) {
-        if (lyrics.isNullOrEmpty() || !lyrics.startsWith("[")) {
+        if (lyrics.isNullOrEmpty() || !isSynced) {
             currentLineIndex = -1
             activeLineIndices = emptySet()
             return@LaunchedEffect
@@ -745,15 +749,19 @@ fun Lyrics(
 
                 val shouldScroll = when {
                     isSeeking -> true
-                    !isCurrentTargetStillActive && anyStillActive && scrollMax > scrollTargetIndex -> true
+                    scrollTargetIndex == -1 -> true
+                    !isCurrentTargetStillActive && anyStillActive && scrollMax != scrollTargetIndex -> true
                     !isCurrentTargetStillActive && !anyStillActive && previousScrollActiveIndices.isNotEmpty() -> true
-                    scrollTargetIndex == -1 && anyStillActive -> true
-                    previousScrollActiveIndices.isEmpty() && anyStillActive && scrollMax > scrollTargetIndex -> true
+                    previousScrollActiveIndices.isEmpty() && anyStillActive && scrollMax != scrollTargetIndex -> true
                     else -> false
                 }
 
                 if (shouldScroll) {
                     val targetToScroll = when {
+                        (isSeeking || scrollTargetIndex == -1) && !anyStillActive -> {
+                            lines.indexOfLast { !it.isBackground && it.time <= effectivePosition }
+                                .coerceAtLeast(0)
+                        }
                         isSeeking -> scrollMax
                         !isCurrentTargetStillActive && anyStillActive -> scrollMax
                         !isCurrentTargetStillActive && !anyStillActive -> {
@@ -763,12 +771,15 @@ fun Lyrics(
                         }
                         else -> scrollMax
                     }
-                    if (targetToScroll != -1 && (isSeeking || targetToScroll > scrollTargetIndex)) {
+                    if (targetToScroll != -1 && (isSeeking || targetToScroll != scrollTargetIndex)) {
                         scrollTargetIndex = targetToScroll
+                        if (scrollMax == -1) {
+                            lastMainMaxSeen = targetToScroll
+                        }
                     }
                 }
                 
-                if (scrollMax > lastMainMaxSeen && scrollMax != -1) {
+                if (scrollMax != -1) {
                     lastMainMaxSeen = scrollMax
                 }
                 
@@ -795,25 +806,24 @@ fun Lyrics(
         } else if (lastPreviewTime != 0L) {
             delay(LyricsPreviewTime)
             lastPreviewTime = 0L
-            isAutoScrollEnabled = true
+            // Note: do NOT force isAutoScrollEnabled = true here — that caused
+            // auto-scroll to snap back after any manual scroll. Users must tap the
+            // "back to current line" button to re-enable auto-scroll.
         }
     }
 
     suspend fun performSmoothPageScroll(targetIndex: Int, duration: Int = 700) {
         isAnimating = true
         try {
-            val lookUpIndex = if (isLyricsProviderShown) targetIndex + 1 else targetIndex
+            val safeTarget = targetIndex.coerceAtLeast(0)
+            val lookUpIndex = if (isLyricsProviderShown) safeTarget + 1 else safeTarget
             val itemInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == lookUpIndex }
             if (itemInfo != null) {
                 if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1) {
-                    val offset = if (useNewPlayerDesign) {
-                        val viewportHeight = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-                        val anchor = lazyListState.layoutInfo.viewportStartOffset + (viewportHeight * LYRICS_ANCHOR_RATIO).toInt()
-                        val itemCenter = itemInfo.offset + itemInfo.size / 2
-                        itemCenter - anchor
-                    } else {
-                        itemInfo.offset
-                    }
+                    val viewportHeight = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
+                    val anchor = lazyListState.layoutInfo.viewportStartOffset + (viewportHeight * anchorRatio).toInt()
+                    val itemCenter = itemInfo.offset + itemInfo.size / 2
+                    val offset = itemCenter - anchor
                     if (kotlin.math.abs(offset) > 4) {
                         lazyListState.animateScrollBy(
                             value = offset.toFloat(),
@@ -835,7 +845,7 @@ fun Lyrics(
                 }
             } else {
                 // Item not visible — jump to it so next cycle can animate from a visible position
-                lazyListState.scrollToItem(targetIndex)
+                lazyListState.scrollToItem(safeTarget)
             }
         } finally {
             isAnimating = false
@@ -886,6 +896,7 @@ fun Lyrics(
         modifier = modifier
             .fillMaxSize()
             .padding(bottom = 12.dp)
+            .clipToBounds()
     ) {
         val totalMaxHeight = maxHeight
         // Status UI for translation
@@ -1030,7 +1041,7 @@ fun Lyrics(
                     distanceFromCurrent = kotlin.math.abs(index - deferredCurrentLineIndex),
                     lyricsTextPosition = lyricsTextPosition,
                     textColor = textColor,
-                    showRomanized = currentSong?.romanizeLyrics == true && (
+                    showRomanized = romanizeLyrics && (
                             romanizeAllLyrics ||
                                     romanizeJapaneseLyrics ||
                                     romanizeKoreanLyrics ||
@@ -1086,17 +1097,27 @@ fun Lyrics(
                 modifier = Modifier.fillMaxSize().padding(bottom = 12.dp)
             ) {
                 val maxHeightPx = constraints.maxHeight.toFloat()
-                val anchorY = maxHeightPx * LYRICS_ANCHOR_RATIO
+                val metroAnchorRatio = if (isLandscape || useNewPlayerDesign) 0.5f else APPLE_MUSIC_ANCHOR_RATIO
+                val anchorY = maxHeightPx * metroAnchorRatio
                 val lineHeightPx = with(density) { LYRICS_ITEM_FALLBACK_HEIGHT_DP.toPx() }
                 val constraintLineHeightPx = with(density) { 120.dp.toPx() }
+                var previousActiveListIndex by remember(lyrics, lines) { mutableIntStateOf(activeListIndex) }
+                val scrollingDown = activeListIndex >= previousActiveListIndex
+                LaunchedEffect(activeListIndex) {
+                    previousActiveListIndex = activeListIndex
+                }
 
-                val positions = remember(itemHeights.toMap(), activeListIndex, mergedLyricsList) {
+                val positions = remember(itemHeights.toMap(), activeListIndex, mergedLyricsList, useNewPlayerDesign) {
                     val map = mutableMapOf<Int, Float>()
                     if (activeListIndex == -1 || mergedLyricsList.isEmpty()) return@remember map
                     
-                    map[activeListIndex] = 0f
-                    var currentY = 0f
                     val indicatorHeightPx = with(density) { 72.dp.toPx() }
+                    val activeItem = mergedLyricsList[activeListIndex]
+                    val activeHeight = itemHeights[activeListIndex]?.toFloat()
+                        ?: (if (activeItem is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx)
+                    val activeTopOffset = if (useNewPlayerDesign) -activeHeight / 2f else 0f
+                    map[activeListIndex] = activeTopOffset
+                    var currentY = activeTopOffset
                     for (i in activeListIndex - 1 downTo 0) {
                         val item = mergedLyricsList[i]
                         val height = itemHeights[i]?.toFloat() ?: (if (item is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx)
@@ -1104,7 +1125,7 @@ fun Lyrics(
                         currentY -= (height + if (noGap) 0f else with(density) { LYRICS_ITEM_GAP_DP.toPx() })
                         map[i] = currentY
                     }
-                    currentY = 0f
+                    currentY = activeTopOffset
                     for (i in activeListIndex until mergedLyricsList.size - 1) {
                         val currentItem = mergedLyricsList[i]
                         val nextItem = mergedLyricsList[i + 1]
@@ -1145,6 +1166,8 @@ fun Lyrics(
 
                 val scrollClampMin = minOf(minOffset, maxOffset)
                 val scrollClampMax = maxOf(minOffset, maxOffset)
+                val currentClampMin by rememberUpdatedState(scrollClampMin)
+                val currentClampMax by rememberUpdatedState(scrollClampMax)
 
                 LaunchedEffect(scrollClampMin, scrollClampMax) {
                     if (userManualOffset < scrollClampMin || userManualOffset > scrollClampMax) {
@@ -1154,16 +1177,16 @@ fun Lyrics(
 
                 LaunchedEffect(isAutoScrollEnabled, mergedLyricsList.size) {
                     if (isAutoScrollEnabled) {
+                        flingJob?.cancel()
+                        flingJob = null
                         val start = userManualOffset
                         if (kotlin.math.abs(start) < 1f) {
                             userManualOffset = 0f
                             return@LaunchedEffect
                         }
                         val anim = androidx.compose.animation.core.Animatable(start)
-                        var lastValue = start
-                        anim.animateTo(0f, tween((kotlin.math.abs(start) / 4f).toInt().coerceIn(200, 600), easing = FastOutSlowInEasing)) {
-                            userManualOffset += (value - lastValue)
-                            lastValue = value
+                        anim.animateTo(0f, tween((kotlin.math.abs(start) / 4f).toInt().coerceIn(200, 600), easing = METRO_LYRICS_SCROLL_EASING)) {
+                            userManualOffset = value
                         }
                         userManualOffset = 0f
                     }
@@ -1172,7 +1195,10 @@ fun Lyrics(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .fadingEdge(top = LYRICS_FADE_TOP_DP, bottom = LYRICS_FADE_BOTTOM_DP)
+                        .fadingEdge(
+                            top = if (useNewPlayerDesign) LYRICS_FADE_TOP_DP else 48.dp,
+                            bottom = LYRICS_FADE_BOTTOM_DP
+                        )
                         .clipToBounds()
                         .pointerInput(Unit) {
                             coroutineScope {
@@ -1187,17 +1213,19 @@ fun Lyrics(
                                         val dragAmount = change.positionChange().y
                                         velocityTracker.addPosition(change.uptimeMillis, change.position)
                                         
+                                        val clampMin = currentClampMin
+                                        val clampMax = currentClampMax
                                         val newOffset = userManualOffset + dragAmount
-                                        if (newOffset in scrollClampMin..scrollClampMax) {
+                                        if (newOffset in clampMin..clampMax) {
                                             userManualOffset = newOffset
                                             dragConsumed = true
                                             change.consume()
                                         } else {
-                                            val overscroll = if (newOffset < scrollClampMin) newOffset - scrollClampMin else newOffset - scrollClampMax
+                                            val overscroll = if (newOffset < clampMin) newOffset - clampMin else newOffset - clampMax
                                             val friction = 0.35f / (1f + kotlin.math.abs(overscroll) / 300f)
                                             userManualOffset = (userManualOffset + dragAmount * friction).coerceIn(
-                                                scrollClampMin - 150f,
-                                                scrollClampMax + 150f
+                                                clampMin - 150f,
+                                                clampMax + 150f
                                             )
                                             change.consume()
                                         }
@@ -1215,10 +1243,12 @@ fun Lyrics(
                                                 initialVelocity = velocity
                                             )
                                             animState.animateDecay(decayAnimSpec) {
-                                                if (value in scrollClampMin..scrollClampMax) {
+                                                val clampMin = currentClampMin
+                                                val clampMax = currentClampMax
+                                                if (value in clampMin..clampMax) {
                                                     userManualOffset = value
                                                 } else {
-                                                    val target = value.coerceIn(scrollClampMin, scrollClampMax)
+                                                    val target = value.coerceIn(clampMin, clampMax)
                                                     cancelAnimation()
                                                     launch {
                                                         androidx.compose.animation.core.Animatable(userManualOffset).animateTo(
@@ -1235,12 +1265,14 @@ fun Lyrics(
                                             }
                                         }
                                     } else {
-                                        if (userManualOffset < scrollClampMin || userManualOffset > scrollClampMax) {
-                                            val target = userManualOffset.coerceIn(scrollClampMin, scrollClampMax)
+                                        val clampMin = currentClampMin
+                                        val clampMax = currentClampMax
+                                        if (userManualOffset < clampMin || userManualOffset > clampMax) {
+                                            val target = userManualOffset.coerceIn(clampMin, clampMax)
                                             flingJob = launch {
                                                 androidx.compose.animation.core.Animatable(userManualOffset).animateTo(
                                                     targetValue = target,
-                                                    animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                                    animationSpec = tween(300, easing = METRO_LYRICS_SCROLL_EASING)
                                                 ) {
                                                     userManualOffset = value
                                                 }
@@ -1275,7 +1307,11 @@ fun Lyrics(
 
                     mergedLyricsList.forEachIndexed { listIndex, listItem ->
                         key(listItem) {
-                            val distance = kotlin.math.abs(listIndex - activeListIndex)
+                            val directionalSteps = if (scrollingDown) {
+                                (listIndex - activeListIndex).coerceAtLeast(0)
+                            } else {
+                                (activeListIndex - listIndex).coerceAtLeast(0)
+                            }
                             val targetOffset = anchorY + (positions[listIndex] ?: ((listIndex - activeListIndex) * lineHeightPx))
                             
                             val frozenOffset = remember { androidx.compose.runtime.mutableFloatStateOf(targetOffset) }
@@ -1289,7 +1325,11 @@ fun Lyrics(
                                 targetValue = if (isAutoScrollEnabled) targetOffset else frozenOffset.floatValue,
                                 animationSpec = if (isInitialLayout || !isAutoScrollEnabled) snap() 
                                                 else {
-                                                    tween(750, (distance * LYRICS_STAGGER_DELAY_PER_DISTANCE).coerceAtMost(LYRICS_STAGGER_DELAY_MAX_MS), FastOutSlowInEasing)
+                                                    tween(
+                                                        durationMillis = 750,
+                                                        delayMillis = (directionalSteps * LYRICS_STAGGER_DELAY_PER_DISTANCE).coerceAtMost(LYRICS_STAGGER_DELAY_MAX_MS),
+                                                        easing = FastOutSlowInEasing
+                                                    )
                                                 },
                                 label = "lyricStaggeredOffset_$listIndex"
                             )
@@ -1345,7 +1385,7 @@ fun Lyrics(
 
             val displayLines = remember(lines, lyricsAnimationStyle, isSynced) {
                 if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1 && isSynced) {
-                    lines.withInstrumentalGaps()
+                    lines.filterNot { it === LyricsEntry.HEAD_LYRICS_ENTRY }.withInstrumentalGaps()
                 } else {
                     lines
                 }
@@ -1358,18 +1398,18 @@ fun Lyrics(
                 lineAlignments.any { it == LyricAlignment.End }
             }
 
-            val activeRows by remember(displayLines, isSynced) {
+            val activeRows by remember(displayLines, isSynced, lyricClock) {
                 derivedStateOf {
                     if (!isSynced) emptyList() else activeLyricRows(displayLines, lyricClock.longValue)
                 }
             }
-            val scrollLine = activeRows.firstOrNull() ?: -1
-            val leadLine by remember(displayLines, isSynced) {
+            val scrollLine = focusRowFor(displayLines, activeRows)
+            val leadLine by remember(displayLines, isSynced, lyricClock) {
                 derivedStateOf {
                     if (!isSynced) -1
                     else {
                         val now = lyricClock.longValue
-                        activeLyricRows(displayLines, now + scrollLead(displayLines, now)).firstOrNull() ?: -1
+                        focusRowFor(displayLines, activeLyricRows(displayLines, now + scrollLead(displayLines, now)))
                     }
                 }
             }
@@ -1386,34 +1426,55 @@ fun Lyrics(
                 ) { value, _ -> since.floatValue = value }
             }
 
-            LaunchedEffect(focusLine, showLyrics, isAutoScrollEnabled, isPlaying, displayLines, useNewPlayerDesign, isLyricsProviderShown) {
+            var placed by remember(currentSong?.id) { mutableStateOf(false) }
+
+            LaunchedEffect(focusLine, showLyrics, isAutoScrollEnabled, isPlaying, displayLines, anchorRatio, isLyricsProviderShown) {
                 if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1 &&
                     isSynced && isAutoScrollEnabled && showLyrics && focusLine >= 0 && focusLine in displayLines.indices
                 ) {
+                    snapshotFlow { lazyListState.layoutInfo }.first {
+                        it.viewportSize.height > 0 && it.beforeContentPadding > 0
+                    }
                     val targetIndex = if (isLyricsProviderShown) focusLine + 1 else focusLine
                     val visible = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
-                    if (visible != null) {
-                        val span = scrollLead(displayLines, lyricClock.longValue).toInt()
-                        val distance = if (useNewPlayerDesign) {
-                            val viewportHeight = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-                            val anchor = lazyListState.layoutInfo.viewportStartOffset + (viewportHeight * LYRICS_ANCHOR_RATIO).toInt()
-                            val itemCenter = visible.offset + visible.size / 2
-                            (itemCenter - anchor).toFloat()
-                        } else {
-                            visible.offset.toFloat()
+                    val anchorDistance: (Int, Int) -> Float = { itemOffset, itemSize ->
+                        val info = lazyListState.layoutInfo
+                        val viewportHeight = info.viewportEndOffset - info.viewportStartOffset
+                        val anchor = info.viewportStartOffset + (viewportHeight * anchorRatio).toInt()
+                        (itemOffset + itemSize / 2 - anchor).toFloat()
+                    }
+                    when {
+                        !placed -> {
+                            lazyListState.scrollToItem(targetIndex, scrollOffset = 0)
+                            lazyListState.layoutInfo.visibleItemsInfo
+                                .firstOrNull { it.index == targetIndex }
+                                ?.let { lazyListState.scrollBy(anchorDistance(it.offset, it.size)) }
+                            placed = true
                         }
-                        if (kotlin.math.abs(distance) > 4) {
-                            run = ScrollRun(run.id + 1, distance, span)
-                            lazyListState.animateScrollBy(
-                                value = distance,
-                                animationSpec = tween(durationMillis = span, easing = LYRIC_EASING)
-                            )
+                        visible != null -> {
+                            val span = scrollLead(displayLines, lyricClock.longValue).toInt()
+                            val distance = anchorDistance(visible.offset, visible.size)
+                            if (kotlin.math.abs(distance) > 4) {
+                                run = ScrollRun(run.id + 1, distance, span)
+                                lazyListState.animateScrollBy(
+                                    value = distance,
+                                    animationSpec = tween(durationMillis = span, easing = LYRIC_EASING)
+                                )
+                            }
                         }
-                    } else {
-                        if (useNewPlayerDesign) {
+                        else -> {
                             lazyListState.animateScrollToItem(targetIndex, scrollOffset = 0)
-                        } else {
-                            lazyListState.animateScrollToItem(targetIndex, scrollOffset = 0)
+                            lazyListState.layoutInfo.visibleItemsInfo
+                                .firstOrNull { it.index == targetIndex }
+                                ?.let {
+                                    val distance = anchorDistance(it.offset, it.size)
+                                    if (kotlin.math.abs(distance) > 4) {
+                                        lazyListState.animateScrollBy(
+                                            value = distance,
+                                            animationSpec = tween(durationMillis = LYRIC_SETTLE_MS, easing = LYRIC_EASING)
+                                        )
+                                    }
+                                }
                         }
                     }
                 }
@@ -1421,22 +1482,16 @@ fun Lyrics(
 
             LazyColumn(
             state = lazyListState,
+            verticalArrangement = Arrangement.spacedBy(
+                if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1) 6.dp else 0.dp
+            ),
             contentPadding = if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1) {
-                if (useNewPlayerDesign) {
-                    PaddingValues(
-                        top = totalMaxHeight * LYRICS_ANCHOR_RATIO,
-                        bottom = totalMaxHeight * (1f - LYRICS_ANCHOR_RATIO),
-                        start = 0.dp,
-                        end = 0.dp,
-                    )
-                } else {
-                    PaddingValues(
-                        top = 40.dp - GLOW_ROOM,
-                        bottom = totalMaxHeight * 0.8f,
-                        start = 0.dp,
-                        end = 0.dp,
-                    )
-                }
+                PaddingValues(
+                    top = totalMaxHeight * anchorRatio,
+                    bottom = totalMaxHeight * (1f - anchorRatio),
+                    start = 0.dp,
+                    end = 0.dp,
+                )
             } else {
                 WindowInsets.systemBars
                     .only(WindowInsetsSides.Top)
@@ -1444,7 +1499,7 @@ fun Lyrics(
                     .asPaddingValues()
             },
             modifier = Modifier
-                .fadingEdge(vertical = 64.dp)
+                .fadingEdge(vertical = 32.dp)
                 .nestedScroll(remember {
                     object : NestedScrollConnection {
                         override fun onPostScroll(
@@ -1519,7 +1574,7 @@ fun Lyrics(
                 ) { index, item ->
                     val isSelected = selectedIndices.contains(index)
                     if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1) {
-                        val showRomanized = (currentSong?.romanizeLyrics != false) && (
+                        val showRomanized = romanizeLyrics && (
                                 romanizeAllLyrics ||
                                         romanizeJapaneseLyrics ||
                                         romanizeKoreanLyrics ||
@@ -1554,8 +1609,7 @@ fun Lyrics(
                             }
                         }
 
-                        val isLineAnimating = lyricLine.isWordSynced && (lyricClock.longValue in lyricLine.animatesFromMs..lyricLine.animatesUntilMs)
-                        val isActive = isSynced && (index in activeRows || isLineAnimating)
+                        val isActive = isSynced && index in activeRows
                         val offset = if (scrollLine < 0) 0 else index - scrollLine
                         val distanceFromCurrent = kotlin.math.abs(offset)
                         val sung = offset < 0
@@ -1591,14 +1645,16 @@ fun Lyrics(
 
                         val behind = if (run.delta >= 0f) index - focusLine else focusLine - index
                         val staggerDelay = behind.coerceIn(0, STAGGER_STEPS) * STAGGER_FRACTION * run.durationMs
-                        val rowTranslationY = if (staggerDelay <= 0f) {
-                            0f
-                        } else {
-                            val elapsed = since.floatValue
-                            run.delta * (
-                                LYRIC_EASING.transform((elapsed / run.durationMs).coerceIn(0f, 1f)) -
-                                LYRIC_EASING.transform(((elapsed - staggerDelay) / run.durationMs).coerceIn(0f, 1f))
-                            )
+                        val staggerModifier = Modifier.graphicsLayer {
+                            translationY = if (staggerDelay <= 0f) {
+                                0f
+                            } else {
+                                val elapsed = since.floatValue
+                                run.delta * (
+                                    LYRIC_EASING.transform((elapsed / run.durationMs).coerceIn(0f, 1f)) -
+                                    LYRIC_EASING.transform(((elapsed - staggerDelay) / run.durationMs).coerceIn(0f, 1f))
+                                )
+                            }
                         }
 
                         val interaction = remember { MutableInteractionSource() }
@@ -1644,36 +1700,32 @@ fun Lyrics(
 
                         if (item.isInstrumental) {
                             val until = displayLines.getOrNull(index + 1)?.time ?: (item.time + 4000L)
-                            InstrumentalCookieIndicator(
-                                timeMs = item.time,
-                                untilMs = until,
-                                isActive = isActive,
-                                clock = lyricClock,
-                                color = expressiveAccent,
-                                lineAlpha = animatedAlpha,
-                                blurRadius = animatedBlur,
-                                glowRoom = GLOW_ROOM,
-                                alignment = agentAlignment,
-                                modifier = Modifier.graphicsLayer {
-                                    this.translationY = rowTranslationY
-                                },
-                                onSeek = {
-                                    if (isSynced && changeLyrics && !isGuest) {
-                                        val lyricsOffsetVal = currentSong?.song?.lyricsOffset ?: 0
-                                        playerConnection.seekTo((item.time - lyricsOffsetVal).coerceAtLeast(0))
-                                        isAutoScrollEnabled = true
-                                        scope.launch {
-                                            val targetIndex = if (isLyricsProviderShown) index + 1 else index
-                                            if (useNewPlayerDesign) {
+                            if (until - item.time >= MIN_GAP_MS) {
+                                InstrumentalCookieIndicator(
+                                    timeMs = item.time,
+                                    untilMs = until,
+                                    isActive = isActive,
+                                    clock = lyricClock,
+                                    color = expressiveAccent,
+                                    lineAlpha = animatedAlpha,
+                                    blurRadius = animatedBlur,
+                                    glowRoom = GLOW_ROOM,
+                                    alignment = agentAlignment,
+                                    modifier = staggerModifier,
+                                    onSeek = {
+                                        if (isSynced && changeLyrics && !isGuest) {
+                                            val lyricsOffsetVal = currentSong?.song?.lyricsOffset ?: 0
+                                            playerConnection.seekTo((item.time - lyricsOffsetVal).coerceAtLeast(0))
+                                            isAutoScrollEnabled = true
+                                            scope.launch {
+                                                val targetIndex = if (isLyricsProviderShown) index + 1 else index
                                                 lazyListState.animateScrollToItem(targetIndex, scrollOffset = 0)
-                                            } else {
-                                                lazyListState.scrollToItem(index = targetIndex)
                                             }
+                                            lastPreviewTime = 0L
                                         }
-                                        lastPreviewTime = 0L
                                     }
-                                }
-                            )
+                                )
+                            }
                             return@itemsIndexed
                         }
 
@@ -1694,7 +1746,8 @@ fun Lyrics(
                                 this.scaleY = scale
                                 this.transformOrigin = transformOrigin
                                 this.alpha = animatedAlpha
-                                this.translationY = rowTranslationY
+                                // translationY lives on the outer Box so it doesn't fight
+                                // AnimatedVisibility's expandVertically clip region
                             }
                             .blur(animatedBlur, BlurredEdgeTreatment.Unbounded)
                             .clip(RoundedCornerShape(10.dp))
@@ -1719,14 +1772,10 @@ fun Lyrics(
                                             val targetIndex = if (isLyricsProviderShown) index + 1 else index
                                             val itemInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
                                             if (itemInfo != null) {
-                                                val offset = if (useNewPlayerDesign) {
-                                                    val viewportHeight = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-                                                    val anchor = lazyListState.layoutInfo.viewportStartOffset + (viewportHeight * LYRICS_ANCHOR_RATIO).toInt()
-                                                    val itemCenter = itemInfo.offset + itemInfo.size / 2
-                                                    (itemCenter - anchor).toFloat()
-                                                } else {
-                                                    itemInfo.offset.toFloat()
-                                                }
+                                                val viewportHeight = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
+                                                val anchor = lazyListState.layoutInfo.viewportStartOffset + (viewportHeight * anchorRatio).toInt()
+                                                val itemCenter = itemInfo.offset + itemInfo.size / 2
+                                                val offset = (itemCenter - anchor).toFloat()
                                                 if (kotlin.math.abs(offset) > 4) {
                                                     lazyListState.animateScrollBy(
                                                         value = offset,
@@ -1734,11 +1783,7 @@ fun Lyrics(
                                                     )
                                                 }
                                             } else {
-                                                if (useNewPlayerDesign) {
-                                                    lazyListState.animateScrollToItem(targetIndex, scrollOffset = 0)
-                                                } else {
-                                                    lazyListState.scrollToItem(index = targetIndex)
-                                                }
+                                                lazyListState.animateScrollToItem(targetIndex, scrollOffset = 0)
                                             }
                                         }
                                         lastPreviewTime = 0L
@@ -1768,19 +1813,22 @@ fun Lyrics(
                             else -> Alignment.CenterStart
                         }
 
-                        val lineTextColor = if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1) Color.White else textColor
+                        val lineTextColor = textColor
 
                         val pairedMainIndex = remember(displayLines, index) {
                             (index - 1 downTo 0).firstOrNull { !displayLines[it].isBackground && !displayLines[it].isInstrumental } ?: -1
                         }
                         val bgVisible = !item.isBackground || isSelectionModeActive ||
-                            (index in activeRows || index == focusLine || isLineAnimating) ||
+                            (index in activeRows || index == focusLine) ||
                             (pairedMainIndex != -1 && (pairedMainIndex in activeRows || pairedMainIndex == focusLine))
+                        val closeDelayMs = if (item.isBackground && index < focusLine) run.durationMs else 0
 
                         AnimatedVisibility(
                             visible = bgVisible,
                             enter = fadeIn(tween(280)) + expandVertically(tween(320, easing = LYRIC_EASING)),
-                            exit = fadeOut(tween(280)) + shrinkVertically(tween(320, easing = LYRIC_EASING))
+                            exit = fadeOut(tween(280, delayMillis = closeDelayMs)) +
+                                shrinkVertically(tween(320, delayMillis = closeDelayMs, easing = LYRIC_EASING)),
+                            modifier = staggerModifier
                         ) {
                             Column(
                                 modifier = itemModifier,
@@ -1839,7 +1887,7 @@ fun Lyrics(
                                     val position = drawnAt()
                                     when {
                                         position >= lyricLine.endMs -> drawContent()
-                                        position <= lyricLine.timeMs -> Unit
+                                        position < lyricLine.animatesFromMs -> Unit
                                         else -> layout?.let {
                                             sweepTo(it, lyricLine.revealedChars(position), lyricLine.sweepSpans, isActive)
                                         }
@@ -1847,10 +1895,15 @@ fun Lyrics(
                                 }
 
                                 val isPureBacking = item.isBackground || (lyricLine.text.trim().startsWith("(") && lyricLine.text.trim().endsWith(")"))
+                                val hasIndic = lyricLine.text.any { it in '\u0900'..'\u0DFF' }
 
                                 val lyricStyle = MaterialTheme.typography.headlineLarge.copy(
                                     fontSize = if (isPureBacking) BACKING_FONT_SIZE else if (isSynced) SYNCED_FONT_SIZE else UNSYNCED_FONT_SIZE,
-                                    lineHeight = if (isPureBacking) BACKING_LINE_HEIGHT else if (isSynced) SYNCED_LINE_HEIGHT else UNSYNCED_LINE_HEIGHT,
+                                    lineHeight = when {
+                                        isPureBacking -> if (hasIndic) INDIC_BACKING_LINE_HEIGHT else BACKING_LINE_HEIGHT
+                                        isSynced -> if (hasIndic) INDIC_SYNCED_LINE_HEIGHT else SYNCED_LINE_HEIGHT
+                                        else -> if (hasIndic) INDIC_UNSYNCED_LINE_HEIGHT else UNSYNCED_LINE_HEIGHT
+                                    },
                                     fontStyle = if (isPureBacking) FontStyle.Italic else FontStyle.Normal,
                                     fontWeight = FontWeight.ExtraBold,
                                     textAlign = agentTextAlign,
@@ -1973,16 +2026,21 @@ fun Lyrics(
                             } else {
                                 // ── Non-word-synced line (Apple Music whole sentence highlight) ──────
                                 val sentenceAlpha by animateFloatAsState(
-                                    targetValue = if (isActive) 1f else UNSUNG_ALPHA,
+                                    targetValue = if (!isSynced || isActive) 1f else UNSUNG_ALPHA,
                                     animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
                                     label = "sentenceAlpha"
                                 )
 
                                 val isPureBacking = item.isBackground || (mainText.trim().startsWith("(") && mainText.trim().endsWith(")"))
+                                val hasIndic = mainText.any { it in '\u0900'..'\u0DFF' }
 
                                 val lyricStyle = MaterialTheme.typography.headlineLarge.copy(
                                     fontSize = if (isPureBacking) BACKING_FONT_SIZE else if (isSynced) SYNCED_FONT_SIZE else UNSYNCED_FONT_SIZE,
-                                    lineHeight = if (isPureBacking) BACKING_LINE_HEIGHT else if (isSynced) SYNCED_LINE_HEIGHT else UNSYNCED_LINE_HEIGHT,
+                                    lineHeight = when {
+                                        isPureBacking -> if (hasIndic) INDIC_BACKING_LINE_HEIGHT else BACKING_LINE_HEIGHT
+                                        isSynced -> if (hasIndic) INDIC_SYNCED_LINE_HEIGHT else SYNCED_LINE_HEIGHT
+                                        else -> if (hasIndic) INDIC_UNSYNCED_LINE_HEIGHT else UNSYNCED_LINE_HEIGHT
+                                    },
                                     fontStyle = if (isPureBacking) FontStyle.Italic else FontStyle.Normal,
                                     fontWeight = FontWeight.ExtraBold,
                                     textAlign = agentTextAlign,
@@ -2074,95 +2132,6 @@ fun Lyrics(
                         }
                     }
                     return@itemsIndexed
-                    } else if (lyricsAnimationStyle == LyricsAnimationStyle.METRO_LYRICS) {
-                        val currentLineTime = if (displayedCurrentLineIndex >= 0 && displayedCurrentLineIndex < lines.size) {
-                            lines[displayedCurrentLineIndex].time
-                        } else -1L
-                        val isLineAtSameTime = item.time == currentLineTime
-                        val isActiveByIndex = index == displayedCurrentLineIndex
-                        val isActiveByTime = isLineAtSameTime && displayedCurrentLineIndex >= 0
-
-                        val pairedMainLineIndex = if (item.isBackground) (index - 1 downTo 0).firstOrNull { lines.getOrNull(it)?.isBackground == false } ?: -1 else -1
-                        val isInGapWithMain = if (item.isBackground && pairedMainLineIndex != -1) {
-                            val pairedMainLine = lines[pairedMainLineIndex]
-                            effectivePlaybackPosition >= pairedMainLine.time && effectivePlaybackPosition <= item.time
-                        } else false
-                        val bgVisible = !item.isBackground || (activeLineIndices.contains(pairedMainLineIndex) || activeLineIndices.contains(index) || isInGapWithMain)
-
-                        MetroLyricsLine(
-                            entry = item,
-                            nextEntryTime = lines.getOrNull(index + 1)?.time,
-                            effectivePlaybackPosition = effectivePlaybackPosition,
-                            lyricsOffset = lyricsOffset,
-                            isSynced = isSynced,
-                            isActive = isActiveByIndex || isActiveByTime,
-                            distanceFromCurrent = kotlin.math.abs(index - displayedCurrentLineIndex),
-                            lyricsTextPosition = lyricsTextPosition,
-                            textColor = textColor,
-                            showRomanized = currentSong?.romanizeLyrics == true && (
-                                    romanizeAllLyrics ||
-                                            romanizeJapaneseLyrics ||
-                                            romanizeKoreanLyrics ||
-                                            romanizeRussianLyrics ||
-                                            romanizeUkrainianLyrics ||
-                                            romanizeSerbianLyrics ||
-                                            romanizeBulgarianLyrics ||
-                                            romanizeBelarusianLyrics ||
-                                            romanizeKyrgyzLyrics ||
-                                            romanizeMacedonianLyrics ||
-                                            romanizeChineseLyrics ||
-                                            romanizeHindiLyrics ||
-                                            romanizePunjabiLyrics ||
-                                            romanizeMalayalamLyrics),
-                            showTranslated = hasActiveTranslations,
-                            isAutoScrollActive = isAutoScrollEnabled,
-                            isSelectionModeActive = isSelectionModeActive,
-                            isSelected = isSelected,
-                            expressiveAccent = expressiveAccent,
-                            bgVisible = bgVisible,
-                            onClick = {
-                                if (isSelectionModeActive) {
-                                    if (isSelected) {
-                                        selectedIndices.remove(index)
-                                        if (selectedIndices.isEmpty()) isSelectionModeActive = false
-                                    } else {
-                                        if (selectedIndices.size < maxSelectionLimit) selectedIndices.add(index)
-                                        else showMaxSelectionToast = true
-                                    }
-                                } else if (isSynced && changeLyrics && !isGuest) {
-                                    val lyricsOffset = currentSong?.song?.lyricsOffset ?: 0
-                                    playerConnection.seekTo((item.time - lyricsOffset).coerceAtLeast(0))
-                                    scope.launch {
-                                        lazyListState.scrollToItem(index = index)
-                                        val itemInfo = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-                                        if (itemInfo != null) {
-                                            val viewportHeight = lazyListState.layoutInfo.viewportEndOffset - lazyListState.layoutInfo.viewportStartOffset
-                                            val center = lazyListState.layoutInfo.viewportStartOffset + (viewportHeight / 2)
-                                            val itemCenter = itemInfo.offset + itemInfo.size / 2
-                                            val offset = itemCenter - center
-                                            if (kotlin.math.abs(offset) > 10) {
-                                                lazyListState.animateScrollBy(
-                                                    value = offset.toFloat(),
-                                                    animationSpec = tween(durationMillis = 1500)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    lastPreviewTime = 0L
-                                }
-                            },
-                            onLongClick = {
-                                if (!isSelectionModeActive) {
-                                    isSelectionModeActive = true
-                                    selectedIndices.add(index)
-                                } else if (!isSelected && selectedIndices.size < maxSelectionLimit) {
-                                    selectedIndices.add(index)
-                                } else if (!isSelected) {
-                                    showMaxSelectionToast = true
-                                }
-                            }
-                        )
-                        return@itemsIndexed
                     }
                     val itemModifier = Modifier
                         .fillMaxWidth()
@@ -2189,6 +2158,7 @@ fun Lyrics(
                                     // Professional seek action with smooth animation
                                     val lyricsOffset = currentSong?.song?.lyricsOffset ?: 0
                                     playerConnection.seekTo((item.time - lyricsOffset).coerceAtLeast(0))
+                                    isAutoScrollEnabled = true
                                     // Smooth slow scroll when clicking on lyrics (3 seconds)
                                     scope.launch {
                                         // First scroll to the clicked item without animation
@@ -2392,7 +2362,7 @@ fun Lyrics(
                                 lineHeight = (lyricsTextSize * lyricsLineSpacing.coerceAtMost(1.3f)).sp
                             )
                         }
-                        if (currentSong?.romanizeLyrics == true
+                        if (romanizeLyrics
                             && (romanizeAllLyrics ||
                                     romanizeJapaneseLyrics ||
                                     romanizeKoreanLyrics ||
@@ -2514,8 +2484,13 @@ fun Lyrics(
                     onClick = {
                         if (selectedIndices.isNotEmpty()) {
                             val sortedIndices = selectedIndices.sorted()
+                            val shareSourceLines = if (lyricsAnimationStyle == LyricsAnimationStyle.VIVIMUSIC_1 && isSynced) {
+                                lines.filterNot { it === LyricsEntry.HEAD_LYRICS_ENTRY }.withInstrumentalGaps()
+                            } else {
+                                lines
+                            }
                             val selectedLyricsText = sortedIndices
-                                .mapNotNull { lines.getOrNull(it)?.text }
+                                .mapNotNull { shareSourceLines.getOrNull(it)?.text }
                                 .joinToString("\n")
 
                             if (selectedLyricsText.isNotBlank()) {
@@ -2986,8 +2961,8 @@ private const val PRESSED_SCALE = 0.96f
 private const val GLOW_ALPHA = 0.62f
 private val GLOW_ROOM = 10.dp
 
-private const val STAGGER_STEPS = 4
-private const val STAGGER_FRACTION = 0.08f
+private const val STAGGER_STEPS = 3
+private const val STAGGER_FRACTION = 0.06f
 
 private class ScrollRun(val id: Int, val delta: Float, val durationMs: Int) {
     val spanMs: Float get() = durationMs * (1f + STAGGER_FRACTION * STAGGER_STEPS)
@@ -2998,11 +2973,14 @@ private val LINE_FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
 
 private val SYNCED_FONT_SIZE = 34.sp
 private val SYNCED_LINE_HEIGHT = 41.sp
+private val INDIC_SYNCED_LINE_HEIGHT = 46.sp
 private val UNSYNCED_FONT_SIZE = 30.sp
 private val UNSYNCED_LINE_HEIGHT = 38.sp
+private val INDIC_UNSYNCED_LINE_HEIGHT = 42.sp
 
 private val BACKING_FONT_SIZE = 23.sp
 private val BACKING_LINE_HEIGHT = 29.sp
+private val INDIC_BACKING_LINE_HEIGHT = 33.sp
 private const val BACKING_ALPHA = 0.72f
 
 private val SUB_LYRIC_FONT_SIZE = 20.sp
@@ -3014,27 +2992,52 @@ private const val SCROLL_LEAD_MIN_MS = 350L
 private const val SCROLL_LEAD_MAX_MS = 500L
 
 private fun activeLyricRows(lines: List<LyricsEntry>, positionMs: Long): List<Int> {
-    val latest = lines.indexOfLast { it.time <= positionMs }
-    if (latest < 0) return emptyList()
-    return (0..latest).filter { index ->
+    val rawLatest = lines.indexOfLast { it.time <= positionMs }
+    if (rawLatest < 0) return emptyList()
+    // Keep the current main line anchored while its backing vocals play so
+    // line-synced main lyrics don't drop out of activeRows or lose focus.
+    val latestMain = lines.indexOfLast { it.time <= positionMs && !it.isBackground }
+        .takeIf { it >= 0 } ?: rawLatest
+    // Scan only a small window behind the current line. Scanning from 0 is O(N²) per
+    // frame and can mark multiple past lines active simultaneously (visible as the
+    // wrong line being highlighted). Two lines of lookback covers duet backing vocals.
+    val scanFrom = (latestMain - 2).coerceAtLeast(0)
+    return (scanFrom..rawLatest).filter { index ->
         val line = lines[index]
         val endMs = if (!line.words.isNullOrEmpty()) {
             (line.words.last().endTime * 1000).toLong()
         } else {
             lines.getOrNull(index + 1)?.time ?: (line.time + 4000L)
         }
-        index == latest || (!line.isInstrumental && line.time <= positionMs && positionMs < endMs)
+        index == latestMain || (!line.isInstrumental && line.time <= positionMs && positionMs < endMs)
     }
 }
 
+private fun focusRowFor(lines: List<LyricsEntry>, active: List<Int>): Int {
+    val latest = active.lastOrNull() ?: return -1
+    val latestTime = lines.getOrNull(latest)?.time ?: return latest
+    // Prefer the main line over a simultaneous/trailing backing line so the
+    // lead vocal stays anchored instead of being pushed toward the top bar.
+    val sameTimeMain = active.firstOrNull {
+        val entry = lines.getOrNull(it)
+        entry != null && entry.time == latestTime && !entry.isBackground
+    }
+    if (sameTimeMain != null) return sameTimeMain
+    val latestMain = active.lastOrNull { lines.getOrNull(it)?.isBackground == false }
+    if (latestMain != null) return latestMain
+    return active.firstOrNull { lines.getOrNull(it)?.time == latestTime } ?: latest
+}
+
 private fun scrollLead(lines: List<LyricsEntry>, positionMs: Long): Long {
-    val current = lines.indexOfLast { it.time <= positionMs }
+    val current = lines.indexOfLast { it.time <= positionMs && !it.isBackground }
+        .takeIf { it >= 0 } ?: lines.indexOfLast { it.time <= positionMs }
     if (current < 0) return SCROLL_LEAD_MIN_MS
-    val next = lines.getOrNull(current + 1) ?: return SCROLL_LEAD_MIN_MS
+    val next = (current + 1 until lines.size).firstOrNull { !lines[it].isBackground }?.let { lines[it] }
+        ?: return SCROLL_LEAD_MIN_MS
     val currentEnd = if (!lines[current].words.isNullOrEmpty()) {
         (lines[current].words!!.last().endTime * 1000).toLong()
     } else {
-        lines[current].time + 3000L
+        minOf(lines[current].time + 3000L, next.time)
     }
     val gap = next.time - currentEnd
     return gap.coerceIn(SCROLL_LEAD_MIN_MS, SCROLL_LEAD_MAX_MS)

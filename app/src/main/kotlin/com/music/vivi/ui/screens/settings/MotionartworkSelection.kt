@@ -140,6 +140,7 @@ fun MotionartworkSelection(
                         )
                     },
                     title = { Text(stringResource(R.string.canvas_source_auto)) },
+                    searchKey = R.string.canvas_source_auto,
                     description = { Text(stringResource(R.string.canvas_source_auto_desc)) },
                     enabled = canvasThumbnailAnimation,
                     onClick = { onMotionartworkSourceChange(MotionartworkSource.AUTO) }
@@ -153,6 +154,7 @@ fun MotionartworkSelection(
                         )
                     },
                     title = { Text(stringResource(R.string.canvas_source_apple_music)) },
+                    searchKey = R.string.canvas_source_apple_music,
                     description = { Text(stringResource(R.string.canvas_source_apple_music_desc)) },
                     enabled = canvasThumbnailAnimation,
                     onClick = { onMotionartworkSourceChange(MotionartworkSource.APPLE_MUSIC) }
@@ -166,6 +168,7 @@ fun MotionartworkSelection(
                         )
                     },
                     title = { Text(stringResource(R.string.canvas_source_vivimusic)) },
+                    searchKey = R.string.canvas_source_vivimusic,
                     description = { Text(stringResource(R.string.canvas_source_vivimusic_desc)) },
                     enabled = canvasThumbnailAnimation,
                     onClick = { onMotionartworkSourceChange(MotionartworkSource.VIVIMUSIC) }
@@ -179,6 +182,7 @@ fun MotionartworkSelection(
                         )
                     },
                     title = { Text(stringResource(R.string.canvas_source_tidal)) },
+                    searchKey = R.string.canvas_source_tidal,
                     description = { Text(stringResource(R.string.canvas_source_tidal_desc)) },
                     enabled = canvasThumbnailAnimation,
                     onClick = { onMotionartworkSourceChange(MotionartworkSource.TIDAL) }
@@ -194,6 +198,7 @@ fun MotionartworkSelection(
             items = listOf(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.canvas_load_only_wifi)) },
+                    searchKey = R.string.canvas_load_only_wifi,
                     description = { Text(stringResource(R.string.canvas_load_only_wifi_desc)) },
                     trailingContent = {
                         ModernSwitch(

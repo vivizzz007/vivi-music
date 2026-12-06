@@ -56,7 +56,7 @@ constructor(
 
         // Migration path: place the old preferred provider first in the default order
         val preferredEnum = preferences[PreferredLyricsProviderKey]
-            .toEnum(PreferredLyricsProvider.YOULYPLUS)
+            .toEnum(PreferredLyricsProvider.LRC_RED)
         val preferredName = LyricsProviderRegistry.getProviderNameForEnum(preferredEnum)
         val defaultOrder = LyricsProviderRegistry.getDefaultProviderOrder()
         val migratedOrder = listOf(preferredName) + defaultOrder.filter { it != preferredName }
@@ -140,8 +140,13 @@ constructor(
                             launch {
                                 try {
                                     withTimeoutOrNull(3500L) {
-                                        val result = if (provider.name == "LrcRed" && !resolvedIsrc.isNullOrBlank()) {
+                                        val isrcResult = if (provider.name == "LrcRed" && !resolvedIsrc.isNullOrBlank()) {
                                             LrcRedLyricsProvider.getLyricsByIsrc(resolvedIsrc)
+                                        } else null
+
+                                        // If ISRC lookup failed or wasn't attempted, fall back to regular search
+                                        val result = if (isrcResult != null && isrcResult.isSuccess) {
+                                            isrcResult
                                         } else {
                                             provider.getLyrics(
                                                 mediaMetadata.id,
@@ -226,7 +231,7 @@ constructor(
                                         if (index == 0) {
                                             deadline = minOf(deadline, System.currentTimeMillis() + 500L)
                                         } else {
-                                            deadline = minOf(deadline, System.currentTimeMillis() + 800L)
+                                            deadline = minOf(deadline, System.currentTimeMillis() + 2500L)
                                         }
                                     }
                                 } else {
@@ -308,6 +313,7 @@ constructor(
     ) {
         currentLyricsJob?.cancel()
 
+        // Independent cache key for getAllLyrics (separate from getLyrics's mediaMetadata.id key)
         val cacheKey = "$songArtists-$songTitle".replace(" ", "")
         cache.get(cacheKey)?.let { results ->
             results.forEach {

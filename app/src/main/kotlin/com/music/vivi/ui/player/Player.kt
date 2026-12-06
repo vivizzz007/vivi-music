@@ -104,6 +104,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -117,9 +118,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -160,10 +163,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -171,7 +177,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import coil3.size.Size as CoilSize
@@ -184,6 +193,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -197,6 +207,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
@@ -212,6 +223,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.Animatable
@@ -251,10 +263,11 @@ import com.music.vivi.extensions.SwipeGesture
 import com.music.vivi.extensions.togglePlayPause
 import com.music.vivi.extensions.toggleRepeatMode
 import com.music.vivi.extensions.move
+import com.music.vivi.extensions.restoreMediaItem
 import com.music.vivi.listentogether.RoomRole
 import com.music.vivi.models.MediaMetadata
 import com.music.vivi.playback.ExoDownloadService
-import com.music.vivi.vivimusic.getConnectedBluetoothDeviceName
+import com.music.vivi.vivimusic.rememberActiveBluetoothDeviceName
 import com.music.vivi.vivimusic.isBuds
 import com.music.vivi.vivimusic.isSpeaker
 import com.music.vivi.vivimusic.AudioDeviceBottomSheet
@@ -278,6 +291,7 @@ import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.theme.PlayerSliderColors
 import com.music.vivi.ui.utils.ShowMediaInfo
+import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.ui.utils.ShowOffsetDialog
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.utils.rememberEnumPreference
@@ -324,6 +338,10 @@ import com.music.vivi.constants.SpotifyCanvasEnabledKey
 import com.music.spotify.Spotify
 import com.music.spotify.SpotifyCanvasProvider
 import com.music.vivi.constants.CanvasLoadOnlyWifiKey
+import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
+import com.music.vivi.constants.HidePlayerStatusBarKey
+import com.music.vivi.constants.PlayerThumbnailShadowElevationKey
+import com.music.vivi.constants.ShowPlayerThumbnailShadowKey
 import com.music.vivi.extensions.metadata
 import com.music.vivi.extensions.removeWindow
 import timber.log.Timber
@@ -331,7 +349,7 @@ import com.music.vivi.ui.player.MotionartworkPlaybackCache
 import com.music.vivi.utils.isWifiConnected
 import com.music.vivi.utils.SpotifySessionManager
 import java.util.Locale
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun BottomSheetPlayer(
     state: BottomSheetState,
@@ -368,6 +386,8 @@ fun BottomSheetPlayer(
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
     val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
     val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
+    val showPlayerThumbnailShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
+    val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
         defaultValue = PlayerBackgroundStyle.LIVE_MESH
@@ -400,9 +420,27 @@ fun BottomSheetPlayer(
     val swipeLyrics by rememberPreference(SwipeLyricsKey, false)
     val enableLyricsThumbnailPlayPause by rememberPreference(EnableLyricsThumbnailPlayPauseKey, false)
     val isKeepScreenOn by rememberPreference(KeepScreenOn, false)
-    val keepScreenOn = isPlaying && isKeepScreenOn
+    val view = LocalView.current
+    val hidePlayerStatusBar by rememberPreference(HidePlayerStatusBarKey, false)
+    val shouldHideStatusBar = hidePlayerStatusBar && (state.isExpanded || state.progress >= 0.97f)
 
-    DisposableEffect(playerBackground, state.isExpanded, useDarkTheme, keepScreenOn) {
+    DisposableEffect(shouldHideStatusBar) {
+        val window = (view.context as? android.app.Activity)?.window
+        if (window != null && shouldHideStatusBar) {
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insetsController.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        onDispose {
+            if (window != null && shouldHideStatusBar) {
+                WindowCompat.getInsetsController(window, view)
+                    .show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+    }
+
+    DisposableEffect(playerBackground, state.isExpanded, useDarkTheme) {
         val window = (context as? android.app.Activity)?.window
         if (window != null && state.isExpanded) {
             WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
@@ -417,11 +455,6 @@ fun BottomSheetPlayer(
                     insetsController.isAppearanceLightStatusBars = !useDarkTheme
                 }
             }
-
-            if (keepScreenOn && state.isExpanded)
-                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            else
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         
         onDispose {
@@ -429,7 +462,6 @@ fun BottomSheetPlayer(
                 val insetsController = WindowCompat.getInsetsController(window, window.decorView)
 
                 insetsController.isAppearanceLightStatusBars = !useDarkTheme
-                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
     }
@@ -463,7 +495,10 @@ fun BottomSheetPlayer(
     // Listen Together state (reactive)
     val listenTogetherManager = LocalListenTogetherManager.current
     val listenTogetherRoleState = listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
+    val listenTogetherRoomState = listenTogetherManager?.roomState?.collectAsState()
     val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
+    val isInListenTogetherRoom = listenTogetherRoleState?.value != null && listenTogetherRoleState.value != RoomRole.NONE
+    val listenTogetherMemberCount = listenTogetherRoomState?.value?.users?.count { it.isConnected } ?: 0
     
     // Cast state - safely access castConnectionHandler to prevent crashes during service lifecycle changes
     val castHandler = remember(playerConnection) {
@@ -518,46 +553,8 @@ fun BottomSheetPlayer(
         playerConnection.service.addToQueueAutomix(automix[0], 0)
     }
 
-    val bluetoothDeviceName by produceState<String?>(initialValue = getConnectedBluetoothDeviceName(context)) {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                value = getConnectedBluetoothDeviceName(context)
-            }
-        }
-
-        val callback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            object : android.media.AudioDeviceCallback() {
-                override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) {
-                    value = getConnectedBluetoothDeviceName(context)
-                }
-                override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) {
-                    value = getConnectedBluetoothDeviceName(context)
-                }
-            }
-        } else null
-
-        val filter = IntentFilter().apply {
-            addAction(AudioManager.ACTION_HEADSET_PLUG)
-            addAction("android.bluetooth.adapter.action.STATE_CHANGED")
-            addAction("android.bluetooth.device.action.ACL_CONNECTED")
-            addAction("android.bluetooth.device.action.ACL_DISCONNECTED")
-            addAction("android.media.AUDIO_BECOMING_NOISY")
-        }
-        
-        context.registerReceiver(receiver, filter)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
-            audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
-        }
-        
-        awaitDispose {
-            context.unregisterReceiver(receiver)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && callback != null) {
-                audioManager.unregisterAudioDeviceCallback(callback)
-            }
-        }
-    }
+    val preferredDeviceId by playerConnection.service.preferredDeviceIdFlow.collectAsState()
+    val bluetoothDeviceName = rememberActiveBluetoothDeviceName(preferredDeviceId)
 
     var showAudioDeviceBottomSheet by remember { mutableStateOf(false) }
     var lastNonNullName by remember { mutableStateOf<String?>(null) }
@@ -726,6 +723,8 @@ fun BottomSheetPlayer(
     )
 
     val albumTitle = mediaMetadata?.album?.title
+    val motionArtworkCache = LocalPlayerConnection.current?.service?.motionArtworkCache
+    val maxMotionArtworkCacheSize by rememberPreference(MaxMotionArtworkCacheSizeKey, defaultValue = 512)
     var canvasArtwork by remember(mediaMetadata?.id, albumTitle) { mutableStateOf<Motionartwork?>(null) }
     var canvasFetchInFlight by remember(mediaMetadata?.id, albumTitle) { mutableStateOf(false) }
     var spotifyCanvasUrl by remember(mediaMetadata?.id, albumTitle) { mutableStateOf<String?>(null) }
@@ -783,7 +782,7 @@ fun BottomSheetPlayer(
         
         val cacheKey = "${item.id}:${motionartworkSource.name}"
         // Use cached artwork if available
-        MotionartworkPlaybackCache.get(cacheKey)?.let { cached ->
+        MotionartworkPlaybackCache.get(cacheKey, context)?.let { cached ->
             canvasArtwork = cached
             spotifyCanvasUrl = null // Prioritize Motionartwork, disable Spotify Canvas
             return@LaunchedEffect
@@ -859,7 +858,12 @@ fun BottomSheetPlayer(
             withContext(Dispatchers.Main) {
                 canvasArtwork = validated
                 if (validated != null) {
-                    MotionartworkPlaybackCache.put(cacheKey, validated)
+                    MotionartworkPlaybackCache.put(
+                        cacheKey,
+                        validated,
+                        context = context,
+                        persist = maxMotionArtworkCacheSize != 0,
+                    )
                     spotifyCanvasUrl = null // Prioritize Motionartwork, disable Spotify Canvas
                 }
                 canvasFetchInFlight = false
@@ -996,6 +1000,20 @@ fun BottomSheetPlayer(
         mutableStateOf(false)
     }
 
+    // Keep screen on in a single place so lyrics and player (even when paused) do not clear each other's flag
+    val shouldKeepScreenOn = state.isExpanded && (isKeepScreenOn || showInlineLyrics)
+    DisposableEffect(shouldKeepScreenOn) {
+        val window = (context as? android.app.Activity)?.window
+        if (shouldKeepScreenOn) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     var showInlineQueue by rememberSaveable {
         mutableStateOf(false)
     }
@@ -1071,6 +1089,9 @@ fun BottomSheetPlayer(
         targetValue = if (isCanvasActive && !showCanvasControls && !showInlineLyrics && !queueSheetState.isExpanded) 0f else 1f,
         label = "canvasControlsAlpha"
     )
+
+    // True when canvas controls are fully hidden — used to block touch events on faded controls
+    val canvasControlsBlocked = isCanvasActive && !showCanvasControls && !showInlineLyrics && !queueSheetState.isExpanded
 
     val bottomSheetBackgroundColor = when {
         useNewPlayerDesign && spotifyCanvasUrl != null -> Color.Black
@@ -1413,6 +1434,8 @@ fun BottomSheetPlayer(
                                                     videoUrl = canvasArtwork?.animatedTall ?: canvasArtwork?.animated ?: canvasArtwork?.videoUrl ?: "",
                                                     isPlaying = isPlaying,
                                                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                                                    videoCache = motionArtworkCache,
+                                                    cacheEnabled = maxMotionArtworkCacheSize != 0,
                                                     modifier = Modifier.fillMaxSize()
                                                 )
                                             }
@@ -1447,8 +1470,67 @@ fun BottomSheetPlayer(
         },
     ) {
         val density = LocalDensity.current
-        var trackInfoHeightDp by remember { mutableStateOf(56.dp) }
         val trackInfoSpacerHeight = 20.dp
+
+        val oldAudioOutputPill: @Composable (outputIconRes: Int, label: String, tintColor: Color) -> Unit = { outputIconRes, label, tintColor ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(CircleShape)
+                    .background(TextBackgroundColor.copy(alpha = 0.12f))
+                    .animateContentSize()
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .width(48.dp)
+                        .fillMaxHeight()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { showAudioDeviceBottomSheet = true }
+                        )
+                ) {
+                    Icon(
+                        painter = painterResource(outputIconRes),
+                        contentDescription = label,
+                        tint = tintColor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(TextBackgroundColor.copy(alpha = 0.20f))
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .widthIn(min = 52.dp)
+                        .fillMaxHeight()
+                        .background(TextBackgroundColor.copy(alpha = 0.14f))
+                        .padding(horizontal = 10.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.person),
+                        contentDescription = stringResource(R.string.listen_together),
+                        tint = textButtonColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = listenTogetherMemberCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = textButtonColor
+                    )
+                }
+            }
+        }
 
         val controlsContent: @Composable ColumnScope.(MediaMetadata) -> Unit = { mediaMetadata ->
             val trackInfoContent: @Composable () -> Unit = {
@@ -1464,11 +1546,6 @@ fun BottomSheetPlayer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = PlayerHorizontalPadding)
-                    .onSizeChanged { size ->
-                        if (size.height > 0) {
-                            trackInfoHeightDp = with(density) { size.height.toDp() }
-                        }
-                    }
                     .graphicsLayer { alpha = controlsHeaderAlpha },
             ) {
                 AnimatedContent(
@@ -1503,8 +1580,8 @@ fun BottomSheetPlayer(
                                             playerConnection.togglePlayPause()
                                         }
                                 ) {
-                                    val isYtThumbnail = remember(mediaMetadata.thumbnailUrl) {
-                                        mediaMetadata.thumbnailUrl?.let { it.contains("ytimg") || it.contains("/vi/") || it.contains("youtube.com") } == true
+                                    val isYtLetterboxed = remember(mediaMetadata.thumbnailUrl) {
+                                        isLetterboxedYtThumbnail(mediaMetadata.thumbnailUrl)
                                     }
                                     AsyncImage(
                                         model = mediaMetadata.thumbnailUrl,
@@ -1513,7 +1590,7 @@ fun BottomSheetPlayer(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .graphicsLayer {
-                                                if (cropAlbumArt && isYtThumbnail) {
+                                                if (cropAlbumArt && isYtLetterboxed) {
                                                     scaleX = 4f / 3f
                                                     scaleY = 4f / 3f
                                                 }
@@ -2533,9 +2610,18 @@ fun BottomSheetPlayer(
                             }
 
                             val currentBarHeight by animateDpAsState(
-                                targetValue = if (isDragging) 10.dp else 6.dp,
-                                animationSpec = tween(durationMillis = 150),
+                                targetValue = if (isDragging) 12.dp else 7.25.dp,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
                                 label = "volumeBarHeight"
+                            )
+
+                            val dragHighlightAlpha by animateFloatAsState(
+                                targetValue = if (isDragging) 1f else 0f,
+                                animationSpec = tween(durationMillis = 150),
+                                label = "volumeBarHighlight"
                             )
 
                             val iconColor = TextBackgroundColor.copy(alpha = 0.65f)
@@ -2586,21 +2672,70 @@ fun BottomSheetPlayer(
                                 val topY = (size.height - trackHeightPx) / 2f
                                 val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
                                 val fraction = (if (isCasting) castVolume else animatedVolume.value).coerceIn(0f, 1f)
-
-                                drawRoundRect(
-                                    color = TextBackgroundColor.copy(alpha = 0.22f),
-                                    topLeft = Offset(0f, topY),
-                                    size = Size(size.width, trackHeightPx),
-                                    cornerRadius = cornerRadius
-                                )
-
-                                if (fraction > 0f) {
-                                    drawRoundRect(
-                                        color = TextBackgroundColor,
-                                        topLeft = Offset(0f, topY),
-                                        size = Size((size.width * fraction).coerceIn(0f, size.width), trackHeightPx),
-                                        cornerRadius = cornerRadius
+                                val filled = (size.width * fraction).coerceIn(0f, size.width)
+                                val pillPath = Path().apply {
+                                    addRoundRect(
+                                        RoundRect(
+                                            rect = Rect(Offset(0f, topY), Size(size.width, trackHeightPx)),
+                                            cornerRadius = cornerRadius
+                                        )
                                     )
+                                }
+                                val useOverlay = TextBackgroundColor.luminance() > 0.5f
+
+                                clipPath(pillPath) {
+                                    if (useOverlay) {
+                                        if (filled < size.width) {
+                                            val inactiveOffset = Offset(filled, topY)
+                                            val inactiveSize = Size(size.width - filled, trackHeightPx)
+                                            drawRect(
+                                                color = Color(0x26FFFFFF),
+                                                topLeft = inactiveOffset,
+                                                size = inactiveSize,
+                                                blendMode = BlendMode.Overlay
+                                            )
+                                            drawRect(
+                                                color = Color(0x33FFFFFF),
+                                                topLeft = inactiveOffset,
+                                                size = inactiveSize
+                                            )
+                                        }
+                                        if (filled > 0f) {
+                                            val activeOffset = Offset(0f, topY)
+                                            val activeSize = Size(filled, trackHeightPx)
+                                            drawRect(
+                                                color = Color(0xBFFFFFFF),
+                                                topLeft = activeOffset,
+                                                size = activeSize,
+                                                blendMode = BlendMode.Overlay
+                                            )
+                                            drawRect(
+                                                color = Color(0x73FFFFFF),
+                                                topLeft = activeOffset,
+                                                size = activeSize
+                                            )
+                                            if (dragHighlightAlpha > 0f) {
+                                                drawRect(
+                                                    color = Color.White.copy(alpha = dragHighlightAlpha),
+                                                    topLeft = activeOffset,
+                                                    size = activeSize
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        drawRect(
+                                            color = TextBackgroundColor.copy(alpha = 0.22f),
+                                            topLeft = Offset(0f, topY),
+                                            size = Size(size.width, trackHeightPx)
+                                        )
+                                        if (filled > 0f) {
+                                            drawRect(
+                                                color = TextBackgroundColor,
+                                                topLeft = Offset(0f, topY),
+                                                size = Size(filled, trackHeightPx)
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
@@ -2656,37 +2791,47 @@ fun BottomSheetPlayer(
                                         stringResource(R.string.player_audio_this_phone)
                                     }
 
+                                    val outputIconRes = if (isConnected) {
+                                        when {
+                                            isSpeaker(nameToShow) -> R.drawable.speaker_applemusic
+                                            isBuds(nameToShow) -> R.drawable.headphones_apple
+                                            else -> R.drawable.headphones_apple
+                                        }
+                                    } else {
+                                        R.drawable.airplay_audio
+                                    }
+
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier
-                                            .widthIn(max = 160.dp)
+                                            .widthIn(max = 180.dp)
                                             .padding(horizontal = 4.dp)
-                                            .clickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null,
-                                                onClick = { showAudioDeviceBottomSheet = true }
+                                            .then(
+                                                if (!useNewPlayerDesign && isInListenTogetherRoom) {
+                                                    Modifier
+                                                } else {
+                                                    Modifier.clickable(
+                                                        interactionSource = remember { MutableInteractionSource() },
+                                                        indication = null,
+                                                        onClick = { showAudioDeviceBottomSheet = true }
+                                                    )
+                                                }
                                             )
                                     ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(
-                                                    if (isConnected) {
-                                                        when {
-                                                            isSpeaker(nameToShow) -> R.drawable.speaker_applemusic
-                                                            isBuds(nameToShow) -> R.drawable.headphones_apple
-                                                            else -> R.drawable.headphones_apple
-                                                        }
-                                                    } else {
-                                                        R.drawable.airplay_audio
-                                                    }
-                                                ),
-                                                contentDescription = label,
-                                                tint = tintColor,
-                                                modifier = Modifier.size(28.dp)
-                                            )
+                                        if (!useNewPlayerDesign && isInListenTogetherRoom) {
+                                            oldAudioOutputPill(outputIconRes, label, tintColor)
+                                        } else {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(outputIconRes),
+                                                    contentDescription = label,
+                                                    tint = tintColor,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            }
                                         }
 
                                         Spacer(modifier = Modifier.height(2.dp))
@@ -2732,13 +2877,16 @@ fun BottomSheetPlayer(
 
         val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val isOldPlayerPortrait = !useNewPlayerDesign && !isLandscape
+        val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+        val bottomActionSpacer = if (screenHeight < 720.dp) 16.dp else if (screenHeight < 800.dp) 24.dp else 36.dp
 
         if (isOldPlayerPortrait) {
+            val isCompact = !useNewPlayerDesign && (showInlineLyrics || showInlineQueue)
             Column(
-                verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .wrapContentHeight()
                     .padding(bottom = 8.dp)
             ) {
                 // Group 1: Track Info + Slider + Time
@@ -2746,7 +2894,6 @@ fun BottomSheetPlayer(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val isCompact = !useNewPlayerDesign && (showInlineLyrics || showInlineQueue)
                     if (!isCompact) {
                         trackInfoContent()
                         Spacer(Modifier.height(trackInfoSpacerHeight))
@@ -2760,7 +2907,13 @@ fun BottomSheetPlayer(
                     enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                     exit = shrinkVertically(shrinkTowards = Alignment.Top) + slideOutVertically(targetOffsetY = { it }) + fadeOut()
                 ) {
-                    oldPlaybackControlsContent()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Spacer(Modifier.height(24.dp))
+                        oldPlaybackControlsContent()
+                    }
                 }
 
                 // Group 3: Volume + Bottom Actions (Bottom)
@@ -2773,8 +2926,9 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        Spacer(Modifier.height(32.dp))
                         volumeBarContent()
-                        Spacer(Modifier.height(42.dp))
+                        Spacer(Modifier.height(bottomActionSpacer))
                         oldBottomActionsContent()
                     }
                 }
@@ -2815,7 +2969,7 @@ fun BottomSheetPlayer(
                 // Calculate vertical padding like OuterTune
                 val density = LocalDensity.current
                 val verticalPadding = max(
-                    WindowInsets.systemBars.getTop(density),
+                    WindowInsets.systemBarsIgnoringVisibility.getTop(density),
                     WindowInsets.systemBars.getBottom(density)
                 )
                 val verticalPaddingDp = with(density) { verticalPadding.toDp() }
@@ -2859,12 +3013,22 @@ fun BottomSheetPlayer(
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .aspectRatio(1f)
+                                    .customSoftShadow(
+                                        elevation = playerThumbnailShadowElevation.dp,
+                                        cornerRadius = thumbnailCornerRadius.dp,
+                                        enabled = showPlayerThumbnailShadow && (!showInlineLyrics && !showInlineQueue)
+                                    )
                                     .clip(RoundedCornerShape(thumbnailCornerRadius.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                                     .clickable(enabled = showInlineLyrics || showInlineQueue) {
                                         showInlineLyrics = false
                                         showInlineQueue = false
                                     }
+                                    .SwipeGesture(
+                                        enabled = !showInlineLyrics && !showInlineQueue && swipeThumbnailPref && !isListenTogetherGuest,
+                                        onSwipeLeft = { if (canSkipNext) playerConnection.seekToNext() },
+                                        onSwipeRight = { if (canSkipPrevious) playerConnection.seekToPrevious() }
+                                    )
                             ) {
                                 Crossfade(
                                     targetState = mediaMetadata?.id to (mediaMetadata?.thumbnailUrl ?: currentSong?.song?.thumbnailUrl),
@@ -2951,32 +3115,58 @@ fun BottomSheetPlayer(
                                 } else {
                                     stringResource(R.string.player_audio_this_phone)
                                 }
+                                val outputIconRes = if (isConnected) {
+                                    when {
+                                        isSpeaker(nameToShow) -> R.drawable.speaker_applemusic
+                                        isBuds(nameToShow) -> R.drawable.headphones_apple
+                                        else -> R.drawable.headphones_apple
+                                    }
+                                } else {
+                                    R.drawable.airplay_audio
+                                }
 
-                                Box(
-                                    contentAlignment = Alignment.Center,
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
-                                        .size(36.dp)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null,
-                                            onClick = { showAudioDeviceBottomSheet = true }
+                                        .widthIn(max = 180.dp)
+                                        .padding(horizontal = 4.dp)
+                                        .then(
+                                            if (isInListenTogetherRoom) {
+                                                Modifier
+                                            } else {
+                                                Modifier.clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null,
+                                                    onClick = { showAudioDeviceBottomSheet = true }
+                                                )
+                                            }
                                         )
                                 ) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (isConnected) {
-                                                when {
-                                                    isSpeaker(nameToShow) -> R.drawable.speaker_applemusic
-                                                    isBuds(nameToShow) -> R.drawable.headphones_apple
-                                                    else -> R.drawable.headphones_apple
-                                                }
-                                            } else {
-                                                R.drawable.airplay_audio
-                                            }
-                                        ),
-                                        contentDescription = label,
-                                        tint = tintColor,
-                                        modifier = Modifier.size(28.dp)
+                                    if (isInListenTogetherRoom) {
+                                        oldAudioOutputPill(outputIconRes, label, tintColor)
+                                    } else {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(outputIconRes),
+                                                contentDescription = label,
+                                                tint = tintColor,
+                                                modifier = Modifier.size(28.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                        color = tintColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
 
@@ -3093,7 +3283,7 @@ fun BottomSheetPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                                        .windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility.only(WindowInsetsSides.Top))
                                 ) {
                                     Spacer(Modifier.weight(1f))
 
@@ -3170,6 +3360,11 @@ fun BottomSheetPlayer(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .graphicsLayer { alpha = canvasControlsAlpha }
+                                    .then(
+                                        if (canvasControlsBlocked) {
+                                            Modifier.pointerInput(Unit) {}
+                                        } else Modifier
+                                    )
                             ) {
                                 controlsContent(it)
                             }
@@ -3194,18 +3389,25 @@ fun BottomSheetPlayer(
                             label = "lyricsProgress"
                         ) { showing -> if (showing) 1f else 0f }
 
-                        val normalTopPadding = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + 24.dp
-                        val topSectionHeight = (maxHeight - normalTopPadding) * (1.25f / 2.25f)
+                        var oldControlsHeightDp by remember { mutableStateOf(300.dp) }
+                        var expandedControlsHeightDp by remember { mutableStateOf(300.dp) }
 
-                        val expandedArtworkSize = minOf(maxWidth - (PlayerHorizontalPadding * 2), topSectionHeight - 16.dp).coerceAtLeast(120.dp)
+                        val normalTopPadding = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() + 8.dp
+                        val artworkTopBound = normalTopPadding + 16.dp
+                        val controlsTop = (maxHeight - expandedControlsHeightDp).coerceAtLeast(artworkTopBound + 116.dp)
+                        val topSectionHeight = (controlsTop - artworkTopBound - 16.dp).coerceAtLeast(100.dp)
+
+                        val expandedArtworkSize = minOf(
+                            maxWidth - (PlayerHorizontalPadding * 2),
+                            topSectionHeight
+                        ).coerceAtLeast(100.dp)
                         val expandedX = (maxWidth - expandedArtworkSize) / 2f
-                        val expandedY = normalTopPadding + (topSectionHeight - expandedArtworkSize) / 2f
-                        val controlsTop = (expandedY + expandedArtworkSize + 34.dp).coerceAtMost(normalTopPadding + topSectionHeight)
-                        val bottomControlsHeight = (maxHeight - controlsTop).coerceAtLeast(120.dp)
+                        val expandedY = artworkTopBound + (topSectionHeight - expandedArtworkSize) * 0.6f
 
                         val collapsedArtworkSize = 56.dp
                         val collapsedX = PlayerHorizontalPadding
-                        val collapsedY = normalTopPadding
+                        // pill handle ends at statusBarTop + 4.dp + 20.dp; add 8.dp gap
+                        val collapsedY = normalTopPadding + 24.dp
 
                         val isAppleMusic = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC
 
@@ -3253,9 +3455,7 @@ fun BottomSheetPlayer(
 
                         val lyricsTop = collapsedY + collapsedArtworkSize + 16.dp
                         val lyricsHeight = (maxHeight - lyricsTop - 16.dp).coerceAtLeast(120.dp)
-                        val compactControlsOffset = if (isCompactHeader) trackInfoHeightDp + trackInfoSpacerHeight else 0.dp
-                        val effectiveControlsTop = controlsTop + compactControlsOffset
-                        val effectiveControlsHeight = (maxHeight - effectiveControlsTop).coerceAtLeast(120.dp)
+                        val effectiveControlsTop = (maxHeight - oldControlsHeightDp).coerceAtLeast(normalTopPadding + 100.dp)
                         val controlsMaskThresholdY = effectiveControlsTop
 
                         val lyricsClipEnd =
@@ -3283,7 +3483,7 @@ fun BottomSheetPlayer(
                             exit = fadeOut(tween(200)),
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = WindowInsets.systemBars.asPaddingValues().calculateTopPadding() + 4.dp)
+                                .padding(top = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() + 4.dp)
                                 .zIndex(2f)
                         ) {
                             Box(
@@ -3314,6 +3514,7 @@ fun BottomSheetPlayer(
                                 .offset(y = lyricsTop)
                                 .fillMaxWidth()
                                 .height(lyricsHeight)
+                                .clipToBounds()
                                 .bottomControlsMask { lyricsRevealFraction }
                                 .compactPanelGestures(
                                     key1 = showInlineLyrics,
@@ -3403,9 +3604,18 @@ fun BottomSheetPlayer(
                                 targetOffsetY = { it }
                             ) + fadeOut(tween(durationMillis = 220)),
                             modifier = Modifier
-                                .offset(y = effectiveControlsTop)
+                                .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .height(effectiveControlsHeight)
+                                .wrapContentHeight()
+                                .onSizeChanged { size ->
+                                    if (size.height > 0) {
+                                        val measuredHeight = with(density) { size.height.toDp() }
+                                        oldControlsHeightDp = measuredHeight
+                                        if (!isCompactHeader && !isFullScreen) {
+                                            expandedControlsHeightDp = measuredHeight
+                                        }
+                                    }
+                                }
                                 .let {
                                     if (isCompactHeader) {
                                         it.pointerInput(Unit) {
@@ -3424,7 +3634,9 @@ fun BottomSheetPlayer(
                                 }
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .wrapContentHeight()
                             ) {
                                 mediaMetadata?.let {
                                     controlsContent(it)
@@ -3587,9 +3799,9 @@ fun BottomSheetPlayer(
 
                         // 4. Artwork: Unified single morphing component matching ViviLite architecture
                         val artworkShape = if (isAppleMusic) {
-                            RoundedCornerShape(dpLerp(0.dp, 8.dp, lyricsProgress))
+                            RoundedCornerShape(0.dp)
                         } else {
-                            RoundedCornerShape(dpLerp(thumbnailCornerRadius.dp, 0.dp, lyricsProgress))
+                            RoundedCornerShape(thumbnailCornerRadius.dp)
                         }
                         val maskAlpha = if (isAppleMusic) (1f - lyricsProgress).coerceIn(0f, 1f) else 0f
                         val showDissolveMask = isAppleMusic && maskAlpha > 0.01f
@@ -3601,6 +3813,11 @@ fun BottomSheetPlayer(
                                 .height(artworkHeight)
                                 .zIndex(1f)
                                 .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                                .customSoftShadow(
+                                    elevation = playerThumbnailShadowElevation.dp,
+                                    cornerRadius = if (isAppleMusic) 0.dp else thumbnailCornerRadius.dp,
+                                    enabled = showPlayerThumbnailShadow && !isAppleMusic && (1f - lyricsProgress) > 0.05f
+                                )
                                 .graphicsLayer {
                                     shape = artworkShape
                                     clip = true
@@ -3670,6 +3887,8 @@ fun BottomSheetPlayer(
                                         videoUrl = motionVideoUrl,
                                         isPlaying = isPlaying,
                                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                                        videoCache = motionArtworkCache,
+                                        cacheEnabled = maxMotionArtworkCacheSize != 0,
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 } else {
@@ -3685,7 +3904,7 @@ fun BottomSheetPlayer(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .pointerInput(isCompactHeader, swipeThumbnailPref, isListenTogetherGuest) {
+                                    .pointerInput(isCompactHeader, swipeThumbnailPref, isListenTogetherGuest, canSkipNext, canSkipPrevious) {
                                         if (isCompactHeader) {
                                             detectTapGestures(
                                                 onTap = {
@@ -3693,16 +3912,25 @@ fun BottomSheetPlayer(
                                                     showInlineQueue = false
                                                 }
                                             )
-                                        } else {
-                                            detectHorizontalDragGestures { _, dragAmount ->
-                                                if (swipeThumbnailPref && !isListenTogetherGuest) {
-                                                    if (dragAmount < -20f && canSkipNext) {
-                                                        playerConnection.player.seekToNext()
-                                                    } else if (dragAmount > 20f && canSkipPrevious) {
-                                                        playerConnection.player.seekToPreviousMediaItem()
+                                        } else if (swipeThumbnailPref && !isListenTogetherGuest) {
+                                            var totalDrag = 0f
+                                            detectHorizontalDragGestures(
+                                                onDragStart = { totalDrag = 0f },
+                                                onDragCancel = { totalDrag = 0f },
+                                                onDragEnd = {
+                                                    val threshold = 100f
+                                                    if (totalDrag < -threshold && canSkipNext) {
+                                                        playerConnection.seekToNext()
+                                                    } else if (totalDrag > threshold && canSkipPrevious) {
+                                                        playerConnection.seekToPrevious()
                                                     }
+                                                    totalDrag = 0f
+                                                },
+                                                onHorizontalDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    totalDrag += dragAmount
                                                 }
-                                            }
+                                            )
                                         }
                                     }
                             )
@@ -3720,7 +3948,13 @@ fun BottomSheetPlayer(
             Queue(
                 state = queueSheetState,
                 playerBottomSheetState = state,
-                modifier = Modifier.graphicsLayer { alpha = canvasControlsAlpha },
+                modifier = Modifier
+                    .graphicsLayer { alpha = canvasControlsAlpha }
+                    .then(
+                        if (canvasControlsBlocked) {
+                            Modifier.pointerInput(Unit) {}
+                        } else Modifier
+                    ),
             navController = navController,
             background =
             if (useBlackBackground) {
@@ -3745,7 +3979,7 @@ fun BottomSheetPlayer(
             AudioDeviceBottomSheet(onDismiss = { showAudioDeviceBottomSheet = false })
         }
 
-        if (isCanvasActive && !showCanvasControls) {
+        if (isCanvasActive && !showCanvasControls && queueSheetState.isCollapsed) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -3916,7 +4150,7 @@ fun InlineLyricsView(
                 val lyricsContent: @Composable () -> Unit = {
                     Lyrics(
                         sliderPositionProvider = positionProvider,
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp),
                         showLyrics = showLyrics,
                         extraBottomPadding = controlsOverlap
                     )
@@ -4322,6 +4556,8 @@ fun InlineQueueView(
                                     dv == SwipeToDismissBoxValue.StartToEnd || dv == SwipeToDismissBoxValue.EndToStart
                                 )) {
                                     processedDismiss = true
+                                    val removedDisplayIndex = mutableQueueWindows.indexOfFirst { it.uid == currentItem.uid }
+                                        .takeIf { it >= 0 } ?: currentItem.firstPeriodIndex
                                     playerConnection.player.removeWindow(currentItem)
                                     dismissJob?.cancel()
                                     dismissJob = coroutineScope.launch {
@@ -4334,12 +4570,11 @@ fun InlineQueueView(
                                             duration = SnackbarDuration.Short
                                         )
                                         if (snackbarResult == SnackbarResult.ActionPerformed) {
-                                            playerConnection.player.addMediaItem(currentItem.mediaItem)
-                                            val targetIndex = currentItem.firstPeriodIndex.coerceIn(0, playerConnection.player.mediaItemCount)
-                                            Timber.tag("Queue").d("undo: restored '${currentItem.mediaItem.metadata?.title}' at index $targetIndex")
-                                            playerConnection.player.moveMediaItem(
-                                                mutableQueueWindows.size.coerceIn(0, playerConnection.player.mediaItemCount - 1),
-                                                targetIndex
+                                            Timber.tag("Queue").d("undo: restoring '${currentItem.mediaItem.metadata?.title}' at display=$removedDisplayIndex timeline=${currentItem.firstPeriodIndex}")
+                                            playerConnection.player.restoreMediaItem(
+                                                mediaItem = currentItem.mediaItem,
+                                                displayIndex = removedDisplayIndex,
+                                                timelineIndex = currentItem.firstPeriodIndex,
                                             )
                                         }
                                     }
@@ -4727,7 +4962,9 @@ private fun BackgroundVideoView(
     videoUrl: String,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
-    resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+    videoCache: SimpleCache? = LocalPlayerConnection.current?.service?.spotifyCanvasCache,
+    cacheEnabled: Boolean = true,
 ) {
     val context = LocalContext.current
     var isVideoReady by remember(videoUrl) { mutableStateOf(false) }
@@ -4741,14 +4978,11 @@ private fun BackgroundVideoView(
         }
     }
 
-
-    val spotifyCanvasCache = LocalPlayerConnection.current?.service?.spotifyCanvasCache
-
-    val exoPlayer = remember {
+    val exoPlayer = remember(videoCache, cacheEnabled) {
         val defaultDataSourceFactory = DefaultDataSource.Factory(context)
-        val mediaSourceFactory = if (spotifyCanvasCache != null) {
+        val mediaSourceFactory = if (videoCache != null && cacheEnabled) {
             val cacheDataSourceFactory = CacheDataSource.Factory()
-                .setCache(spotifyCanvasCache)
+                .setCache(videoCache)
                 .setUpstreamDataSourceFactory(defaultDataSourceFactory)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             DefaultMediaSourceFactory(context)

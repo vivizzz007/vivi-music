@@ -45,13 +45,17 @@ enum class AppFont(val value: String) {
 
 val DensityScaleKey = floatPreferencesKey("density_scale_factor")
 val CustomDensityScaleKey = floatPreferencesKey("custom_density_scale_value")
+val EnableLandscapeScalingKey = booleanPreferencesKey("enableLandscapeScaling")
 
-enum class DensityScale(val value: Float, val label: String) {
-    NATIVE(1.0f, "Native (100%)"),
-    SLIGHTLY_COMPACT(0.85f, "Slightly Compact (85%)"),
-    COMPACT(0.75f, "Compact (75%)"),
-    VERY_COMPACT(0.65f, "Very Compact (65%)"),
-    ULTRA_COMPACT(0.55f, "Ultra Compact (55%)");
+enum class DensityScale(val value: Float) {
+    EXTRA_LARGE(1.50f),
+    LARGE(1.25f),
+    SLIGHTLY_LARGE(1.15f),
+    NATIVE(1.0f),
+    SLIGHTLY_COMPACT(0.85f),
+    COMPACT(0.75f),
+    VERY_COMPACT(0.65f),
+    ULTRA_COMPACT(0.55f);
 
     companion object {
         fun fromValue(value: Float): DensityScale = entries.find { it.value == value } ?: NATIVE
@@ -61,6 +65,8 @@ enum class DensityScale(val value: Float, val label: String) {
 val DefaultOpenTabKey = stringPreferencesKey("defaultOpenTab")
 val SlimNavBarKey = booleanPreferencesKey("slimNavBar")
 val FloatingNavBarKey = booleanPreferencesKey("floatingNavBar")
+val FrostedBarsKey = booleanPreferencesKey("frostedBars")
+val FrostedMiniPlayerKey = booleanPreferencesKey("frostedMiniPlayer")
 val GridItemsSizeKey = stringPreferencesKey("gridItemSize")
 val SliderStyleKey = stringPreferencesKey("sliderStyle")
 val SquigglySliderKey = booleanPreferencesKey("squigglySlider")
@@ -72,6 +78,7 @@ val ExpressiveSongAlbumImageKey = booleanPreferencesKey("expressiveSongAlbumImag
 val UseNewMiniPlayerDesignKey = booleanPreferencesKey("useNewMiniPlayerDesign")
 val UseAppleMiniPlayerKey = booleanPreferencesKey("useAppleMiniPlayer")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
+val HidePlayerStatusBarKey = booleanPreferencesKey("hidePlayerStatusBar")
 val ShowPlayerThumbnailShadowKey = booleanPreferencesKey("showPlayerThumbnailShadow")
 val PlayerThumbnailShadowElevationKey = floatPreferencesKey("playerThumbnailShadowElevation")
 val ThumbnailCornerRadiusKey = floatPreferencesKey("thumbnailCornerRadius")
@@ -101,6 +108,7 @@ val EnableKugouKey = booleanPreferencesKey("enableKugou")
 val EnableYouTubeLyricsKey = booleanPreferencesKey("enableYouTubeLyrics")
 val EnableLrcLibKey = booleanPreferencesKey("enableLrclib")
 val EnableLrcRedKey = booleanPreferencesKey("enableLrcRed")
+val EnableLrcCxKey = booleanPreferencesKey("enableLrcCx")
 val EnableBetterLyricsKey = booleanPreferencesKey("enableBetterLyrics")
 val EnableBetterLyricsPortatoKey = booleanPreferencesKey("enableBetterLyricsPortato")
 val EnableGeniusLyricsKey = booleanPreferencesKey("enableGeniusLyrics")
@@ -116,7 +124,6 @@ val HideYoutubeShortsKey = booleanPreferencesKey("hideYoutubeShorts")
 val ShowArtistDescriptionKey = booleanPreferencesKey("showArtistDescription")
 val ShowArtistSubscriberCountKey = booleanPreferencesKey("showArtistSubscriberCount")
 val ShowMonthlyListenersKey = booleanPreferencesKey("showMonthlyListeners")
-val ShowArtistVideoKey = booleanPreferencesKey("showArtistVideo")
 val ShowArtistBackgroundVideoKey = booleanPreferencesKey("showArtistBackgroundVideo")
 val ProxyEnabledKey = booleanPreferencesKey("proxyEnabled")
 val ProxyUrlKey = stringPreferencesKey("proxyUrl")
@@ -237,6 +244,7 @@ enum class CrossfadeCurve {
 val MaxImageCacheSizeKey = intPreferencesKey("maxImageCacheSize")
 val MaxSongCacheSizeKey = intPreferencesKey("maxSongCacheSize")
 val MaxSpotifyCanvasCacheSizeKey = intPreferencesKey("maxSpotifyCanvasCacheSize")
+val MaxMotionArtworkCacheSizeKey = intPreferencesKey("maxMotionArtworkCacheSize")
 
 val AlwaysShowSkipNextKey = booleanPreferencesKey("alwaysShowSkipNext")
 val DisableScreenTimeoutKey = booleanPreferencesKey("disableScreenTimeout")
@@ -341,7 +349,7 @@ val PreferredLyricsProviderKey = stringPreferencesKey("lyricsProvider")
 val LyricsProviderOrderKey = stringPreferencesKey("lyricsProviderOrder")
 val QueueEditLockKey = booleanPreferencesKey("queueEditLock")
 val ShowWrappedCardKey = booleanPreferencesKey("show_wrapped_card")
-val WrappedSeenKey = booleanPreferencesKey("wrapped_seen")
+val WrappedSeenKey = intPreferencesKey("wrapped_seen_year")
 val RandomizeHomeOrderKey = booleanPreferencesKey("randomizeHomeOrder")
 val AlbumCanvasEnabledKey = booleanPreferencesKey("albumCanvasEnabled")
 
@@ -544,6 +552,7 @@ val LyricsRomanizeMalayalamKey = booleanPreferencesKey("lyricsRomanizeMalayalam"
 val LyricsRomanizeAllKey = booleanPreferencesKey("lyricsRomanizeAll")
 val LyricsRomanizeAsMainKey = booleanPreferencesKey("lyricsRomanizeAsMain")
 val LyricsRomanizeCyrillicByLineKey = booleanPreferencesKey("lyricsRomanizeCyrillicByLine")
+val LyricsRomanizeKey = booleanPreferencesKey("lyricsRomanize")
 val TranslateLyricsKey = booleanPreferencesKey("translateLyrics")
 val LyricsPrioritizeSyncAccuracyKey = booleanPreferencesKey("lyricsPrioritizeSyncAccuracy")
 val OpenRouterApiKey = stringPreferencesKey("openRouterApiKey")
@@ -577,7 +586,6 @@ val SpotifyCanvasEnabledKey = booleanPreferencesKey("spotifyCanvasEnabled")
 val DataSaverKey = booleanPreferencesKey("dataSaver")
 // Backup keys — store user's original values before Data Saver overrides them
 val DataSaverBackupCanvasKey        = booleanPreferencesKey("dataSaverBackupCanvas")
-val DataSaverBackupArtistVideoKey   = booleanPreferencesKey("dataSaverBackupArtistVideo")
 val DataSaverBackupArtistBgVideoKey = booleanPreferencesKey("dataSaverBackupArtistBgVideo")
 val DataSaverBackupAlbumCanvasKey   = booleanPreferencesKey("dataSaverBackupAlbumCanvas")
 
