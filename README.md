@@ -62,8 +62,8 @@
 <table align="center">
   <tr valign="top">
     <td align="center">
-      <b>Player</b><br><br>
-      <img src="assets/screenshots/1.png" width="220" alt="Player Screen 1" />
+      <b>Audio Control Section</b><br><br>
+      <img src="assets/screenshots/8.png" width="220" alt="Audio Control Section" />
     </td>
     <td align="center">
       <b>Player</b><br><br>
@@ -93,10 +93,7 @@
       <b>Built-in Updater</b><br><br>
       <img src="assets/screenshots/7.png" width="220" alt="Built-in Updater" />
     </td>
-    <td align="center">
-      <b>Audio Control Section</b><br><br>
-      <img src="assets/screenshots/8.png" width="220" alt="Audio Control Section" />
-    </td>
+    <td></td>
     <td></td>
   </tr>
 </table>
