@@ -516,12 +516,21 @@ enum class PlayerBackgroundStyle {
     LIVE_MESH,
 }
 
+enum class BackgroundEffectsMode {
+    AUTO,
+    FULL,
+    REDUCED,
+}
+
 val TopSize = stringPreferencesKey("topSize")
 val HistoryDuration = floatPreferencesKey("historyDuration")
 
 val PlayerButtonsStyleKey = stringPreferencesKey("player_buttons_style")
 val PlayerBackgroundStyleKey = stringPreferencesKey("playerBackgroundStyle")
 val MiniPlayerBackgroundStyleKey = stringPreferencesKey("miniPlayerBackgroundStyle")
+val BackgroundEffectsModeKey = stringPreferencesKey("backgroundEffectsMode")
+val LiveMeshSeparateMiniKey = booleanPreferencesKey("liveMeshSeparateMini")
+val LiveMeshAutoTempoKey = booleanPreferencesKey("liveMeshAutoTempo")
 val ShowLyricsKey = booleanPreferencesKey("showLyrics")
 val SwipeLyricsKey = booleanPreferencesKey("swipeLyrics")
 val EnableLyricsThumbnailPlayPauseKey = booleanPreferencesKey("enableLyricsThumbnailPlayPause")
@@ -555,12 +564,29 @@ val TranslateLanguageKey = stringPreferencesKey("translateLanguage")
 val DeeplApiKey = stringPreferencesKey("deeplApiKey")
 val DeeplFormalityKey = stringPreferencesKey("deeplFormality")
 
+val LyricsGlowEffectKey = booleanPreferencesKey("lyricsGlowEffect")
+val AppleMusicLyricsBlurKey = booleanPreferencesKey("appleMusicLyricsBlur")
+val LyricsStandardBlurKey = booleanPreferencesKey("lyricsStandardBlur")
+val LyricsBlurDurationKey = intPreferencesKey("lyricsBlurDurationMs")
+val LyricsBlurLeadKey = intPreferencesKey("lyricsBlurLeadMs")
+val LyricsBlurStrengthKey = intPreferencesKey("lyricsBlurStrengthPercent")
+
 val LyricsAnimationStyleKey = stringPreferencesKey("lyricsAnimationStyle")
 enum class LyricsAnimationStyle {
     NONE,
+    FADE,
+    GLOW,
+    SLIDE,
+    KARAOKE,
+    APPLE,
+    APPLE_V2,
     VIVIMUSIC_1,
+    LYRICS_V2,
     METRO_LYRICS,
 }
+
+val LyricsTextSizeKey = floatPreferencesKey("lyricsTextSize")
+val LyricsLineSpacingKey = floatPreferencesKey("lyricsLineSpacing")
 
 val PlayerVolumeKey = floatPreferencesKey("playerVolume")
 val RepeatModeKey = intPreferencesKey("repeatMode")
