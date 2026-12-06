@@ -564,6 +564,12 @@ val TranslateLanguageKey = stringPreferencesKey("translateLanguage")
 val DeeplApiKey = stringPreferencesKey("deeplApiKey")
 val DeeplFormalityKey = stringPreferencesKey("deeplFormality")
 
+val LyricsGlowEffectKey = booleanPreferencesKey("lyricsGlowEffect")
+val LyricsStandardBlurKey = booleanPreferencesKey("lyricsStandardBlur")
+val LyricsBlurDurationKey = intPreferencesKey("lyricsBlurDurationMs")
+val LyricsBlurLeadKey = intPreferencesKey("lyricsBlurLeadMs")
+val LyricsBlurStrengthKey = intPreferencesKey("lyricsBlurStrengthPercent")
+
 val LyricsAnimationStyleKey = stringPreferencesKey("lyricsAnimationStyle")
 enum class LyricsAnimationStyle {
     NONE,
