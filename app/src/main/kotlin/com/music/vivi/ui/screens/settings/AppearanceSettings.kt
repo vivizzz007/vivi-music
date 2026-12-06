@@ -78,11 +78,26 @@ import com.music.vivi.constants.LibraryFilter
 import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.LyricsAnimationStyle
 import com.music.vivi.constants.LyricsAnimationStyleKey
+import com.music.vivi.constants.AppleMusicLyricsBlurKey
+import com.music.vivi.constants.LyricsBlurDurationKey
+import com.music.vivi.constants.LyricsBlurLeadKey
+import com.music.vivi.constants.LyricsBlurStrengthKey
+import com.music.vivi.constants.LyricsStandardBlurKey
 import com.music.vivi.constants.LyricsTextPositionKey
 import com.music.vivi.constants.BackgroundEffectsMode
 import com.music.vivi.constants.LiveMeshAutoTempoKey
 import com.music.vivi.constants.LiveMeshSeparateMiniKey
 import com.music.vivi.ui.component.LiveMeshSettingsDialog
+import com.music.vivi.ui.component.LyricsBlurTimeDialog
+import com.music.vivi.ui.utils.LYRICS_BLUR_DURATION_DEFAULT_MS
+import com.music.vivi.ui.utils.LYRICS_BLUR_DURATION_MAX_MS
+import com.music.vivi.ui.utils.LYRICS_BLUR_DURATION_MIN_MS
+import com.music.vivi.ui.utils.LYRICS_BLUR_LEAD_DEFAULT_MS
+import com.music.vivi.ui.utils.LYRICS_BLUR_LEAD_MAX_MS
+import com.music.vivi.ui.utils.LYRICS_BLUR_LEAD_MIN_MS
+import com.music.vivi.ui.utils.LYRICS_BLUR_STRENGTH_DEFAULT_PERCENT
+import com.music.vivi.ui.utils.LYRICS_BLUR_STRENGTH_MAX_PERCENT
+import com.music.vivi.ui.utils.LYRICS_BLUR_STRENGTH_MIN_PERCENT
 import com.music.vivi.ui.utils.LiveMeshConfig
 import com.music.vivi.ui.utils.MiniLiveMeshKeys
 import com.music.vivi.ui.utils.PlayerLiveMeshKeys
@@ -296,6 +311,20 @@ fun AppearanceSettings(
         LyricsAnimationStyleKey,
         defaultValue = LyricsAnimationStyle.VIVIMUSIC_1
     )
+    val (appleMusicLyricsBlur, onAppleMusicLyricsBlurChange) = rememberPreference(AppleMusicLyricsBlurKey, defaultValue = true)
+    val (lyricsStandardBlur, onLyricsStandardBlurChange) = rememberPreference(LyricsStandardBlurKey, defaultValue = true)
+    val (lyricsBlurDuration, onLyricsBlurDurationChange) = rememberPreference(
+        LyricsBlurDurationKey,
+        defaultValue = LYRICS_BLUR_DURATION_DEFAULT_MS,
+    )
+    val (lyricsBlurLead, onLyricsBlurLeadChange) = rememberPreference(
+        LyricsBlurLeadKey,
+        defaultValue = LYRICS_BLUR_LEAD_DEFAULT_MS,
+    )
+    val (lyricsBlurStrength, onLyricsBlurStrengthChange) = rememberPreference(
+        LyricsBlurStrengthKey,
+        defaultValue = LYRICS_BLUR_STRENGTH_DEFAULT_PERCENT,
+    )
     val (swipeLyrics, onSwipeLyricsChange) = rememberPreference(SwipeLyricsKey, defaultValue = false)
     val (enableLyricsThumbnailPlayPause, onEnableLyricsThumbnailPlayPauseChange) = rememberPreference(EnableLyricsThumbnailPlayPauseKey, defaultValue = false)
 
@@ -496,6 +525,18 @@ fun AppearanceSettings(
         mutableStateOf(false)
     }
 
+    var showLyricsBlurDurationDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showLyricsBlurLeadDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showLyricsBlurStrengthDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     if (showLyricsPositionDialog) {
         EnumDialog(
             onDismiss = { showLyricsPositionDialog = false },
@@ -529,10 +570,68 @@ fun AppearanceSettings(
             valueText = {
                 when (it) {
                     LyricsAnimationStyle.NONE -> stringResource(R.string.none)
+                    LyricsAnimationStyle.FADE -> stringResource(R.string.fade)
+                    LyricsAnimationStyle.GLOW -> stringResource(R.string.glow)
+                    LyricsAnimationStyle.SLIDE -> stringResource(R.string.slide)
+                    LyricsAnimationStyle.KARAOKE -> stringResource(R.string.karaoke)
+                    LyricsAnimationStyle.APPLE -> stringResource(R.string.apple_music_style)
+                    LyricsAnimationStyle.APPLE_V2 -> stringResource(R.string.apple_music_style_letter)
                     LyricsAnimationStyle.VIVIMUSIC_1 -> stringResource(R.string.vivimusic_1)
+                    LyricsAnimationStyle.LYRICS_V2 -> stringResource(R.string.lyrics_v2_fluid)
                     LyricsAnimationStyle.METRO_LYRICS -> stringResource(R.string.lyrics_animation_metro)
                 }
             }
+        )
+    }
+
+    if (showLyricsBlurDurationDialog) {
+        LyricsBlurTimeDialog(
+            titleRes = R.string.lyrics_blur_duration,
+            descRes = R.string.lyrics_blur_duration_desc,
+            initialMs = lyricsBlurDuration,
+            minMs = LYRICS_BLUR_DURATION_MIN_MS,
+            maxMs = LYRICS_BLUR_DURATION_MAX_MS,
+            unitSuffix = " ms",
+            stepSize = 100,
+            onDismiss = { showLyricsBlurDurationDialog = false },
+            onConfirm = { duration ->
+                onLyricsBlurDurationChange(duration)
+                showLyricsBlurDurationDialog = false
+            },
+        )
+    }
+
+    if (showLyricsBlurStrengthDialog) {
+        LyricsBlurTimeDialog(
+            titleRes = R.string.lyrics_blur_strength,
+            descRes = R.string.lyrics_blur_strength_desc,
+            initialMs = lyricsBlurStrength,
+            minMs = LYRICS_BLUR_STRENGTH_MIN_PERCENT,
+            maxMs = LYRICS_BLUR_STRENGTH_MAX_PERCENT,
+            unitSuffix = "%",
+            stepSize = 10,
+            onDismiss = { showLyricsBlurStrengthDialog = false },
+            onConfirm = { percent ->
+                onLyricsBlurStrengthChange(percent)
+                showLyricsBlurStrengthDialog = false
+            },
+        )
+    }
+
+    if (showLyricsBlurLeadDialog) {
+        LyricsBlurTimeDialog(
+            titleRes = R.string.lyrics_blur_lead,
+            descRes = R.string.lyrics_blur_lead_desc,
+            initialMs = lyricsBlurLead,
+            minMs = LYRICS_BLUR_LEAD_MIN_MS,
+            maxMs = LYRICS_BLUR_LEAD_MAX_MS,
+            unitSuffix = " ms",
+            stepSize = 100,
+            onDismiss = { showLyricsBlurLeadDialog = false },
+            onConfirm = { lead ->
+                onLyricsBlurLeadChange(lead)
+                showLyricsBlurLeadDialog = false
+            },
         )
     }
 
@@ -1690,12 +1789,87 @@ fun AppearanceSettings(
                         Text(
                             when (lyricsAnimationStyle) {
                                 LyricsAnimationStyle.NONE -> stringResource(R.string.none)
+                                LyricsAnimationStyle.FADE -> stringResource(R.string.fade)
+                                LyricsAnimationStyle.GLOW -> stringResource(R.string.glow)
+                                LyricsAnimationStyle.SLIDE -> stringResource(R.string.slide)
+                                LyricsAnimationStyle.KARAOKE -> stringResource(R.string.karaoke)
+                                LyricsAnimationStyle.APPLE -> stringResource(R.string.apple_music_style)
+                                LyricsAnimationStyle.APPLE_V2 -> stringResource(R.string.apple_music_style_letter)
                                 LyricsAnimationStyle.VIVIMUSIC_1 -> stringResource(R.string.vivimusic_1)
+                                LyricsAnimationStyle.LYRICS_V2 -> stringResource(R.string.lyrics_v2_fluid)
                                 LyricsAnimationStyle.METRO_LYRICS -> stringResource(R.string.lyrics_animation_metro)
                             }
                         )
                     },
                     onClick = { showLyricsAnimationStyleDialog = true }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.apple_music_lyrics_blur)) },
+                    description = { Text(stringResource(R.string.apple_music_lyrics_blur_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = appleMusicLyricsBlur,
+                            onCheckedChange = onAppleMusicLyricsBlurChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (appleMusicLyricsBlur) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onAppleMusicLyricsBlurChange(!appleMusicLyricsBlur) },
+                    visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.standard_lyrics_blur)) },
+                    description = { Text(stringResource(R.string.apple_music_lyrics_blur_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = lyricsStandardBlur,
+                            onCheckedChange = onLyricsStandardBlurChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (lyricsStandardBlur) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onLyricsStandardBlurChange(!lyricsStandardBlur) },
+                    visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.speed),
+                    title = { Text(stringResource(R.string.lyrics_blur_duration)) },
+                    description = { Text(stringResource(R.string.lyrics_blur_duration_setting_desc)) },
+                    trailingContent = { Text("$lyricsBlurDuration ms") },
+                    onClick = { showLyricsBlurDurationDialog = true },
+                    visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lyricsStandardBlur,
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.speed),
+                    title = { Text(stringResource(R.string.lyrics_blur_lead)) },
+                    description = { Text(stringResource(R.string.lyrics_blur_lead_setting_desc)) },
+                    trailingContent = { Text("$lyricsBlurLead ms") },
+                    onClick = { showLyricsBlurLeadDialog = true },
+                    visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lyricsStandardBlur,
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.lyrics_blur_strength)) },
+                    description = { Text(stringResource(R.string.lyrics_blur_strength_setting_desc)) },
+                    trailingContent = { Text("$lyricsBlurStrength%") },
+                    onClick = { showLyricsBlurStrengthDialog = true },
+                    visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lyricsStandardBlur,
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),
