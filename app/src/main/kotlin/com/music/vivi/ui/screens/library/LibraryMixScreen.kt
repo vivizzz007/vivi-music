@@ -1501,7 +1501,7 @@ fun LibraryMixScreen(
                                 }
                             }
                         ) { index, item ->
-                            val modifier = Modifier.animateItem().fillMaxWidth()
+                            val modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth()
                             val dynamicShape = getShapeForIndex(index)
                             when (item) {
                                 is Playlist -> {
