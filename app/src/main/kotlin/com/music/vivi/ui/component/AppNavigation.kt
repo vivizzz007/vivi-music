@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -90,6 +92,9 @@ fun AppNavigationRail(
             
             // Long press detection using InteractionSource
             if (isSearchItem) {
+                val currentIsSelected by rememberUpdatedState(isSelected)
+                val currentOnItemClick by rememberUpdatedState(onItemClick)
+                val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                 LaunchedEffect(interactionSource) {
                     var isLongClick = false
                     interactionSource.interactions.collectLatest { interaction ->
@@ -99,11 +104,11 @@ fun AppNavigationRail(
                                 delay(viewConfiguration.longPressTimeoutMillis)
                                 isLongClick = true
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onSearchLongClick.invoke()
+                                currentOnSearchLongClick?.invoke()
                             }
                             is PressInteraction.Release -> {
                                 if (!isLongClick) {
-                                    onItemClick(screen, isSelected)
+                                    currentOnItemClick(screen, currentIsSelected)
                                 }
                             }
                             is PressInteraction.Cancel -> {
@@ -211,6 +216,9 @@ fun AppNavigationBar(
                 
                 // Long press detection using InteractionSource
                 if (isSearchItem) {
+                    val currentIsSelected by rememberUpdatedState(isSelected)
+                    val currentOnItemClick by rememberUpdatedState(onItemClick)
+                    val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                     LaunchedEffect(interactionSource) {
                         var isLongClick = false
                         interactionSource.interactions.collectLatest { interaction ->
@@ -220,11 +228,11 @@ fun AppNavigationBar(
                                     delay(viewConfiguration.longPressTimeoutMillis)
                                     isLongClick = true
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSearchLongClick.invoke()
+                                    currentOnSearchLongClick?.invoke()
                                 }
                                 is PressInteraction.Release -> {
                                     if (!isLongClick) {
-                                        onItemClick(screen, isSelected)
+                                        currentOnItemClick(screen, currentIsSelected)
                                     }
                                 }
                                 is PressInteraction.Cancel -> {
