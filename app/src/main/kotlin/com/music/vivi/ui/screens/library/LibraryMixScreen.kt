@@ -1038,7 +1038,6 @@ fun LibraryMixScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
-                                    .animateItem()
                             ) {
                                 if (hasTopRow) {
                                     Row(
@@ -1418,7 +1417,7 @@ fun LibraryMixScreen(
                                         LazyRow(
                                             state = rowState,
                                             contentPadding = PaddingValues(horizontal = 4.dp),
-                                            modifier = Modifier.fillMaxWidth().animateItem()
+                                            modifier = Modifier.fillMaxWidth()
                                         ) {
                                             items(
                                                 items = sectionItems,
