@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -727,6 +728,7 @@ class MainActivity : ComponentActivity() {
                 val windowsInsets = WindowInsets.systemBars
                 val bottomInset = with(density) { windowsInsets.getBottom(density).toDp() }
                 val bottomInsetDp = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
+                val isThreeButtonNav = WindowInsets.tappableElement.getBottom(density) > 0
 
                 val navController = rememberNavController()
                 val homeViewModel: HomeViewModel = hiltViewModel()
@@ -1268,6 +1270,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                     )
 
+                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1276,9 +1279,31 @@ class MainActivity : ComponentActivity() {
                                             // Use graphicsLayer for background color changes
                                             .graphicsLayer {
                                                 val progress = playerBottomSheetState.progress
-                                                alpha = if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav || frostedNavBar) 0f else 1f
+                                                alpha = if (showBottomInsetBlur) {
+                                                    if (progress > 0f || (shouldShowNavigationBar && !floatingNav)) 0f else 1f
+                                                } else if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav || frostedNavBar) {
+                                                    0f
+                                                } else {
+                                                    1f
+                                                }
                                             }
-                                            .background(baseBg)
+                                            .then(
+                                                if (showBottomInsetBlur) {
+                                                    val bottomBlurStyle = remember(baseBg) {
+                                                        HazeBlurStyle {
+                                                            blurRadius(18.dp)
+                                                            backgroundColor(baseBg)
+                                                            colorEffects(listOf(HazeColorEffect.tint(baseBg.copy(alpha = 0.65f))))
+                                                        }
+                                                    }
+                                                    Modifier.hazeBlur(
+                                                        input = HazeInput.Sources(barsHazeState!!),
+                                                        style = bottomBlurStyle
+                                                    )
+                                                } else {
+                                                    Modifier.background(baseBg)
+                                                }
+                                            )
                                     )
                                 }
                             } else {
