@@ -29,6 +29,14 @@ class BeatAnalyzerAudioProcessor internal constructor(
 
     constructor() : this(AudioPulseSink)
 
+    /**
+     * Whether this player drives the shared beat state. During a crossfade both players decode at once; letting both
+     * publish interleaved two songs' beats and let the incoming player's flush wipe the outgoing song's tempo.
+     * Analysis keeps running while muted, so a handover starts with a warmed-up detector.
+     */
+    @Volatile
+    var publishesBeats: Boolean = true
+
 
     private var sampleRate = 0
     private var bytesPerFrame = 0
@@ -72,7 +80,7 @@ class BeatAnalyzerAudioProcessor internal constructor(
             streamTimeMs += frames * 1000L / sampleRate
         }
         val pulse = detector.onBlock(bass, streamTimeMs)
-        sink.publish(pulse, rms)
+        if (publishesBeats) sink.publish(pulse, rms)
 
         if (outputBuffer === EMPTY_BUFFER || outputBuffer.capacity() < size) {
             outputBuffer = ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder())
@@ -98,7 +106,7 @@ class BeatAnalyzerAudioProcessor internal constructor(
         streamTimeMs = 0L
         detector.reset()
         bassMeter?.reset()
-        sink.reset()
+        if (publishesBeats) sink.reset()
     }
 
     override fun reset() {

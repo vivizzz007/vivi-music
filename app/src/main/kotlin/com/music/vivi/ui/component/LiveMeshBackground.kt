@@ -5,6 +5,9 @@
 
 package com.music.vivi.ui.component
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.music.vivi.audio.AudioPulse
 import com.music.vivi.constants.EnableHighRefreshRateKey
 import com.music.vivi.constants.LiveMeshAutoTempoKey
+import com.music.vivi.ui.utils.FLOW_BLOB_COUNT
 import com.music.vivi.ui.utils.LiveMeshConfig
 import com.music.vivi.ui.utils.LiveMeshFrameInput
 import com.music.vivi.ui.utils.LiveMeshMotion
@@ -61,6 +65,8 @@ private const val FLOW_BLOB_ALPHA = 1f
 private const val FLOW_BLOB_SOLID_STOP = 0.5f
 // Visual blur in screen dp; the radius is divided by renderScale because the layer draws at reduced resolution.
 private const val FLOW_BLUR_VISUAL_DP = 40f
+// Matches the length of a typical song crossfade, so colours and audio change together.
+internal const val LIVE_MESH_COLOR_FADE_MS = 1500
 
 // With the high refresh rate setting off, the background is held to ~60 updates a second even where the display cannot
 // drop to exactly 60 Hz. Slightly under 1/60 s so vsync jitter on 60 Hz never drops frames.
@@ -176,7 +182,7 @@ internal fun rememberLiveMeshClockDriver(
 }
 
 // Colour blobs drift along unrelated sine paths, so the cover's colours flow across the whole surface, centre included.
-// The per-instance seed gives every track and every screen its own rhythm; time and beats are read in the draw phase.
+// The per-instance seed gives every screen its own rhythm; time, beats and colours are read in the draw phase.
 @Composable
 internal fun LiveMeshBackground(
     config: LiveMeshConfig,
@@ -187,7 +193,21 @@ internal fun LiveMeshBackground(
     clock: LiveMeshClock = rememberLiveMeshClock(config),
 ) {
     val seed = remember { Random.nextInt() }
-    val colors = palette.ifEmpty { LiveMeshSamplePalette }
+    val targetColors = palette.ifEmpty { LiveMeshSamplePalette }
+    // A new cover morphs the colours of the same moving shapes, instead of dissolving into a second background whose
+    // blobs sit elsewhere. A fixed slot count keeps the number of animations stable whatever the palette size.
+    val colors = List(FLOW_BLOB_COUNT) { slot ->
+        animateColorAsState(
+            targetValue = targetColors[slot % targetColors.size],
+            animationSpec = tween(LIVE_MESH_COLOR_FADE_MS),
+            label = "liveMeshColor$slot",
+        )
+    }
+    val dim = animateFloatAsState(
+        targetValue = artworkDim,
+        animationSpec = tween(LIVE_MESH_COLOR_FADE_MS),
+        label = "liveMeshArtworkDim",
+    )
 
     val flowBlur = (FLOW_BLUR_VISUAL_DP / config.renderScale).dp
 
@@ -198,12 +218,12 @@ internal fun LiveMeshBackground(
                     .fillMaxSize()
                     .blur(flowBlur)
                     .drawBehind {
-                    drawRect(colors.first())
+                    drawRect(colors[0].value)
                     val extent = maxOf(size.width, size.height)
                     flowBlobs(clock.flowTime, seed, clock.beatPulse, config.beatReactivity).forEach { blob ->
                         val color = lerp(
-                            colors[blob.paletteIndex % colors.size],
-                            colors[blob.blendIndex % colors.size],
+                            colors[blob.paletteIndex % colors.size].value,
+                            colors[blob.blendIndex % colors.size].value,
                             blob.blend,
                         )
                         val reach = blob.radius * extent
@@ -238,7 +258,7 @@ internal fun LiveMeshBackground(
                 .graphicsLayer {
                     val beat = clock.beatPulse
                     val tint = (config.darkTint * (1f - beat * BEAT_TINT_RELIEF * config.beatReactivity)).coerceIn(0f, 1f)
-                    this.alpha = 1f - (1f - tint) * artworkDim
+                    this.alpha = 1f - (1f - tint) * dim.value
                 }
                 .background(Color.Black)
         )
@@ -267,7 +287,7 @@ internal fun LiveMeshBackground(
                 .drawWithCache {
                     val radius = size.minDimension * CENTER_GLOW_RADIUS_FRACTION
                     val glow = Brush.radialGradient(
-                        colors = listOf(colors.first().copy(alpha = CENTER_GLOW_CORE_ALPHA), Color.Transparent),
+                        colors = listOf(colors[0].value.copy(alpha = CENTER_GLOW_CORE_ALPHA), Color.Transparent),
                         center = Offset(size.width / 2f, size.height / 2f),
                         radius = radius,
                     )

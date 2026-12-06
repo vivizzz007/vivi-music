@@ -1,6 +1,7 @@
 package com.music.vivi.ui.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LiveMeshArtworkDimTest {
@@ -67,5 +68,41 @@ class LiveMeshArtworkDimTest {
     fun outOfRangeStrengthIsClamped() {
         assertEquals(artworkDimFactor(highlight = 1f, strength = 1f), artworkDimFactor(highlight = 1f, strength = 4f), 0f)
         assertEquals(1f, artworkDimFactor(highlight = 1f, strength = -2f), 0f)
+    }
+
+    @Test
+    fun artworkRetryBacksOffByDoubling() {
+        assertEquals(1000L, artworkRetryDelayMs(0))
+        assertEquals(2000L, artworkRetryDelayMs(1))
+        assertEquals(4000L, artworkRetryDelayMs(2))
+    }
+
+    @Test
+    fun artworkRetryDelayIsCapped() {
+        assertEquals(8000L, artworkRetryDelayMs(3))
+        assertEquals(8000L, artworkRetryDelayMs(10))
+        assertEquals(8000L, artworkRetryDelayMs(Int.MAX_VALUE))
+    }
+
+    @Test
+    fun negativeAttemptUsesTheShortestDelay() {
+        assertEquals(1000L, artworkRetryDelayMs(-3))
+    }
+
+    @Test
+    fun coverIsFirstRequestedAtThePlayersOwnSize() {
+        val url = "https://lh3.googleusercontent.com/abc=w120-h120-l90-rj"
+
+        val candidates = artworkUrlCandidates(url)
+
+        assertEquals(listOf(url.resize(1200, 1200), url), candidates)
+        assertTrue(candidates.first() != url)
+    }
+
+    @Test
+    fun unresizableCoverIsRequestedOnlyOnce() {
+        val url = "https://example.com/cover.jpg"
+
+        assertEquals(listOf(url), artworkUrlCandidates(url))
     }
 }

@@ -5,6 +5,7 @@
 
 package com.music.vivi.ui.utils
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 internal const val ARTWORK_DIM_SAMPLE_SIZE = 32
@@ -53,26 +55,60 @@ internal fun artworkDimFactor(highlight: Float, strength: Float = ARTWORK_DIM_ST
 internal fun rememberArtworkPixels(thumbnailUrl: String?): ArtworkPixels? {
     val context = LocalContext.current
     val pixels by produceState<ArtworkPixels?>(initialValue = null, thumbnailUrl) {
-        value = null
-        if (thumbnailUrl == null) return@produceState
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val result = context.imageLoader.execute(
-                    ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(ARTWORK_DIM_SAMPLE_SIZE, ARTWORK_DIM_SAMPLE_SIZE)
-                        .allowHardware(false)
-                        .build()
-                )
-                val bitmap: Bitmap = result.image?.toBitmap() ?: return@runCatching null
-                val argb = IntArray(bitmap.width * bitmap.height)
-                bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                ArtworkPixels(argb, bitmap.width, bitmap.height)
-            }.getOrNull()
+        if (thumbnailUrl == null) {
+            value = null
+            return@produceState
+        }
+        // The previous cover's pixels stay until the new ones arrive, so the background blends from the old colours
+        // straight into the new ones instead of flashing the sample palette while the next cover loads.
+        // A cover request often fails while a slow track is still buffering or downloading and holds the connection,
+        // and nothing would ask again, so the background never took the cover's colours. Keep retrying with a
+        // capped backoff for as long as this cover is current; a new URL cancels the loop.
+        val candidates = artworkUrlCandidates(thumbnailUrl)
+        var attempt = 0
+        while (true) {
+            val loaded = withContext(Dispatchers.IO) {
+                candidates.firstNotNullOfOrNull { url -> loadArtworkPixels(context, url) }
+            }
+            if (loaded != null) {
+                value = loaded
+                return@produceState
+            }
+            delay(artworkRetryDelayMs(attempt))
+            attempt++
         }
     }
     return pixels
 }
+
+// The player's cover is drawn from the 1200 px variant, so asking for that same URL first is usually answered from
+// Coil's disk cache without touching the network at all; the original URL is the fallback.
+internal fun artworkUrlCandidates(thumbnailUrl: String): List<String> =
+    listOf(thumbnailUrl.resize(1200, 1200), thumbnailUrl).distinct()
+
+private const val ARTWORK_RETRY_BASE_DELAY_MS = 1000L
+private const val ARTWORK_RETRY_MAX_DELAY_MS = 8000L
+
+// 1 s, 2 s, 4 s, then every 8 s: quick enough to catch a cover as soon as buffering frees the connection,
+// without hammering a server that is really down.
+internal fun artworkRetryDelayMs(attempt: Int): Long {
+    val shift = attempt.coerceIn(0, 30)
+    return (ARTWORK_RETRY_BASE_DELAY_MS shl shift).coerceAtMost(ARTWORK_RETRY_MAX_DELAY_MS)
+}
+
+private suspend fun loadArtworkPixels(context: Context, thumbnailUrl: String): ArtworkPixels? = runCatching {
+    val result = context.imageLoader.execute(
+        ImageRequest.Builder(context)
+            .data(thumbnailUrl)
+            .size(ARTWORK_DIM_SAMPLE_SIZE, ARTWORK_DIM_SAMPLE_SIZE)
+            .allowHardware(false)
+            .build()
+    )
+    val bitmap: Bitmap = result.image?.toBitmap() ?: return@runCatching null
+    val argb = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    ArtworkPixels(argb, bitmap.width, bitmap.height)
+}.getOrNull()
 
 // Dims by the cover's highlight; the strength comes from the motion settings, so changing it re-dims without reloading.
 @Composable

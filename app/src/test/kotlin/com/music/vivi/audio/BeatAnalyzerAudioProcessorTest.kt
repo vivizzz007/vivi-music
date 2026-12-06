@@ -197,6 +197,67 @@ class BeatAnalyzerAudioProcessorTest {
     }
 
     @Test
+    fun mutedProcessorPublishesNothingButStillPassesAudioThrough() {
+        val sink = RecordingSink()
+        val processor = BeatAnalyzerAudioProcessor(sink).apply { publishesBeats = false }
+        processor.configure(stereo16)
+        val input = pcm(100, -200, 300, -400)
+        val expected = bytesOf(input)
+
+        processor.queueInput(input)
+
+        assertTrue(sink.published.isEmpty())
+        assertArrayEquals(expected, drain(processor))
+    }
+
+    @Test
+    fun mutedProcessorDoesNotWipeSharedStateOnFlushOrReset() {
+        val sink = RecordingSink()
+        val processor = BeatAnalyzerAudioProcessor(sink).apply { publishesBeats = false }
+        processor.configure(stereo16)
+
+        processor.flush()
+        processor.reset()
+
+        assertEquals(0, sink.resets)
+    }
+
+    @Test
+    fun handoverStartsPublishingFromTheNextBlock() {
+        val sink = RecordingSink()
+        val processor = BeatAnalyzerAudioProcessor(sink).apply { publishesBeats = false }
+        processor.configure(stereo16)
+        repeat(3) {
+            processor.queueInput(pcm(1000, -1000))
+            drain(processor)
+        }
+
+        processor.publishesBeats = true
+        processor.queueInput(pcm(1000, -1000))
+
+        assertEquals(1, sink.published.size)
+    }
+
+    @Test
+    fun handingBeatsAwayStopsPublishingImmediately() {
+        val sink = RecordingSink()
+        val processor = BeatAnalyzerAudioProcessor(sink)
+        processor.configure(stereo16)
+        processor.queueInput(pcm(1000, -1000))
+        drain(processor)
+
+        processor.publishesBeats = false
+        processor.queueInput(pcm(1000, -1000))
+
+        assertEquals(1, sink.published.size)
+    }
+
+    @Test
+    fun processorPublishesByDefault() {
+        assertTrue(BeatAnalyzerAudioProcessor(RecordingSink()).publishesBeats)
+    }
+
+    @Test
     fun publishesOneEnergyValuePerQueuedBlock() {
         val sink = RecordingSink()
         val processor = BeatAnalyzerAudioProcessor(sink)

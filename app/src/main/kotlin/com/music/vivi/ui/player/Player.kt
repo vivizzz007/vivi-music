@@ -340,6 +340,10 @@ import com.music.vivi.ui.player.MotionartworkPlaybackCache
 import com.music.vivi.utils.isWifiConnected
 import com.music.vivi.utils.SpotifySessionManager
 import java.util.Locale
+
+// Long enough that holding the thumb still mid-drag is not interrupted, short enough that a lost drag heals quickly.
+internal const val STALE_SLIDER_DRAG_MS = 4000L
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BottomSheetPlayer(
@@ -1023,7 +1027,9 @@ fun BottomSheetPlayer(
     // Position update - only for local playback
     // When casting, we use castPosition directly to avoid sync issues
     // Use isPlaying instead of playbackState to ensure continuous updates during playback
-    LaunchedEffect(isPlaying, isCasting) {
+    // Keyed on the connection too: after the service is rebound the old connection's player no longer advances, so a
+    // loop that kept reading it froze the bar while the music played on.
+    LaunchedEffect(playerConnection, isPlaying, isCasting) {
         if (!isCasting && isPlaying) {
             while (isActive) {
                 delay(100) // Update more frequently for smoother progress bar
@@ -1035,6 +1041,14 @@ fun BottomSheetPlayer(
         }
     }
 
+    // Sliders clear the dragged value only in onValueChangeFinished. When a touch on the slider is taken over by the
+    // sheet or the artwork pager, that callback never comes and the bar stayed frozen on the dragged value for good.
+    LaunchedEffect(sliderPosition) {
+        if (sliderPosition != null) {
+            delay(STALE_SLIDER_DRAG_MS)
+            sliderPosition = null
+        }
+    }
     
     // Also update position when playback state changes (e.g., song change, seek)
     LaunchedEffect(playbackState, mediaMetadata?.id) {
@@ -1438,25 +1452,18 @@ fun BottomSheetPlayer(
                         // The collapsed sheet hides this background at alpha 0, so animating it there is pure waste.
                         val liveMeshClock = rememberLiveMeshClock(liveMesh, playing = effectiveIsPlaying && !state.isCollapsed)
 
-                        AnimatedContent(
-                            targetState = mediaMetadata?.thumbnailUrl,
-                            transitionSpec = {
-                                fadeIn(tween(1500)).togetherWith(fadeOut(tween(1500)))
-                            },
-                            label = "liveMeshBackground"
-                        ) { thumbnailUrl ->
-                            if (thumbnailUrl != null) {
-                                val artworkDim = rememberArtworkDimFactor(thumbnailUrl)
-                                val artworkPalette = rememberArtworkPalette(thumbnailUrl)
-                                LiveMeshBackground(
-                                    config = liveMesh,
-                                    alpha = backgroundAlpha,
-                                    artworkDim = artworkDim,
-                                    palette = artworkPalette,
-                                    clock = liveMeshClock,
-                                )
-                            }
-                        }
+                        // One background whose colours morph on a track change: dissolving two blurred full-screen
+                        // backgrounds doubled the GPU work exactly while the audio crossfade was running.
+                        val thumbnailUrl = mediaMetadata?.thumbnailUrl
+                        val artworkDim = rememberArtworkDimFactor(thumbnailUrl)
+                        val artworkPalette = rememberArtworkPalette(thumbnailUrl)
+                        LiveMeshBackground(
+                            config = liveMesh,
+                            alpha = backgroundAlpha,
+                            artworkDim = artworkDim,
+                            palette = artworkPalette,
+                            clock = liveMeshClock,
+                        )
                     }
                     PlayerBackgroundStyle.DEFAULT -> {
                         // Nothing
