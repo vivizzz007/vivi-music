@@ -674,7 +674,7 @@ fun SongGridItem(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().then(if (isActive) Modifier.basicMarquee() else Modifier)
+            modifier = Modifier.basicMarquee().fillMaxWidth()
         )
     },
     subtitle = {
@@ -912,8 +912,8 @@ fun AlbumGridItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
+                    .basicMarquee()
                     .weight(1f)
-                    .then(if (isActive) Modifier.basicMarquee() else Modifier)
             )
         }
     },
@@ -1087,7 +1087,7 @@ fun PlaylistGridItem(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.basicMarquee().fillMaxWidth()
         )
     },
     subtitle = {
@@ -1325,7 +1325,7 @@ fun YouTubeGridItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = if (item is ArtistItem) TextAlign.Center else TextAlign.Start,
-            modifier = Modifier.fillMaxWidth().then(if (isActive) Modifier.basicMarquee() else Modifier)
+            modifier = Modifier.basicMarquee().fillMaxWidth()
         )
     },
     subtitle = {
@@ -1543,7 +1543,7 @@ fun RecentSearchGridItem(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().then(if (isActive) Modifier.basicMarquee() else Modifier)
+            modifier = Modifier.basicMarquee().fillMaxWidth()
         )
     }
 }
