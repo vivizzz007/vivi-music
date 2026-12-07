@@ -133,6 +133,25 @@ fun FontSelectionScreen(
         }
     }
 
+    val clearExtraStaticSlots: () -> Unit = {
+        val stalePaths = listOf(
+            CustomFontWeightSlot.LIGHT,
+            CustomFontWeightSlot.MEDIUM,
+            CustomFontWeightSlot.SEMIBOLD,
+            CustomFontWeightSlot.BOLD,
+            CustomFontWeightSlot.EXTRABOLD,
+        ).mapNotNull { slot ->
+            val p = pathForSlot(slot)
+            setPathForSlot(slot, "")
+            p.takeIf { it.isNotBlank() }
+        }
+        if (stalePaths.isNotEmpty()) {
+            coroutineScope.launch(Dispatchers.IO) {
+                stalePaths.forEach(::deleteFontFileIfExists)
+            }
+        }
+    }
+
     var pendingSlot by remember { mutableStateOf(CustomFontWeightSlot.REGULAR) }
 
     val fontPickerLauncher = rememberLauncherForActivityResult(
@@ -146,21 +165,35 @@ fun FontSelectionScreen(
                 val imported = uris.mapNotNull { uri -> copyAndValidateFont(context, uri) }
                 if (imported.isEmpty()) return@withContext null
 
-                // Variable fonts and single-file imports replace the entire custom font cleanly
+                // Variable fonts handle all weights from a single file cleanly
                 val variableCandidate = imported.firstOrNull { it.metadata.isVariableWeight && !it.metadata.isItalic }
                     ?: imported.firstOrNull { it.metadata.isVariableWeight }
-                val singleCandidate = variableCandidate ?: imported.singleOrNull()
-                if (singleCandidate != null) {
-                    imported.filter { it !== singleCandidate }.forEach { it.tempFile.delete() }
+                if (variableCandidate != null) {
+                    imported.filter { it !== variableCandidate }.forEach { it.tempFile.delete() }
                     val finalFile = promoteTempFontFile(
                         context = context,
-                        tempFile = singleCandidate.tempFile,
+                        tempFile = variableCandidate.tempFile,
                         slot = CustomFontWeightSlot.REGULAR,
-                        displayName = singleCandidate.displayName,
+                        displayName = variableCandidate.displayName,
                     )
                     deleteFontFileIfExists(previousPrimary)
                     previousExtras.values.forEach(::deleteFontFileIfExists)
                     return@withContext mapOf(CustomFontWeightSlot.REGULAR to finalFile.absolutePath)
+                }
+
+                if (imported.size == 1) {
+                    val single = imported.first()
+                    val finalFile = promoteTempFontFile(
+                        context = context,
+                        tempFile = single.tempFile,
+                        slot = CustomFontWeightSlot.REGULAR,
+                        displayName = single.displayName,
+                    )
+                    deleteFontFileIfExists(previousPrimary)
+                    val preserved = previousExtras.entries
+                        .filter { (_, p) -> p.isNotBlank() }
+                        .associate { (w, p) -> CustomFontWeightSlot.nearestFor(w) to p }
+                    return@withContext preserved + (CustomFontWeightSlot.REGULAR to finalFile.absolutePath)
                 }
 
                 val assigned = LinkedHashMap<CustomFontWeightSlot, ImportedFontCandidate>()
