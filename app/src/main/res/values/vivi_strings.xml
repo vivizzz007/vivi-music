@@ -1099,9 +1099,19 @@
     <string name="font_outfit_desc">A clean and modern geometric sans-serif.</string>
     <string name="font_plus_jakarta_sans_desc">A premium warm geometric sans-serif typeface.</string>
     <string name="font_custom">Custom Font</string>
-    <string name="font_custom_desc">Use your own .ttf or .otf file.</string>
+    <string name="font_custom_desc">Use your own .ttf or .otf file (single variable font or multiple weights).</string>
     <string name="import_custom_font">Import Font</string>
     <string name="error_invalid_font">Invalid font file selected.</string>
+    <string name="custom_font_variable_summary">Variable font (%1$d–%2$d weights supported)</string>
+    <string name="custom_font_static_summary">Static font • %1$d weight file(s) loaded</string>
+    <string name="custom_font_weights_title">Custom Font Weights</string>
+    <string name="font_weight_light">Light (300)</string>
+    <string name="font_weight_regular">Regular (400)</string>
+    <string name="font_weight_medium">Medium (500)</string>
+    <string name="font_weight_semibold">SemiBold (600)</string>
+    <string name="font_weight_bold">Bold (700)</string>
+    <string name="font_weight_extrabold">ExtraBold (800)</string>
+    <string name="custom_font_weight_tap_to_set">Not set (tap to select .ttf / .otf)</string>
 
     <!-- YouTube Decryption / Cipher Settings -->
     <string name="youtube_decryption_settings">Vivi-Extractor</string>
