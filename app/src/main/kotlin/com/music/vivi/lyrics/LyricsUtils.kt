@@ -105,28 +105,6 @@ object LyricsUtils {
         )
     )
 
-    private val DEVANAGARI_ROMAJI_MAP: Map<String, String> = mapOf(
-        "अ" to "a", "आ" to "aa", "इ" to "i", "ई" to "ee", "उ" to "u", "ऊ" to "oo",
-        "ऋ" to "ri", "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au",
-        "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "ङ" to "ng",
-        "च" to "ch", "छ" to "chh", "ज" to "j", "झ" to "jh", "ञ" to "ny",
-        "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh", "ण" to "n",
-        "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n",
-        "प" to "p", "फ" to "ph", "ब" to "b", "भ" to "bh", "म" to "m",
-        "य" to "y", "र" to "r", "ल" to "l", "व" to "v",
-        "श" to "sh", "ष" to "sh", "स" to "s", "ह" to "h",
-        "क्ष" to "ksh", "त्र" to "tr", "ज्ञ" to "gy", "श्र" to "shr",
-        "ा" to "aa", "ि" to "i", "ी" to "ee", "ु" to "u", "ू" to "oo",
-        "ृ" to "ri", "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au",
-        "ं" to "n", "ः" to "h", "ँ" to "n", "़" to "", "्" to "",
-        "०" to "0", "१" to "1", "२" to "2", "३" to "3", "४" to "4",
-        "५" to "5", "६" to "6", "७" to "7", "८" to "8", "९" to "9",
-        "ॐ" to "Om", "ऽ" to "",
-        "क़" to "q", "ख़" to "kh", "ग़" to "g", "ज़" to "z", "ड़" to "r", "ढ़" to "rh", "फ़" to "f", "य़" to "y",
-        // Decomposed characters with Nukta
-        "क\u093C" to "q", "ख\u093C" to "kh", "ग\u093C" to "g", "ज\u093C" to "z", "ड\u093C" to "r", "ढ\u093C" to "rh", "फ\u093C" to "f", "य\u093C" to "y"
-    )
-
     private val GURMUKHI_ROMAJI_MAP: Map<String, String> = mapOf(
         "ੳ" to "o", "ਅ" to "a", "ੲ" to "e", "ਸ" to "s", "ਹ" to "h",
         "ਕ" to "k", "ਖ" to "kh", "ਗ" to "g", "ਘ" to "gh", "ਙ" to "ng",
@@ -1215,35 +1193,10 @@ object LyricsUtils {
         return cjkCharCount > 0 && (hiraganaKatakanaCount.toDouble() / text.length.toDouble()) < 0.1
     }
 
-    fun isHindi(text: String): Boolean {
-        return text.any { char ->
-            char in '\u0900'..'\u097F'
-        }
-    }
+    fun isHindi(text: String): Boolean = HindiRomanizer.hasDevanagari(text)
 
     suspend fun romanizeHindi(text: String): String = withContext(Dispatchers.Default) {
-        val sb = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            var consumed = false
-            // Check for 2-character sequences (e.g. char + nukta)
-            if (i + 1 < text.length) {
-                val twoCharCandidate = text.substring(i, i + 2)
-                val mappedTwoChar = DEVANAGARI_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    sb.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-
-            if (!consumed) {
-                val charStr = text[i].toString()
-                sb.append(DEVANAGARI_ROMAJI_MAP[charStr] ?: charStr)
-                i += 1
-            }
-        }
-        sb.toString()
+        HindiRomanizer.romanize(text)
     }
 
     fun isPunjabi(text: String): Boolean {
@@ -1291,6 +1244,20 @@ object LyricsUtils {
             }
         }
         sb.toString()
+    }
+
+    fun hasArabicScript(text: String): Boolean = ArabicUrduRomanizer.hasArabicScript(text)
+
+    fun isArabic(text: String): Boolean = ArabicUrduRomanizer.isArabic(text)
+
+    fun isUrdu(text: String): Boolean = ArabicUrduRomanizer.isUrdu(text)
+
+    suspend fun romanizeArabic(text: String): String = withContext(Dispatchers.Default) {
+        ArabicUrduRomanizer.romanizeArabic(text)
+    }
+
+    suspend fun romanizeUrdu(text: String): String = withContext(Dispatchers.Default) {
+        ArabicUrduRomanizer.romanizeUrdu(text)
     }
 
     private fun isCyrillicVowel(char: Char): Boolean {
