@@ -1832,7 +1832,7 @@ fun HomeScreen(
             }
 
             HideOnScrollFAB(
-                visible = !floatingNav && (allLocalItems.isNotEmpty() || allYtItems.isNotEmpty()),
+                visible = allLocalItems.isNotEmpty() || allYtItems.isNotEmpty(),
                 lazyListState = lazylistState,
                 icon = R.drawable.shuffle,
                 onClick = {
@@ -1870,9 +1870,9 @@ fun HomeScreen(
                         }
                     }
                 },
-                onRecognitionClick = {
-                    navController.navigate("recognition")
-                }
+                onRecognitionClick = if (!floatingNav) {
+                    { navController.navigate("recognition") }
+                } else null
             )
         }
 
