@@ -739,16 +739,17 @@ class MainActivity : ComponentActivity() {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
-                val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
-                val navigationItems = remember(listenTogetherInTopBar) { 
+                val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
+                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+                val (listenTogetherInTopBarPref) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
+                val listenTogetherInTopBar = listenTogetherInTopBarPref && !floatingNav
+                val navigationItems = remember(listenTogetherInTopBar) {
                     if (listenTogetherInTopBar) {
                         Screens.MainScreens.filter { it != Screens.ListenTogether }
                     } else {
                         Screens.MainScreens
                     }
                 }
-                val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
-                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
                 val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
                 val (frostedMiniPlayer) = rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
                 val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)

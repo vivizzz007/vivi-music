@@ -127,6 +127,7 @@ import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.AppBarHeight
+import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.ListenTogetherAvatarIndexKey
 import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.ListenTogetherUsernameKey
@@ -232,8 +233,9 @@ fun ListenTogetherScreen(
         else -> 1 // Weak (> 600ms)
     }
 
+    val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
     val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
-    val shouldShowTopBar = showTopBar || listenTogetherInTopBar
+    val shouldShowTopBar = showTopBar || (listenTogetherInTopBar && !floatingNav)
 
     var savedUsername by rememberPreference(ListenTogetherUsernameKey, "")
     var avatarIndex by rememberPreference(ListenTogetherAvatarIndexKey, 0)
