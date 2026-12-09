@@ -175,7 +175,7 @@ jobs:
           features = []
           fixes = []
           description = None
-          image_url = "https://raw.githubusercontent.com/vivizzz007/vivi-music/main/assets/bannerofficial.png"
+          image_url = "https://raw.githubusercontent.com/vivizzz007/vivi-music/main/assets/Banner/NEW%20BANNER%201.png"
           for ext in ["png", "jpg"]:
               found = False
               for prefix in ["v", ""]:

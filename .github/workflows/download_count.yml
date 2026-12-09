@@ -1,0 +1,50 @@
+name: Update Download Count
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update_downloads:
+    name: Count All APK Downloads
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Sum All APK Downloads Across Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TOTAL=$(gh api "/repos/${{ github.repository }}/releases?per_page=100" --paginate \
+            | jq -s '[.[][].assets[] | select(.name | ascii_downcase | endswith(".apk")) | .download_count] | add // 0')
+          FORMATTED=$(python3 -c "print(f'{int($TOTAL):,}')")
+          echo "Total APK downloads: $FORMATTED ($TOTAL)"
+
+          mkdir -p .github/badges
+          cat <<EOF > .github/badges/downloads.json
+          {
+            "schemaVersion": 1,
+            "label": "downloads",
+            "message": "$FORMATTED",
+            "color": "blue"
+          }
+          EOF
+
+      - name: Commit Updated Badge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/badges/downloads.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(badge): update APK download count [skip ci]"
+            git push
+          else
+            echo "Download count unchanged."
+          fi

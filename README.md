@@ -11,7 +11,7 @@
       <img src="https://img.shields.io/github/v/release/vivizzz007/vivi-music?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
     </a>
     <a href="https://github.com/vivizzz007/vivi-music/releases">
-      <img src="https://img.shields.io/github/downloads/vivizzz007/vivi-music/total?style=for-the-badge&color=blue" alt="Downloads">
+      <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/vivizzz007/vivi-music/main/.github/badges/downloads.json&style=for-the-badge" alt="Downloads">
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/github/license/vivizzz007/vivi-music?style=for-the-badge" alt="License">
