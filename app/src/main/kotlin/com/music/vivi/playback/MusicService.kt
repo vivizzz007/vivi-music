@@ -53,6 +53,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
+import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.common.Format
@@ -91,6 +92,7 @@ import com.music.lastfm.models.PendingFavorite
 import com.music.vivi.MainActivity
 import com.music.vivi.R
 import com.music.vivi.constants.AudioNormalizationKey
+import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 import com.music.vivi.constants.AudioOffload
 import com.music.vivi.constants.AudioTrackPlaybackParamsKey
 import com.music.vivi.constants.PlaybackPitchKey
@@ -206,6 +208,7 @@ import com.music.vivi.playback.queues.filterVideoSongs
 import com.music.vivi.utils.CoilBitmapLoader
 import com.music.vivi.utils.DiscordRPC
 import com.music.vivi.utils.InnerTubeXPlayer
+import com.music.vivi.utils.NetworkStreamingProfile
 import com.music.vivi.utils.NetworkConnectivityObserver
 import com.music.vivi.utils.FavoriteCache
 import com.music.vivi.utils.ScrobbleCache
@@ -512,6 +515,33 @@ class MusicService :
 
     // URL cache for stream URLs - class-level so it can be invalidated on errors
     private val songUrlCache = HashMap<String, CachedStream>()
+    private val contentLengthCache = androidx.collection.LruCache<String, Long>(200)
+
+    private val streamOkHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectionPool(okhttp3.ConnectionPool(10, 5, java.util.concurrent.TimeUnit.MINUTES))
+            .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .dns(object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> {
+                    val addresses = Dns.SYSTEM.lookup(hostname)
+                    return when (this@MusicService.ipVersion) {
+                        IpVersion.IPV4 -> addresses.filter { it is Inet4Address }.ifEmpty { addresses }
+                        IpVersion.IPV6 -> addresses.filter { it is Inet6Address }.ifEmpty { addresses }
+                        IpVersion.AUTO -> addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
+                    }
+                }
+            })
+            .proxy(YouTube.proxy)
+            .proxyAuthenticator { _, response ->
+                YouTube.proxyAuth?.let { auth ->
+                    response.request.newBuilder()
+                        .header("Proxy-Authorization", auth)
+                        .build()
+                } ?: response.request
+            }
+            .build()
+    }
 
     // Flag to bypass cache when quality changes - forces fresh stream fetch
     private val bypassCacheForQualityChange = mutableSetOf<String>()
@@ -1339,13 +1369,17 @@ class MusicService :
             // Generous buffer so short connectivity drops are ridden out from
             // buffered audio instead of ending in an underrun glitch.
             .setLoadControl(
-                DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(
-                        /* minBufferMs = */ 60_000,
-                        /* maxBufferMs = */ 120_000,
-                        /* bufferForPlaybackMs = */ 2_500,
-                        /* bufferForPlaybackAfterRebufferMs = */ 5_000,
-                    ).build(),
+                run {
+                    val adaptive = runBlocking { dataStore.get(AdaptiveNetworkStreamingKey, true) }
+                    val profile = if (adaptive) getSystemService<ConnectivityManager>()?.let(NetworkStreamingProfile::current) else null
+                    DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(
+                            /* minBufferMs = */ 60_000,
+                            /* maxBufferMs = */ 120_000,
+                            /* bufferForPlaybackMs = */ profile?.bufferForPlaybackMs ?: 250,
+                            /* bufferForPlaybackAfterRebufferMs = */ profile?.bufferForPlaybackAfterRebufferMs ?: 1_000,
+                        ).build()
+                },
             )
             .build()
 
@@ -2790,6 +2824,9 @@ class MusicService :
                     Timber.tag(TAG).d("[Prefetch] Cached stream URL for $nextMediaId (expires in ${playbackData.streamExpiresInSeconds}s)")
 
                     playbackData.format?.let { format ->
+                        format.contentLength?.takeIf { it > 0L }?.let { len ->
+                            contentLengthCache.put(nextMediaId, len)
+                        }
                         val loudnessDb = playbackData.audioConfig?.loudnessDb
                         val perceptualLoudnessDb = playbackData.audioConfig?.perceptualLoudnessDb
                         database.query {
@@ -2812,6 +2849,35 @@ class MusicService :
                             if (nextMediaId == player.currentMediaItem?.mediaId) {
                                 setupLoudnessEnhancer()
                             }
+                        }
+                    }
+                    // Pre-buffer the next track's initial bytes into playerCache so track transitions start instantly.
+                    val adaptive = dataStore.get(AdaptiveNetworkStreamingKey, true)
+                    val prefetchBytes = if (adaptive) {
+                        NetworkStreamingProfile.current(connectivityManager).prefetchAudioBytes
+                    } else {
+                        PREFETCH_AUDIO_BYTES
+                    }
+                    if (isActive &&
+                        prefetchBytes > 0L &&
+                        !downloadCache.isCached(nextMediaId, 0L, 1L) &&
+                        !playerCache.isCached(nextMediaId, 0L, prefetchBytes)
+                    ) {
+                        runCatching {
+                            val cacheDs = CacheDataSource.Factory()
+                                .setCache(playerCache)
+                                .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(streamOkHttpClient))
+                                .setFlags(FLAG_IGNORE_CACHE_ON_ERROR)
+                                .createDataSource()
+                            val spec = DataSpec.Builder()
+                                .setUri(playbackData.streamUrl.toUri())
+                                .setKey(nextMediaId)
+                                .setPosition(0L)
+                                .setLength(prefetchBytes)
+                                .setHttpRequestHeaders(playbackData.streamHeaders)
+                                .build()
+                            CacheWriter(cacheDs, spec, null, null).cache()
+                            Timber.tag(TAG).d("[Prefetch] Pre-buffered ${prefetchBytes / 1024} KiB for $nextMediaId")
                         }
                     }
                 }
@@ -3195,6 +3261,7 @@ class MusicService :
         }
 
         val mediaId = player.currentMediaItem?.mediaId
+        val failedClient = mediaId?.let { songUrlCache[it]?.clientName }
         Timber.tag(TAG).w(error, "Player error occurred for $mediaId: errorCode=${error.errorCode}, message=${error.message}")
         reportException(error)
 
@@ -3240,7 +3307,6 @@ class MusicService :
                 return
             }
             isExpiredUrlError(error) -> {
-                val failedClient = mediaId?.let { songUrlCache[it]?.clientName }
                 Timber.tag(TAG).d("Expired URL (403) detected for $mediaId (client=$failedClient), refreshing stream URL")
                 handleExpiredUrlError(mediaId, failedClient)
                 return
@@ -3581,29 +3647,7 @@ class MusicService :
                     .setUpstreamDataSourceFactory(
                         DefaultDataSource.Factory(
                             this,
-                            OkHttpDataSource.Factory(
-                                OkHttpClient
-                                    .Builder()
-                                    .dns(object : Dns {
-                                        override fun lookup(hostname: String): List<InetAddress> {
-                                            val addresses = Dns.SYSTEM.lookup(hostname)
-                                            return when (this@MusicService.ipVersion) {
-                                                IpVersion.IPV4 -> addresses.filter { it is Inet4Address }.ifEmpty { addresses }
-                                                IpVersion.IPV6 -> addresses.filter { it is Inet6Address }.ifEmpty { addresses }
-                                                IpVersion.AUTO -> addresses
-                                            }
-                                        }
-                                    })
-                                    .proxy(YouTube.proxy)
-                                    .proxyAuthenticator { _, response ->
-                                        YouTube.proxyAuth?.let { auth ->
-                                            response.request.newBuilder()
-                                                .header("Proxy-Authorization", auth)
-                                                .build()
-                                        } ?: response.request
-                                    }
-                                    .build(),
-                            ),
+                            OkHttpDataSource.Factory(streamOkHttpClient),
                         ),
                     ),
             ).setCacheWriteDataSinkFactory(null)
@@ -3711,8 +3755,10 @@ class MusicService :
             val shouldBypassCache = bypassCacheForQualityChange.contains(mediaId)
 
             if (!shouldBypassCache) {
-                val contentLength = runBlocking(Dispatchers.IO) {
-                    database.song(mediaId).first()?.format?.contentLength
+                val contentLength = contentLengthCache[mediaId] ?: runBlocking(Dispatchers.IO) {
+                    database.song(mediaId).first()?.format?.contentLength?.also { len ->
+                        if (len > 0L) contentLengthCache.put(mediaId, len)
+                    }
                 }
                 val requiredLength = when {
                     dataSpec.length >= 0 -> dataSpec.length
@@ -3814,6 +3860,9 @@ class MusicService :
 
                 Timber.tag("MusicService").i("STREAM RESOLVED: $mediaId | client=${nonNullPlayback.streamClient} | itag=${nonNullPlayback.format.itag} | bitrate=${nonNullPlayback.format.bitrate} | bounded=${nonNullPlayback.requireBoundedRange}")
 
+                format.contentLength?.takeIf { it > 0L }?.let { len ->
+                    contentLengthCache.put(mediaId, len)
+                }
                 val cached = CachedStream(
                     url = nonNullPlayback.streamUrl,
                     expiresAtMs = System.currentTimeMillis() + (nonNullPlayback.streamExpiresInSeconds * 1000L),
@@ -4863,6 +4912,7 @@ class MusicService :
         const val NOTIFICATION_ID = 888
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 512 * 1024L
+        const val PREFETCH_AUDIO_BYTES = 256 * 1024L
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"

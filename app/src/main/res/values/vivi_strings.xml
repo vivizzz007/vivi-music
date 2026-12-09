@@ -1353,4 +1353,8 @@
     <string name="voice_search_no_match">Didn\'t catch that. Try again.</string>
     <string name="voice_search_permission_denied">Microphone permission is required for voice search</string>
     <string name="voice_search_not_available">Voice search is not available on this device</string>
+
+    <!-- Adaptive Network Streaming -->
+    <string name="adaptive_network_streaming">Adaptive network streaming</string>
+    <string name="adaptive_network_streaming_desc">Automatically tune buffering, prefetching, and Auto quality for slow or fast networks</string>
 </resources>

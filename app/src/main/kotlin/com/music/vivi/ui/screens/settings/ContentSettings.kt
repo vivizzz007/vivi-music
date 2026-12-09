@@ -112,6 +112,7 @@ import androidx.compose.ui.text.font.FontWeight
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.music.innertube.models.IpVersion
 import com.music.vivi.constants.IpVersionKey
+import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 
 import com.music.vivi.constants.LyricsPrioritizeSyncAccuracyKey
 import com.music.vivi.lyrics.LyricsProviderRegistry
@@ -212,6 +213,10 @@ fun ContentSettings(
     val (ipVersion, onIpVersionChange) = rememberEnumPreference(
         IpVersionKey,
         defaultValue = IpVersion.AUTO
+    )
+    val (adaptiveNetworkStreaming, onAdaptiveNetworkStreamingChange) = rememberPreference(
+        AdaptiveNetworkStreamingKey,
+        defaultValue = true
     )
     val (albumCanvasEnabled, onAlbumCanvasEnabledChange) = rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
 
@@ -933,6 +938,30 @@ fun ContentSettings(
                     },
                     onClick = { showIpVersionDialog = true }
                 ))
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.network_node),
+                        title = { Text(stringResource(R.string.adaptive_network_streaming)) },
+                        description = { Text(stringResource(R.string.adaptive_network_streaming_desc)) },
+                        searchKey = R.string.adaptive_network_streaming,
+                        trailingContent = {
+                            Switch(
+                                checked = adaptiveNetworkStreaming,
+                                onCheckedChange = onAdaptiveNetworkStreamingChange,
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (adaptiveNetworkStreaming) R.drawable.check else R.drawable.close
+                                        ),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = { onAdaptiveNetworkStreamingChange(!adaptiveNetworkStreaming) }
+                    )
+                )
                 add(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.wifi_proxy),

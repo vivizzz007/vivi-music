@@ -164,13 +164,16 @@
 -keepclassmembers class com.music.innertube.** { *; }
 
 ##──────────────────────────────────────────────────────────────────────────────
-## 20. InnerTubeX Network Engine
-##──────────────────────────────────────────────────────────────────────────────
--keep class com.metrolist.innertubex.** { *; }
--keepclassmembers class com.metrolist.innertubex.** { *; }
--dontwarn com.metrolist.innertubex.**
-
-##──────────────────────────────────────────────────────────────────────────────
-## 21. Rhino / Java Scripting API
+## 20. Rhino / Java Scripting API
 ##──────────────────────────────────────────────────────────────────────────────
 -dontwarn javax.script.**
+
+##──────────────────────────────────────────────────────────────────────────────
+## 21. TubeX Stream Extractor & WebView JS Interfaces
+##──────────────────────────────────────────────────────────────────────────────
+-keep class com.vivimusic.tubex.** { *; }
+-keepclassmembers class com.vivimusic.tubex.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-dontwarn com.vivimusic.tubex.**
