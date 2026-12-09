@@ -192,6 +192,8 @@ import com.music.vivi.constants.LyricsRomanizeKey
 import com.music.vivi.constants.LyricsRomanizeHindiKey
 import com.music.vivi.constants.LyricsRomanizePunjabiKey
 import com.music.vivi.constants.LyricsRomanizeMalayalamKey
+import com.music.vivi.constants.LyricsRomanizeArabicKey
+import com.music.vivi.constants.LyricsRomanizeUrduKey
 import com.music.vivi.constants.LyricsRomanizeJapaneseKey
 import com.music.vivi.constants.LyricsRomanizeKoreanKey
 import com.music.vivi.constants.LyricsRomanizeKyrgyzKey
@@ -315,6 +317,8 @@ fun Lyrics(
     val romanizeHindiLyrics by rememberPreference(LyricsRomanizeHindiKey, true)
     val romanizePunjabiLyrics by rememberPreference(LyricsRomanizePunjabiKey, true)
     val romanizeMalayalamLyrics by rememberPreference(LyricsRomanizeMalayalamKey, true)
+    val romanizeArabicLyrics by rememberPreference(LyricsRomanizeArabicKey, true)
+    val romanizeUrduLyrics by rememberPreference(LyricsRomanizeUrduKey, true)
     val lyricsAnimationStyle by rememberEnumPreference(LyricsAnimationStyleKey, LyricsAnimationStyle.VIVIMUSIC_1)
     val lyricsTextSize = 24f
     val lyricsLineSpacing = 1.3f
@@ -382,7 +386,8 @@ fun Lyrics(
         romanizeJapaneseLyrics, romanizeKoreanLyrics, romanizeRussianLyrics,
         romanizeUkrainianLyrics, romanizeSerbianLyrics, romanizeBulgarianLyrics,
         romanizeBelarusianLyrics, romanizeKyrgyzLyrics, romanizeMacedonianLyrics,
-        romanizeChineseLyrics, romanizeHindiLyrics, romanizePunjabiLyrics, romanizeMalayalamLyrics
+        romanizeChineseLyrics, romanizeHindiLyrics, romanizePunjabiLyrics,
+        romanizeMalayalamLyrics, romanizeArabicLyrics, romanizeUrduLyrics
     ) {
         if (lines.isNotEmpty() && romanizeLyrics) {
             val enabledLanguages: Set<String>? = if (romanizeAllLyrics) {
@@ -395,6 +400,8 @@ fun Lyrics(
                     if (romanizeHindiLyrics) add("hi")
                     if (romanizePunjabiLyrics) add("pa")
                     if (romanizeMalayalamLyrics) add("ml")
+                    if (romanizeArabicLyrics) add("ar")
+                    if (romanizeUrduLyrics) add("ur")
                     if (romanizeRussianLyrics) add("ru")
                     if (romanizeUkrainianLyrics) add("uk")
                     if (romanizeSerbianLyrics) add("sr")
@@ -1055,7 +1062,9 @@ fun Lyrics(
                                     romanizeChineseLyrics ||
                                     romanizeHindiLyrics ||
                                     romanizePunjabiLyrics ||
-                                    romanizeMalayalamLyrics),
+                                    romanizeMalayalamLyrics ||
+                                    romanizeArabicLyrics ||
+                                    romanizeUrduLyrics),
                     showTranslated = hasActiveTranslations,
                     isAutoScrollActive = isAutoScrollEnabled,
                     isSelectionModeActive = isSelectionModeActive,
@@ -1588,7 +1597,9 @@ fun Lyrics(
                                         romanizeChineseLyrics ||
                                         romanizeHindiLyrics ||
                                         romanizePunjabiLyrics ||
-                                        romanizeMalayalamLyrics)
+                                        romanizeMalayalamLyrics ||
+                                        romanizeArabicLyrics ||
+                                        romanizeUrduLyrics)
 
                         val romanizedText by item.romanizedTextFlow.collectAsState()
                         val isRomanizedAvailable = showRomanized && romanizedText != null
@@ -2376,7 +2387,9 @@ fun Lyrics(
                                     romanizeChineseLyrics ||
                                     romanizeHindiLyrics ||
                                     romanizePunjabiLyrics ||
-                                    romanizeMalayalamLyrics)) {
+                                    romanizeMalayalamLyrics ||
+                                    romanizeArabicLyrics ||
+                                    romanizeUrduLyrics)) {
                             // Show secondary text (romanized or original) if available
                             subText?.let { text ->
                                 Text(

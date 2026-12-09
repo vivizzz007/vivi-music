@@ -1049,7 +1049,7 @@ fun LibraryMixScreen(
                                                 verticalArrangement = Arrangement.SpaceBetween,
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(if (hasRightStack) 122.dp else 88.dp)
+                                                    .height(122.dp)
                                                     .clip(
                                                         RoundedCornerShape(
                                                             topStart = 24.dp,

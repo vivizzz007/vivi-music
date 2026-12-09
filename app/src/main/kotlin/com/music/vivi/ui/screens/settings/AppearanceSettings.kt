@@ -1797,13 +1797,15 @@ fun AppearanceSettings(
                     searchKey = R.string.listen_together_in_top_bar,
                     description = { Text(stringResource(R.string.listen_together_in_top_bar_desc)) },
                     trailingContent = {
+                        val effectiveChecked = listenTogetherInTopBar && !floatingNavBar
                         Switch(
-                            checked = listenTogetherInTopBar,
+                            checked = effectiveChecked,
+                            enabled = !floatingNavBar,
                             onCheckedChange = onListenTogetherInTopBarChange,
                             thumbContent = {
                                 Icon(
                                     painter = painterResource(
-                                        id = if (listenTogetherInTopBar) R.drawable.check else R.drawable.close
+                                        id = if (effectiveChecked) R.drawable.check else R.drawable.close
                                     ),
                                     contentDescription = null,
                                     modifier = Modifier.size(SwitchDefaults.IconSize)
@@ -1811,7 +1813,11 @@ fun AppearanceSettings(
                             }
                         )
                     },
-                    onClick = { onListenTogetherInTopBarChange(!listenTogetherInTopBar) }
+                    onClick = {
+                        if (!floatingNavBar) {
+                            onListenTogetherInTopBarChange(!listenTogetherInTopBar)
+                        }
+                    }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.grid_view),

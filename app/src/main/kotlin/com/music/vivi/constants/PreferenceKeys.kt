@@ -30,6 +30,11 @@ val PureBlackMiniPlayerKey = booleanPreferencesKey("pureBlackMiniPlayer")
 val MiniPlayerOutlineKey = booleanPreferencesKey("miniPlayerOutline")
 val SelectedFontKey = stringPreferencesKey("selected_font")
 val CustomFontPathKey = stringPreferencesKey("custom_font_path")
+val CustomFontLightPathKey = stringPreferencesKey("custom_font_light_path")
+val CustomFontMediumPathKey = stringPreferencesKey("custom_font_medium_path")
+val CustomFontSemiBoldPathKey = stringPreferencesKey("custom_font_semibold_path")
+val CustomFontBoldPathKey = stringPreferencesKey("custom_font_bold_path")
+val CustomFontExtraBoldPathKey = stringPreferencesKey("custom_font_extrabold_path")
 
 enum class AppFont(val value: String) {
     POPPINS("poppins"),
@@ -549,6 +554,8 @@ val LyricsRomanizeMacedonianKey = booleanPreferencesKey("lyricsRomanizeMacedonia
 val LyricsRomanizeHindiKey = booleanPreferencesKey("lyricsRomanizeHindi")
 val LyricsRomanizePunjabiKey = booleanPreferencesKey("lyricsRomanizePunjabi")
 val LyricsRomanizeMalayalamKey = booleanPreferencesKey("lyricsRomanizeMalayalam")
+val LyricsRomanizeArabicKey = booleanPreferencesKey("lyricsRomanizeArabic")
+val LyricsRomanizeUrduKey = booleanPreferencesKey("lyricsRomanizeUrdu")
 val LyricsRomanizeAllKey = booleanPreferencesKey("lyricsRomanizeAll")
 val LyricsRomanizeAsMainKey = booleanPreferencesKey("lyricsRomanizeAsMain")
 val LyricsRomanizeCyrillicByLineKey = booleanPreferencesKey("lyricsRomanizeCyrillicByLine")

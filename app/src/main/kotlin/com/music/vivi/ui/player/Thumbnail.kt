@@ -948,9 +948,10 @@ private fun ThumbnailItem(
  * Placeholder shown when thumbnail is hidden.
  */
 @Composable
-private fun HiddenThumbnailPlaceholder(
+internal fun HiddenThumbnailPlaceholder(
     textBackgroundColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 120.dp
 ) {
     Box(
         modifier = modifier
@@ -962,7 +963,7 @@ private fun HiddenThumbnailPlaceholder(
             painter = painterResource(R.drawable.vivi_music_small_icon),
             contentDescription = stringResource(R.string.hide_player_thumbnail),
             tint = textBackgroundColor.copy(alpha = 0.7f),
-            modifier = Modifier.size(120.dp)
+            modifier = Modifier.size(iconSize)
         )
     }
 }

@@ -3030,45 +3030,49 @@ fun BottomSheetPlayer(
                                         onSwipeRight = { if (canSkipPrevious) playerConnection.seekToPrevious() }
                                     )
                             ) {
-                                Crossfade(
-                                    targetState = mediaMetadata?.id to (mediaMetadata?.thumbnailUrl ?: currentSong?.song?.thumbnailUrl),
-                                    animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-                                    label = "landscapeArtworkCrossfade"
-                                ) { (_, thumbnailUrl) ->
-                                    var currentModel by remember(thumbnailUrl) {
-                                        mutableStateOf<Any?>(thumbnailUrl)
+                                if (hidePlayerThumbnail) {
+                                    HiddenThumbnailPlaceholder(textBackgroundColor = textButtonColor)
+                                } else {
+                                    Crossfade(
+                                        targetState = mediaMetadata?.id to (mediaMetadata?.thumbnailUrl ?: currentSong?.song?.thumbnailUrl),
+                                        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+                                        label = "landscapeArtworkCrossfade"
+                                    ) { (_, thumbnailUrl) ->
+                                        var currentModel by remember(thumbnailUrl) {
+                                            mutableStateOf<Any?>(thumbnailUrl)
+                                        }
+                                        AsyncImage(
+                                            model = ImageRequest.Builder(context)
+                                                .data(currentModel)
+                                                .size(CoilSize.ORIGINAL)
+                                                .crossfade(true)
+                                                .build(),
+                                            onError = {
+                                                val url = currentModel?.toString()
+                                                currentModel = when {
+                                                    url == null -> null
+                                                    url.contains("maxresdefault.jpg") -> url.replace("maxresdefault.jpg", "sddefault.jpg")
+                                                    url.contains("sddefault.jpg") -> url.replace("sddefault.jpg", "hqdefault.jpg")
+                                                    url.contains("hqdefault.jpg") -> url.replace("hqdefault.jpg", "mqdefault.jpg")
+                                                    thumbnailUrl != null && url != thumbnailUrl -> thumbnailUrl
+                                                    else -> null
+                                                }
+                                            },
+                                            contentDescription = null,
+                                            contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
                                     }
-                                    AsyncImage(
-                                        model = ImageRequest.Builder(context)
-                                            .data(currentModel)
-                                            .size(CoilSize.ORIGINAL)
-                                            .crossfade(true)
-                                            .build(),
-                                        onError = {
-                                            val url = currentModel?.toString()
-                                            currentModel = when {
-                                                url == null -> null
-                                                url.contains("maxresdefault.jpg") -> url.replace("maxresdefault.jpg", "sddefault.jpg")
-                                                url.contains("sddefault.jpg") -> url.replace("sddefault.jpg", "hqdefault.jpg")
-                                                url.contains("hqdefault.jpg") -> url.replace("hqdefault.jpg", "mqdefault.jpg")
-                                                thumbnailUrl != null && url != thumbnailUrl -> thumbnailUrl
-                                                else -> null
-                                            }
-                                        },
-                                        contentDescription = null,
-                                        contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
 
-                                val motionVideoUrl = canvasArtwork?.animated ?: canvasArtwork?.videoUrl
-                                if (enableCanvas && motionVideoUrl != null) {
-                                    MotionartworkPlayer(
-                                        primaryUrl = motionVideoUrl,
-                                        fallbackUrl = canvasArtwork?.videoUrl,
-                                        isPlaying = isPlaying,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
+                                    val motionVideoUrl = canvasArtwork?.animated ?: canvasArtwork?.videoUrl
+                                    if (enableCanvas && motionVideoUrl != null) {
+                                        MotionartworkPlayer(
+                                            primaryUrl = motionVideoUrl,
+                                            fallbackUrl = canvasArtwork?.videoUrl,
+                                            isPlaying = isPlaying,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -3845,59 +3849,66 @@ fun BottomSheetPlayer(
                                 }
                                 .background(if (isAppleMusic) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant)
                         ) {
-                            Crossfade(
-                                targetState = mediaMetadata?.id to (mediaMetadata?.thumbnailUrl ?: currentSong?.song?.thumbnailUrl),
-                                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-                                label = "artworkCrossfade"
-                            ) { (_, thumbnailUrl) ->
-                                var currentModel by remember(thumbnailUrl) {
-                                    mutableStateOf<Any?>(thumbnailUrl)
-                                }
-                                AsyncImage(
-                                    model = ImageRequest.Builder(context)
-                                        .data(currentModel)
-                                        .size(CoilSize.ORIGINAL)
-                                        .crossfade(true)
-                                        .build(),
-                                    onError = {
-                                        val url = currentModel?.toString()
-                                        currentModel = when {
-                                            url == null -> null
-                                            url.contains("maxresdefault.jpg") -> url.replace("maxresdefault.jpg", "sddefault.jpg")
-                                            url.contains("sddefault.jpg") -> url.replace("sddefault.jpg", "hqdefault.jpg")
-                                            url.contains("hqdefault.jpg") -> url.replace("hqdefault.jpg", "mqdefault.jpg")
-                                            thumbnailUrl != null && url != thumbnailUrl -> thumbnailUrl
-                                            else -> null
-                                        }
-                                    },
-                                    contentDescription = null,
-                                    contentScale = if (isAppleMusic || cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize()
+                            if (hidePlayerThumbnail) {
+                                HiddenThumbnailPlaceholder(
+                                    textBackgroundColor = textButtonColor,
+                                    iconSize = dpLerp(120.dp, 32.dp, lyricsProgress)
                                 )
-                            }
-
-                            val motionVideoUrl = if (isAppleMusic) {
-                                canvasArtwork?.animatedTall ?: canvasArtwork?.animated ?: canvasArtwork?.videoUrl
                             } else {
-                                canvasArtwork?.animated ?: canvasArtwork?.videoUrl
-                            }
-                            if (enableCanvas && !isCompactHeader && motionVideoUrl != null) {
-                                if (isAppleMusic) {
-                                    BackgroundVideoView(
-                                        videoUrl = motionVideoUrl,
-                                        isPlaying = isPlaying,
-                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                                        videoCache = motionArtworkCache,
-                                        cacheEnabled = maxMotionArtworkCacheSize != 0,
+                                Crossfade(
+                                    targetState = mediaMetadata?.id to (mediaMetadata?.thumbnailUrl ?: currentSong?.song?.thumbnailUrl),
+                                    animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+                                    label = "artworkCrossfade"
+                                ) { (_, thumbnailUrl) ->
+                                    var currentModel by remember(thumbnailUrl) {
+                                        mutableStateOf<Any?>(thumbnailUrl)
+                                    }
+                                    AsyncImage(
+                                        model = ImageRequest.Builder(context)
+                                            .data(currentModel)
+                                            .size(CoilSize.ORIGINAL)
+                                            .crossfade(true)
+                                            .build(),
+                                        onError = {
+                                            val url = currentModel?.toString()
+                                            currentModel = when {
+                                                url == null -> null
+                                                url.contains("maxresdefault.jpg") -> url.replace("maxresdefault.jpg", "sddefault.jpg")
+                                                url.contains("sddefault.jpg") -> url.replace("sddefault.jpg", "hqdefault.jpg")
+                                                url.contains("hqdefault.jpg") -> url.replace("hqdefault.jpg", "mqdefault.jpg")
+                                                thumbnailUrl != null && url != thumbnailUrl -> thumbnailUrl
+                                                else -> null
+                                            }
+                                        },
+                                        contentDescription = null,
+                                        contentScale = if (isAppleMusic || cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                                         modifier = Modifier.fillMaxSize()
                                     )
+                                }
+
+                                val motionVideoUrl = if (isAppleMusic) {
+                                    canvasArtwork?.animatedTall ?: canvasArtwork?.animated ?: canvasArtwork?.videoUrl
                                 } else {
-                                    MotionartworkPlayer(
-                                        primaryUrl = motionVideoUrl,
-                                        fallbackUrl = canvasArtwork?.videoUrl,
-                                        isPlaying = isPlaying,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
+                                    canvasArtwork?.animated ?: canvasArtwork?.videoUrl
+                                }
+                                if (enableCanvas && !isCompactHeader && motionVideoUrl != null) {
+                                    if (isAppleMusic) {
+                                        BackgroundVideoView(
+                                            videoUrl = motionVideoUrl,
+                                            isPlaying = isPlaying,
+                                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                                            videoCache = motionArtworkCache,
+                                            cacheEnabled = maxMotionArtworkCacheSize != 0,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else {
+                                        MotionartworkPlayer(
+                                            primaryUrl = motionVideoUrl,
+                                            fallbackUrl = canvasArtwork?.videoUrl,
+                                            isPlaying = isPlaying,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
                                 }
                             }
 

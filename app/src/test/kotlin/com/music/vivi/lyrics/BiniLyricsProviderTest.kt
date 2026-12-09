@@ -61,4 +61,14 @@ class BiniLyricsProviderTest {
         val rawLrc = "[00:02.00]hello"
         assertEquals(rawLrc, BiniLyricsProvider.ttmlToLrc(rawLrc))
     }
+
+    @Test
+    fun nestedClosingSpansRestoreOuterSpanState() {
+        val ttml = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="0:10.000" end="0:15.000"><span begin="0:10.000" end="0:14.000">outer <span ttm:role="x-bg"><span begin="0:11.000" end="0:12.000">inner</span></span> tail</span></p></div></body></tt>"""
+        val lrc = BiniLyricsProvider.ttmlToLrc(ttml)
+        assertTrue(lrc.contains("[00:10.00]"))
+        assertTrue(lrc.contains("outer"))
+        assertTrue(lrc.contains("inner"))
+        assertTrue(lrc.contains("tail"))
+    }
 }
