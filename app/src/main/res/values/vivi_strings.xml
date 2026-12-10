@@ -846,6 +846,7 @@
     <string name="ai_provider_help">Get API Keys</string>
     <string name="ai_provider_openrouter_help">Visit openrouter.ai for free and paid models</string>
     <string name="ai_provider_aimlapi_help">Visit aimlapi.com/app/keys</string>
+    <string name="ai_provider_worldrouter_help">Visit router.worldclaw.ai</string>
     <string name="ai_provider_mistral_help">Visit console.mistral.ai/api-keys</string>
     <string name="ai_provider_openai_help">Visit platform.openai.com/api-keys</string>
     <string name="ai_provider_claude_help">Visit console.anthropic.com/settings/keys</string>
