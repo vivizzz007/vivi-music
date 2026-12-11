@@ -2475,16 +2475,17 @@ fun BottomSheetPlayer(
 //                                )
 //                            }
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                ResizableIconButton(
-                                    icon = R.drawable.ic_player_previous,
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                OldPlayerSkipButton(
+                                    iconRes = R.drawable.ic_player_previous,
                                     enabled = canSkipPrevious && !isListenTogetherGuest,
                                     color = TextBackgroundColor,
-                                    modifier =
-                                Modifier
-                                    .size(width = 42.dp, height = 30.dp)
-                                    .align(Alignment.Center)
-                                    .alpha(if (isListenTogetherGuest) 0.5f else 1f),
+                                    modifier = Modifier
+                                        .size(width = 42.dp, height = 30.dp)
+                                        .alpha(if (isListenTogetherGuest) 0.5f else 1f),
                                     onClick = playerConnection::seekToPrevious,
                                 )
                             }
@@ -2495,6 +2496,7 @@ fun BottomSheetPlayer(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(56.dp)
+                                    .oldPlayerPressCircle(TextBackgroundColor)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -2518,42 +2520,45 @@ fun BottomSheetPlayer(
                                         }
                                     ),
                             ) {
-                                Image(
-                                    painter =
-                                    painterResource(
-                                        if (isListenTogetherGuest) {
-                                            if (isMuted) R.drawable.volume_off else R.drawable.volume_up
-                                        } else if (playbackState ==
-                                            STATE_ENDED
-                                        ) {
-                                            R.drawable.replay
-                                        } else if (effectiveIsPlaying) {
-                                            R.drawable.ic_player_pause
-                                        } else {
-                                            R.drawable.ic_player_play
-                                        },
-                                    ),
-                                    contentDescription = null,
-                                    colorFilter = ColorFilter.tint(TextBackgroundColor),
-                                    modifier =
-                                    Modifier
-                                        .align(Alignment.Center)
-                                        .size(44.dp),
-                                )
+                                if (isListenTogetherGuest || playbackState == STATE_ENDED) {
+                                    Image(
+                                        painter = painterResource(
+                                            if (isListenTogetherGuest) {
+                                                if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                                            } else {
+                                                R.drawable.replay
+                                            },
+                                        ),
+                                        contentDescription = null,
+                                        colorFilter = ColorFilter.tint(TextBackgroundColor),
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .size(44.dp),
+                                    )
+                                } else {
+                                    OldPlayerPlayPauseIcon(
+                                        isPlaying = effectiveIsPlaying,
+                                        color = TextBackgroundColor,
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .size(44.dp),
+                                    )
+                                }
                             }
 
                             Spacer(Modifier.width(8.dp))
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                ResizableIconButton(
-                                    icon = R.drawable.ic_player_next,
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                OldPlayerSkipButton(
+                                    iconRes = R.drawable.ic_player_next,
                                     enabled = canSkipNext && !isListenTogetherGuest,
                                     color = TextBackgroundColor,
-                                    modifier =
-                                Modifier
-                                    .size(width = 42.dp, height = 30.dp)
-                                    .align(Alignment.Center)
-                                    .alpha(if (isListenTogetherGuest) 0.5f else 1f),
+                                    modifier = Modifier
+                                        .size(width = 42.dp, height = 30.dp)
+                                        .alpha(if (isListenTogetherGuest) 0.5f else 1f),
                                     onClick = playerConnection::seekToNext,
                                 )
                             }
@@ -2911,7 +2916,7 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(36.dp))
                         oldPlaybackControlsContent()
                     }
                 }
@@ -2926,7 +2931,7 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Spacer(Modifier.height(32.dp))
+                        Spacer(Modifier.height(36.dp))
                         volumeBarContent()
                         Spacer(Modifier.height(bottomActionSpacer))
                         oldBottomActionsContent()
