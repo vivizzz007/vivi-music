@@ -6,7 +6,7 @@
   <h1>VIVI Music</h1>
   <p><strong>More Than Just Music — Your Ultimate Audio Experience</strong></p>
 
-  <p>
+  <p align="center">
     <a href="https://github.com/vivizzz007/vivi-music/releases">
       <img src="https://img.shields.io/github/v/release/vivizzz007/vivi-music?label=Download&style=for-the-badge&color=4CAF50" alt="Download Latest">
     </a>
@@ -21,19 +21,14 @@
     </a>
   </p>
 
-  <p>
+  <p align="center">
     <a href="https://trendshift.io/repositories/17110?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-17110" target="_blank" rel="noopener noreferrer">
       <img src="https://trendshift.io/api/badge/repositories/17110" alt="vivizzz007/vivi-music | Trendshift" width="250" height="55" />
     </a>
   </p>
-  <p>
-    <a href="https://trendshift.io/repositories/17110?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-17110" target="_blank" rel="noopener noreferrer">
-      <img src="https://trendshift.io/api/badge/trendshift/repositories/17110/daily?language=Kotlin" alt="vivizzz007/vivi-music Daily | Trendshift" width="250" height="55" />
-    </a>
-    &nbsp;&nbsp;
-    <a href="https://trendshift.io/repositories/17110?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-17110" target="_blank" rel="noopener noreferrer">
-      <img src="https://trendshift.io/api/badge/trendshift/repositories/17110/weekly?language=Kotlin" alt="vivizzz007/vivi-music Weekly | Trendshift" width="250" height="55" />
-    </a>
+  <p align="center">
+    <a href="https://trendshift.io/repositories/17110?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-17110" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17110/daily?language=Kotlin" alt="vivizzz007/vivi-music Daily | Trendshift" width="250" height="55" /></a>
+    <a href="https://trendshift.io/repositories/17110?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-17110" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17110/weekly?language=Kotlin" alt="vivizzz007/vivi-music Weekly | Trendshift" width="250" height="55" /></a>
   </p>
 </div>
 
