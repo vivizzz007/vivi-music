@@ -120,6 +120,7 @@ VIVI Music is built upon the foundation of amazing open-source projects and deve
 - **[YouLyPlus](https://github.com/ibratabian17/YouLyPlus)** — Smooth in-app lyrics styling.
 - **[Unison](https://github.com/better-lyrics/unison)** — Apple Music-style visualizer canvas.
 - **[SponsorBlock](https://github.com/ajayyy/SponsorBlock)** — Automatic skipping of sponsored and non-music segments.
+- **[Aldeic](https://t.me/Aldeic)** — Designed the VIVI Music showcase banners.
 
 ---
 
