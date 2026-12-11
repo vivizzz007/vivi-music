@@ -79,6 +79,7 @@ import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.LyricsAnimationStyle
 import com.music.vivi.constants.LyricsAnimationStyleKey
 import com.music.vivi.constants.LyricsTextPositionKey
+import com.music.vivi.constants.AppleMusicFitImageKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
@@ -247,6 +248,10 @@ fun AppearanceSettings(
             PlayerBackgroundStyleKey,
             defaultValue = PlayerBackgroundStyle.LIVE_MESH,
         )
+    val (appleMusicFitImage, onAppleMusicFitImageChange) = rememberPreference(
+        AppleMusicFitImageKey,
+        defaultValue = false,
+    )
     val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
         rememberEnumPreference(
             MiniPlayerBackgroundStyleKey,
@@ -1166,6 +1171,32 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { showPlayerBackgroundDialog = true }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.image),
+                    title = { Text(stringResource(R.string.apple_music_fit_image)) },
+                    searchKey = R.string.apple_music_fit_image,
+                    description = { Text(stringResource(R.string.apple_music_fit_image_desc)) },
+                    enabled = !useNewPlayerDesign && playerBackground == PlayerBackgroundStyle.APPLE_MUSIC,
+                    trailingContent = {
+                        Switch(
+                            checked = appleMusicFitImage,
+                            onCheckedChange = onAppleMusicFitImageChange,
+                            enabled = !useNewPlayerDesign && playerBackground == PlayerBackgroundStyle.APPLE_MUSIC,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (appleMusicFitImage) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = if (!useNewPlayerDesign && playerBackground == PlayerBackgroundStyle.APPLE_MUSIC) {
+                        { onAppleMusicFitImageChange(!appleMusicFitImage) }
+                    } else null
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.hide_image),

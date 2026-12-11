@@ -536,6 +536,8 @@
     <string name="vivimusic_1">ViviMusic</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
+    <string name="apple_music_fit_image">Keep image intact</string>
+    <string name="apple_music_fit_image_desc">Fit the full image inside the display width without cropping the sides</string>
     <string name="lyrics_v2_fluid">Lyrics V2 (Fluid)</string>
     <string name="lyrics_animation_metro">MetroLyrics</string>
     <string name="lyrics_text_size">Lyrics text size</string>
