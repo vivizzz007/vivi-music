@@ -50,15 +50,7 @@
 ## 📸 Visual Showcase
 
 <div align="center">
-  <img src="assets/Banner/NEW%20BANNER%202.png" alt="Visualize, Stack & Play — Home, Artist, Library, Album & Equalizer" width="100%" />
-  <br><br>
-  <img src="assets/Banner/NEW%20BANNER%203.png" alt="Dynamic Theming & Synced Lyrics" width="100%" />
-  <br><br>
-  <img src="assets/Banner/NEW%20BANNER%204.png" alt="Make VIVI Yours — Switchable Player Layouts" width="100%" />
-  <br><br>
-  <img src="assets/Banner/NEW%20BANNER%205.png" alt="And So Much More — Wrapped, Stats, Discord, Last.fm, Spotify & Offline" width="100%" />
-  <br><br>
-  <img src="assets/Banner/NEW%20BANNER%206.png" alt="VIVI Music Full App Collage" width="100%" />
+  <img src="assets/Banner/NEW%20BANNER%202.png" alt="Visualize, Stack & Play — Home, Artist, Library, Album & Equalizer" width="100%" /><img src="assets/Banner/NEW%20BANNER%203.png" alt="Dynamic Theming & Synced Lyrics" width="100%" /><img src="assets/Banner/NEW%20BANNER%204.png" alt="Make VIVI Yours — Switchable Player Layouts" width="100%" /><img src="assets/Banner/NEW%20BANNER%205.png" alt="And So Much More — Wrapped, Stats, Discord, Last.fm, Spotify & Offline" width="100%" /><img src="assets/Banner/NEW%20BANNER%206.png" alt="VIVI Music Full App Collage" width="100%" />
 </div>
 
 ---
