@@ -51,17 +51,13 @@
 
 <div align="center">
   <img src="assets/Banner/NEW%20BANNER%202.png" alt="Visualize, Stack & Play — Home, Artist, Library, Album & Equalizer" width="100%" />
-  <p><sub><b>Visualize, Stack & Play</b> — Home feed, Artist & Album pages, Library, and built-in ViviEqualizer.</sub></p>
-  <br>
+  <br><br>
   <img src="assets/Banner/NEW%20BANNER%203.png" alt="Dynamic Theming & Synced Lyrics" width="100%" />
-  <p><sub><b>Dynamic Theming</b> — Adaptive Material You palettes and synced lyrics that match every track.</sub></p>
-  <br>
+  <br><br>
   <img src="assets/Banner/NEW%20BANNER%204.png" alt="Make VIVI Yours — Switchable Player Layouts" width="100%" />
-  <p><sub><b>Make VIVI Yours</b> — Switch effortlessly between Material 3 Expressive and Apple-style player layouts.</sub></p>
-  <br>
+  <br><br>
   <img src="assets/Banner/NEW%20BANNER%205.png" alt="And So Much More — Wrapped, Stats, Discord, Last.fm, Spotify & Offline" width="100%" />
-  <p><sub><b>And So Much More</b> — Wrapped, Listening Stats, Discord, Last.fm, Spotify & Playlist Imports, Offline Mode, and Auto Backups.</sub></p>
-  <br>
+  <br><br>
   <img src="assets/Banner/NEW%20BANNER%206.png" alt="VIVI Music Full App Collage" width="100%" />
 </div>
 
