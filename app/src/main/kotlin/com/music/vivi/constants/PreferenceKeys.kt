@@ -232,19 +232,25 @@ enum class CrossfadeCurve {
     EASE_OUT_CUBIC,
     SMOOTHSTEP;
 
-    fun fadeOut(t: Float): Float =
-        when (this) {
-            EQUAL_POWER -> cos((t * Math.PI / 2.0)).toFloat()
-            EASE_OUT_QUAD -> (1f - t) * (1f - t)
-            EASE_OUT_CUBIC -> 1f - t * t * t
-            SMOOTHSTEP -> 1f - (3f * t * t - 2f * t * t * t)
+    private fun phaseFor(t: Float): Double {
+        val u = t.coerceIn(0f, 1f)
+        val warped = when (this) {
+            EQUAL_POWER -> u
+            EASE_OUT_QUAD -> 1f - (1f - u) * (1f - u)
+            EASE_OUT_CUBIC -> {
+                val inv = 1f - u
+                1f - inv * inv * inv
+            }
+            SMOOTHSTEP -> u * u * (3f - 2f * u)
         }
+        return warped.toDouble() * (Math.PI / 2.0)
+    }
+
+    fun fadeOut(t: Float): Float =
+        cos(phaseFor(t)).toFloat().coerceIn(0f, 1f)
 
     fun fadeIn(t: Float): Float =
-        when (this) {
-            SMOOTHSTEP -> 3f * t * t - 2f * t * t * t
-            else -> sin((t * Math.PI / 2.0)).toFloat()
-        }
+        sin(phaseFor(t)).toFloat().coerceIn(0f, 1f)
 }
 
 val MaxImageCacheSizeKey = intPreferencesKey("maxImageCacheSize")
