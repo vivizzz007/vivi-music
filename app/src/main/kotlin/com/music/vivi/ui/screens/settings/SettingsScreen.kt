@@ -54,7 +54,6 @@ import com.music.vivi.constants.InnerTubeCookieKey
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
-import com.music.vivi.ui.screens.Screens
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.HomeViewModel
@@ -292,7 +291,7 @@ fun SettingsScreen(
                         icon = painterResource(R.drawable.group),
                         title = { Text(stringResource(R.string.listen_together)) },
                         description = { Text(stringResource(R.string.setting_listen_together_desc)) },
-                        onClick = { navController.navigate(Screens.ListenTogether.route) }
+                        onClick = { navController.navigate("listen_together_from_topbar") }
                     )
                 )
                 add(

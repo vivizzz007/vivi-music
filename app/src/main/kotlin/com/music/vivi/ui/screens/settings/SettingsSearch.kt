@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.vivi.R
-import com.music.vivi.ui.screens.Screens
 
 internal var pendingSettingHighlightRes: Int? by mutableStateOf(null)
 
@@ -153,14 +152,14 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.keep_screen_on_when_player_is_expanded, R.string.player_and_audio, "settings/player", R.drawable.earbud_case),
 
     // Listen Together
-    SettingSearchItem(R.string.listen_together, null, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
+    SettingSearchItem(R.string.listen_together, null, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
 
     // Content
     SettingSearchItem(R.string.content, null, "settings/content", R.drawable.language),
