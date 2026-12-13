@@ -90,9 +90,6 @@ fun AppNavigationRail(
             
             val isSearchItem = screen == Screens.Search && onSearchLongClick != null
             val interactionSource = remember { MutableInteractionSource() }
-            val currentIsSelected by rememberUpdatedState(isSelected)
-            val currentOnItemClick by rememberUpdatedState(onItemClick)
-            val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
             
             // Long press detection using InteractionSource
             if (isSearchItem) {
@@ -217,9 +214,6 @@ fun AppNavigationBar(
                 
                 val isSearchItem = screen == Screens.Search && onSearchLongClick != null
                 val interactionSource = remember { MutableInteractionSource() }
-                val currentIsSelected by rememberUpdatedState(isSelected)
-                val currentOnItemClick by rememberUpdatedState(onItemClick)
-                val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                 
                 // Long press detection using InteractionSource
                 if (isSearchItem) {
