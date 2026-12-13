@@ -149,6 +149,7 @@ fun BackupAndRestore(
             items = listOf(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.autobackup_settings)) },
+                    searchKey = R.string.autobackup_settings,
                     icon = painterResource(R.drawable.database_upload),
                     onClick = {
                         navController.navigate("settings/backup_restore/autobackup")
@@ -156,6 +157,7 @@ fun BackupAndRestore(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.action_backup)) },
+                    searchKey = R.string.action_backup,
                     icon = painterResource(R.drawable.backup),
                     onClick = {
                         val formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
@@ -168,6 +170,7 @@ fun BackupAndRestore(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.action_restore)) },
+                    searchKey = R.string.action_restore,
                     icon = painterResource(R.drawable.restore),
                     onClick = {
                         restoreLauncher.launch(arrayOf("application/octet-stream"))
@@ -183,6 +186,7 @@ fun BackupAndRestore(
             items = listOf(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.import_online)) },
+                    searchKey = R.string.import_online,
                     icon = painterResource(R.drawable.playlist_add),
                     onClick = {
                         importM3uLauncherOnline.launch(arrayOf("audio/*"))
@@ -190,6 +194,7 @@ fun BackupAndRestore(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.import_csv)) },
+                    searchKey = R.string.import_csv,
                     icon = painterResource(R.drawable.playlist_add),
                     onClick = {
                         importPlaylistFromCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "application/csv", "text/plain"))

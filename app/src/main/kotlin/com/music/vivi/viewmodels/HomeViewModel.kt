@@ -42,6 +42,7 @@ import com.music.vivi.extensions.filterVideoSongs
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.models.SimilarRecommendation
 import com.music.vivi.ui.screens.wrapped.WrappedAudioService
+import com.music.vivi.ui.screens.wrapped.WrappedConstants
 import com.music.vivi.ui.screens.wrapped.WrappedManager
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
@@ -254,14 +255,16 @@ class HomeViewModel @Inject constructor(
 
     val showWrappedCard: StateFlow<Boolean> = context.dataStore.data.map { prefs ->
         val showWrappedPref = prefs[ShowWrappedCardKey] ?: false
-        val seen = prefs[WrappedSeenKey] ?: false
-        val isBeforeDate = LocalDate.now().isBefore(LocalDate.of(2026, 2, 1))
+        val seen = (prefs[WrappedSeenKey] ?: 0) >= WrappedConstants.YEAR
+        val isBeforeDate = LocalDate.now().isBefore(
+            LocalDate.of(WrappedConstants.YEAR + 1, 2, 1)
+        )
 
         isBeforeDate && (!seen || showWrappedPref)
     }.stateIn(viewModelScope, SharingStarted.Lazily, false)
 
     val wrappedSeen: StateFlow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[WrappedSeenKey] ?: false
+        (prefs[WrappedSeenKey] ?: 0) >= WrappedConstants.YEAR
     }.stateIn(viewModelScope, SharingStarted.Lazily, false)
 
     fun togglePin(item: YTItem) {
@@ -279,7 +282,7 @@ class HomeViewModel @Inject constructor(
     fun markWrappedAsSeen() {
         viewModelScope.launch(Dispatchers.IO) {
             context.dataStore.edit {
-                it[WrappedSeenKey] = true
+                it[WrappedSeenKey] = WrappedConstants.YEAR
             }
         }
     }

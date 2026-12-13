@@ -139,6 +139,7 @@ fun PrivacySettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.history),
                     title = { Text(stringResource(R.string.pause_listen_history)) },
+                    searchKey = R.string.pause_listen_history,
                     trailingContent = {
                         Switch(
                             checked = pauseListenHistory,
@@ -159,6 +160,7 @@ fun PrivacySettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.delete_history),
                     title = { Text(stringResource(R.string.clear_listen_history)) },
+                    searchKey = R.string.clear_listen_history,
                     onClick = { showClearListenHistoryDialog = true }
                 )
             )
@@ -172,6 +174,7 @@ fun PrivacySettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.search_off),
                     title = { Text(stringResource(R.string.pause_search_history)) },
+                    searchKey = R.string.pause_search_history,
                     trailingContent = {
                         Switch(
                             checked = pauseSearchHistory,
@@ -192,6 +195,7 @@ fun PrivacySettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.clear_all),
                     title = { Text(stringResource(R.string.clear_search_history)) },
+                    searchKey = R.string.clear_search_history,
                     onClick = { showClearSearchHistoryDialog = true }
                 )
             )
@@ -205,6 +209,7 @@ fun PrivacySettings(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.screenshot),
                     title = { Text(stringResource(R.string.disable_screenshot)) },
+                    searchKey = R.string.disable_screenshot,
                     trailingContent = {
                         Switch(
                             checked = disableScreenshot,

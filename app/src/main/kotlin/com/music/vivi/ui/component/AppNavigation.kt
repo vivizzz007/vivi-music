@@ -36,6 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.ui.screens.Screens
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -91,6 +96,9 @@ fun AppNavigationRail(
             
             // Long press detection using InteractionSource
             if (isSearchItem) {
+                val currentIsSelected by rememberUpdatedState(isSelected)
+                val currentOnItemClick by rememberUpdatedState(onItemClick)
+                val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                 LaunchedEffect(interactionSource) {
                     var isLongClick = false
                     interactionSource.interactions.collectLatest { interaction ->
@@ -157,7 +165,8 @@ fun AppNavigationBar(
     slimNav: Boolean = false,
     onSearchLongClick: (() -> Unit)? = null,
     floatingNav: Boolean = false,
-    bottomInset: Dp = 0.dp
+    bottomInset: Dp = 0.dp,
+    hazeState: HazeState? = null
 ) {
     if (floatingNav) {
         FloatingNavigationBar(
@@ -168,16 +177,33 @@ fun AppNavigationBar(
             pureBlack = pureBlack,
             slimNav = slimNav,
             onSearchLongClick = onSearchLongClick,
-            bottomInset = bottomInset
+            bottomInset = bottomInset,
+            hazeState = hazeState
         )
     } else {
-        val containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+        val baseContainerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
         val contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        val containerColor = if (hazeState != null) Color.Transparent else baseContainerColor
+        val navModifier = if (hazeState != null) {
+            val blurStyle = remember(baseContainerColor) {
+                HazeBlurStyle {
+                    blurRadius(18.dp)
+                    backgroundColor(baseContainerColor)
+                    colorEffects(listOf(HazeColorEffect.tint(baseContainerColor.copy(alpha = 0.65f))))
+                }
+            }
+            modifier.hazeBlur(
+                input = HazeInput.Sources(hazeState),
+                style = blurStyle
+            )
+        } else {
+            modifier
+        }
         val haptics = LocalHapticFeedback.current
         val viewConfiguration = LocalViewConfiguration.current
         
         NavigationBar(
-            modifier = modifier,
+            modifier = navModifier,
             containerColor = containerColor,
             contentColor = contentColor
         ) {
@@ -197,6 +223,9 @@ fun AppNavigationBar(
                 
                 // Long press detection using InteractionSource
                 if (isSearchItem) {
+                    val currentIsSelected by rememberUpdatedState(isSelected)
+                    val currentOnItemClick by rememberUpdatedState(onItemClick)
+                    val currentOnSearchLongClick by rememberUpdatedState(onSearchLongClick)
                     LaunchedEffect(interactionSource) {
                         var isLongClick = false
                         interactionSource.interactions.collectLatest { interaction ->

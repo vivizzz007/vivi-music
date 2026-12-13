@@ -7,12 +7,15 @@ package com.music.vivi.viewmodels
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.datasource.cache.SimpleCache
 import com.music.vivi.constants.AlbumSortType
 import com.music.vivi.constants.ArtistSortType
 import com.music.vivi.constants.HideExplicitKey
+import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.MixSortDescendingKey
 import com.music.vivi.constants.MixSortType
 import com.music.vivi.constants.MixSortTypeKey
+import com.music.vivi.constants.MyTopFilter
 import com.music.vivi.constants.PlaylistSortType
 import com.music.vivi.constants.SongSortType
 import com.music.vivi.constants.TopSize
@@ -20,10 +23,13 @@ import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.Album
 import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.Playlist
+import com.music.vivi.di.DownloadCache
+import com.music.vivi.di.PlayerCache
 import com.music.vivi.extensions.toEnum
 import com.music.vivi.constants.PinnedLibraryItemsKey
 import com.music.vivi.utils.SyncUtils
 import com.music.vivi.utils.dataStore
+import com.music.vivi.utils.get
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -46,17 +52,22 @@ import java.util.Locale
 import javax.inject.Inject
 import com.music.innertube.YouTube
 import kotlinx.coroutines.delay
+import com.music.vivi.utils.PlaylistLinkImporter
 import com.music.vivi.utils.reportException
+import com.music.vivi.extensions.filterExplicit
 import com.music.vivi.extensions.filterExplicitAlbums
+import com.music.vivi.extensions.filterVideoSongs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LibraryMixViewModel
 @Inject
 constructor(
-    @ApplicationContext context: Context,
-    database: MusicDatabase,
+    @ApplicationContext private val context: Context,
+    private val database: MusicDatabase,
     private val syncUtils: SyncUtils,
+    @PlayerCache private val playerCache: SimpleCache,
+    @DownloadCache private val downloadCache: SimpleCache,
 ) : ViewModel() {
     val syncAllLibrary = {
          viewModelScope.launch(Dispatchers.IO) {
@@ -67,7 +78,38 @@ constructor(
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing
 
+    private val _cachedCount = MutableStateFlow(0)
+    val cachedCount: StateFlow<Int> = _cachedCount
+
+    init {
+        refreshCachedCount()
+    }
+
+    private fun refreshCachedCount() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val candidateIds = playerCache.keys.toSet() + downloadCache.keys.toSet()
+            if (candidateIds.isEmpty()) {
+                _cachedCount.value = 0
+                return@launch
+            }
+            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+            val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
+            val songs = database.getSongsByIds(candidateIds.toList())
+                .filter { it.song.dateDownload != null }
+                .filterExplicit(hideExplicit)
+                .filterVideoSongs(hideVideoSongs)
+            _cachedCount.value = songs.count { song ->
+                val contentLength = song.format?.contentLength
+                song.song.isDownloaded ||
+                    (contentLength != null &&
+                        (downloadCache.isCached(song.song.id, 0, contentLength) ||
+                            playerCache.isCached(song.song.id, 0, contentLength)))
+            }
+        }
+    }
+
     fun forceRefresh() {
+        refreshCachedCount()
         viewModelScope.launch(Dispatchers.IO) {
             _isSyncing.value = true
             try {
@@ -94,12 +136,31 @@ constructor(
             .distinctUntilChanged()
             
     val recentLikedThumbnails = database.likedSongs(SongSortType.CREATE_DATE, true)
-        .map { songs -> songs.take(3).mapNotNull { it.thumbnailUrl } }
+        .map { songs -> songs.take(5).mapNotNull { it.thumbnailUrl } }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val likedCount = database.likedSongs(SongSortType.CREATE_DATE, true)
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.Lazily, 0)
 
     val recentDownloadedThumbnails = database.downloadedSongs(SongSortType.CREATE_DATE, true)
         .map { songs -> songs.take(3).mapNotNull { it.thumbnailUrl } }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val downloadedCount = database.downloadedSongs(SongSortType.CREATE_DATE, true)
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.Lazily, 0)
+
+    val topCount = combine(
+        topValue,
+        context.dataStore.data.map { it[HideVideoSongsKey] ?: false }.distinctUntilChanged()
+    ) { top, hideVideoSongs -> (top.toIntOrNull() ?: 50) to hideVideoSongs }
+        .flatMapLatest { (limit, hideVideoSongs) ->
+            database.mostPlayedSongs(MyTopFilter.ALL_TIME.toTimeMillis(), limit).map { songs ->
+                if (hideVideoSongs) songs.count { !it.song.isVideo } else songs.size
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, 0)
 
     var artists =
         database
@@ -287,5 +348,15 @@ constructor(
             }
         }
     }
+
+    // Fetches playlist metadata and tracks from a public YouTube Music, Spotify, or Apple Music link.
+    suspend fun fetchPlaylistFromUrl(rawUrl: String): Result<PlaylistLinkImporter.ImportedPlaylistPreview> =
+        PlaylistLinkImporter.fetchFromUrl(rawUrl)
+
+    // Creates a local bookmarked playlist from the fetched preview and reports import progress (0-100).
+    suspend fun importPlaylistPreview(
+        preview: PlaylistLinkImporter.ImportedPlaylistPreview,
+        onProgress: (Int) -> Unit,
+    ): String = PlaylistLinkImporter.importPreview(database, preview, onProgress)
 
 }

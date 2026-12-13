@@ -109,10 +109,16 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalListenTogetherManager
+import com.music.vivi.LocalNavHazeState
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.CropAlbumArtKey
 import com.music.vivi.constants.DarkModeKey
+import com.music.vivi.constants.FrostedMiniPlayerKey
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import com.music.vivi.constants.MiniPlayerBackgroundStyleKey
 import com.music.vivi.constants.MiniPlayerHeight
 import com.music.vivi.constants.PlayerBackgroundStyle
@@ -130,9 +136,11 @@ import com.music.vivi.playback.PlayerConnection
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.utils.resize
+import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.vivimusic.AudioDeviceBottomSheet
+import com.music.vivi.vivimusic.rememberActiveBluetoothDeviceName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -218,6 +226,9 @@ private fun NewMiniPlayer(
     }
     
     val miniPlayerBackground by rememberEnumPreference(MiniPlayerBackgroundStyleKey, defaultValue = PlayerBackgroundStyle.DEFAULT)
+    val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
+    val hazeState = LocalNavHazeState.current
+    val isFrosted = frostedMiniPlayer && hazeState != null
     
     // Player states - only collect what's needed at this level
     val playbackState by playerConnection.playbackState.collectAsState()
@@ -237,8 +248,8 @@ private fun NewMiniPlayer(
     val isCasting by castHandler?.isCasting?.collectAsState() ?: remember { mutableStateOf(false) }
 
     // Audio Output State
-    val context = LocalContext.current
-    val isBluetoothConnected = isBluetoothHeadphoneConnected(context)
+    val preferredDeviceId by playerConnection.service.preferredDeviceIdFlow.collectAsState()
+    val isBluetoothConnected = rememberActiveBluetoothDeviceName(preferredDeviceId) != null
     var showAudioDeviceBottomSheet by remember { mutableStateOf(false) }
 
     // Swipe settings
@@ -281,7 +292,7 @@ private fun NewMiniPlayer(
     
     // Memoize colors
     val backgroundColor = if (pureBlack && useDarkTheme) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val isDynamicBackground = miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
+    val isDynamicBackground = !isFrosted && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
     
     val primaryColor = if (isDynamicBackground) Color.White else MaterialTheme.colorScheme.primary
     val outlineColor = if (isDynamicBackground) Color.White.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
@@ -364,16 +375,31 @@ private fun NewMiniPlayer(
                 .height(64.dp)
                 .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
                 .clip(RoundedCornerShape(32.dp))
-                .background(color = backgroundColor)
+                .then(
+                    if (isFrosted) {
+                        val blurStyle = remember(backgroundColor) {
+                            HazeBlurStyle {
+                                blurRadius(18.dp)
+                                backgroundColor(backgroundColor)
+                                colorEffects(listOf(HazeColorEffect.tint(backgroundColor.copy(alpha = 0.65f))))
+                            }
+                        }
+                        Modifier.hazeBlur(input = HazeInput.Sources(hazeState!!), style = blurStyle)
+                    } else {
+                        Modifier.background(color = backgroundColor)
+                    }
+                )
                 .border(1.dp, outlineColor.copy(alpha = 0.3f), RoundedCornerShape(32.dp))
         ) {
             // Background Layers
-            MiniPlayerBackgroundLayer(
-                style = miniPlayerBackground,
-                mediaMetadata = mediaMetadata,
-                gradientColors = gradientColors,
-                isPlaying = isPlaying
-            )
+            if (!isFrosted) {
+                MiniPlayerBackgroundLayer(
+                    style = miniPlayerBackground,
+                    mediaMetadata = mediaMetadata,
+                    gradientColors = gradientColors,
+                    isPlaying = isPlaying
+                )
+            }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -689,6 +715,10 @@ private fun LegacyMiniPlayer(
     
     val primaryColor = MaterialTheme.colorScheme.primary
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val frostedMiniPlayer by rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
+    val hazeState = LocalNavHazeState.current
+    val isFrosted = frostedMiniPlayer && hazeState != null
+    val legacyBgColor = if (pureBlack && isSystemInDarkTheme()) Color.Black else MaterialTheme.colorScheme.surfaceContainer
 
     Box(
         modifier = modifier
@@ -696,9 +726,19 @@ private fun LegacyMiniPlayer(
             .height(MiniPlayerHeight)
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(
-                if (pureBlack && isSystemInDarkTheme()) Color.Black
-                else MaterialTheme.colorScheme.surfaceContainer
+            .then(
+                if (isFrosted) {
+                    val blurStyle = remember(legacyBgColor) {
+                        HazeBlurStyle {
+                            blurRadius(18.dp)
+                            backgroundColor(legacyBgColor)
+                            colorEffects(listOf(HazeColorEffect.tint(legacyBgColor.copy(alpha = 0.65f))))
+                        }
+                    }
+                    Modifier.hazeBlur(input = HazeInput.Sources(hazeState!!), style = blurStyle)
+                } else {
+                    Modifier.background(legacyBgColor)
+                }
             )
             .let { baseModifier ->
                 if (swipeThumbnail) {
@@ -898,8 +938,8 @@ private fun LegacyMiniMediaInfo(
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             )
 
-            val isYtThumbnail = remember(mediaMetadata.thumbnailUrl) {
-                mediaMetadata.thumbnailUrl?.let { it.contains("ytimg") || it.contains("/vi/") || it.contains("youtube.com") } == true
+            val isYtLetterboxed = remember(mediaMetadata.thumbnailUrl) {
+                isLetterboxedYtThumbnail(mediaMetadata.thumbnailUrl)
             }
 
             AsyncImage(
@@ -916,7 +956,7 @@ private fun LegacyMiniMediaInfo(
                     .fillMaxSize()
                     .clip(RoundedCornerShape(ThumbnailCornerRadius))
                     .graphicsLayer {
-                        if (cropAlbumArt && isYtThumbnail) {
+                        if (cropAlbumArt && isYtLetterboxed) {
                             scaleX = 4f / 3f
                             scaleY = 4f / 3f
                         }

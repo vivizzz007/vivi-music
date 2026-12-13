@@ -9,29 +9,27 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -45,10 +43,11 @@ fun ArtistVideo(
     videoUrl: String,
     modifier: Modifier = Modifier,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var isVideoReady by remember(videoUrl) { mutableStateOf(false) }
+    var videoAspectRatio by remember(videoUrl) { mutableFloatStateOf(1f) }
 
     val okHttpClient = remember { OkHttpClient.Builder().build() }
     val mediaSourceFactory =
@@ -85,6 +84,13 @@ fun ArtistVideo(
                 override fun onRenderedFirstFrame() {
                     isVideoReady = true
                 }
+
+                override fun onVideoSizeChanged(videoSize: VideoSize) {
+                    if (videoSize.height > 0) {
+                        videoAspectRatio =
+                            videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    }
+                }
             }
         exoPlayer.addListener(listener)
         onDispose { exoPlayer.removeListener(listener) }
@@ -119,32 +125,35 @@ fun ArtistVideo(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(Color.Black.copy(alpha = 0.3f))
-            .clickable { onClick() },
+            .clipToBounds()
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
     ) {
-        AndroidView(
-            factory = { viewContext ->
-                AspectRatioFrameLayout(viewContext).apply {
-                    layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-                    this.resizeMode = resizeMode
-
-                    val textureView = TextureView(viewContext).apply {
+        key(exoPlayer) {
+            AndroidView(
+                factory = { viewContext ->
+                    AspectRatioFrameLayout(viewContext).apply {
                         layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+                        this.resizeMode = resizeMode
+
+                        val textureView = TextureView(viewContext).apply {
+                            layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+                            isOpaque = false
+                        }
+                        addView(textureView)
+                        exoPlayer.setVideoTextureView(textureView)
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     }
-                    addView(textureView)
-                    exoPlayer.setVideoTextureView(textureView)
-                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                }
-            },
-            update = { view ->
-                if (view.resizeMode != resizeMode) {
-                    view.resizeMode = resizeMode
-                }
-            },
-            modifier = Modifier
-                .matchParentSize()
-                .alpha(videoAlpha),
-        )
+                },
+                update = { view ->
+                    if (view.resizeMode != resizeMode) {
+                        view.resizeMode = resizeMode
+                    }
+                    view.setAspectRatio(videoAspectRatio)
+                },
+                modifier = Modifier
+                    .matchParentSize()
+                    .alpha(videoAlpha),
+            )
+        }
     }
 }

@@ -180,6 +180,7 @@ fun AutoBackupSettings(
             items = listOf(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.weekly_backup)) },
+                    searchKey = R.string.weekly_backup,
                     description = { Text(stringResource(R.string.weekly_backup_desc)) },
                     trailingContent = {
                         Checkbox(
@@ -195,6 +196,7 @@ fun AutoBackupSettings(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.backup_before_update)) },
+                    searchKey = R.string.backup_before_update,
                     description = { Text(stringResource(R.string.backup_before_update_desc)) },
                     trailingContent = {
                         Checkbox(

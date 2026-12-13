@@ -1,0 +1,145 @@
+/**
+ * vivimusic Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
+
+package com.music.vivi.lyrics
+
+/**
+ * Curated MSA, Egyptian, Levantine, and Gulf Arabic Romanization lexicons.
+ */
+internal object ArabicRomanizationLexicon {
+
+    val INDICATOR_WORDS: Set<String> = setOf(
+        "أنا", "انا", "أنت", "انت", "إنت", "هو", "هي", "نحن", "في", "فى", "من",
+        "إلى", "الى", "على", "عن", "مع", "هذا", "هذه", "ذلك", "لا", "ما",
+        "لم", "لن", "يا", "حبيبي", "حبيبى", "حبيبتي", "حبيبتى", "قلبي", "قلبى", "عيني", "عينى",
+        "عيوني", "عيونى", "روحي", "روحى", "عمري", "عمرى", "حياتي", "حياتى", "بحبك", "أحبك", "احبك",
+        "والله", "الليل", "القمر", "الشمس", "الدنيا", "الهوى", "الغرام", "الشوق", "الحب", "مش", "ليه",
+        "كده", "عشان", "فين", "وين", "شو", "هيك", "كتير", "تعال", "خليني", "عايز", "عارف", "شايف", "ازاي",
+    )
+
+    val MSA_ALIF_MAQSURA_WORDS: Set<String> = setOf(
+        "على", "إلى", "الى", "متى", "هوى", "أحلى", "احلى", "أغلى", "اغلى",
+        "ذكرى", "سلوى", "دعوى", "أنسى", "انسى", "تنسى", "ننسى", "يبقى", "تبقى",
+        "أقوى", "اقوى", "أسوى", "أعلى", "اعلى", "أدنى", "معنى", "مرمى", "مجرى",
+        "يرضى", "ترضى", "نرضى", "أرضى", "اروى", "شكوى", "بلوى",
+    )
+
+    val EXACT_WORDS: Map<String, String> = mapOf(
+        // Invocations & pronouns
+        "الله" to "Allah", "والله" to "wallah", "بالله" to "billah", "يالله" to "yallah", "يلا" to "yalla",
+        "يا" to "ya", "يارب" to "ya rab", "ياريت" to "ya reit", "والنبي" to "wan-nabi",
+        "أنا" to "ana", "انا" to "ana", "أنت" to "anta", "انت" to "anta",
+        "إنت" to "inta", "إنتي" to "inti", "انتي" to "inti", "إنتى" to "inti", "انتى" to "inti", "أنتي" to "anti",
+        "انتو" to "intu", "إنتو" to "intu", "أنتوا" to "antu",
+        "هو" to "huwa", "هي" to "hiya", "هى" to "hiya", "نحن" to "nahnu", "إحنا" to "ihna", "احنا" to "ihna",
+        "هم" to "hum", "هن" to "hunna", "أنتم" to "antum", "انتم" to "antum",
+
+        // Prepositions, possessives & dialectal particles
+        "في" to "fi", "فى" to "fi", "من" to "min", "إلى" to "ila", "الى" to "ila",
+        "على" to "ala", "علي" to "ala", "عن" to "an", "مع" to "ma'a",
+        "معك" to "ma'ak", "معاك" to "ma'ak", "معاكي" to "ma'aki", "معاكى" to "ma'aki",
+        "معي" to "ma'i", "معى" to "ma'i", "معايا" to "ma'aya", "وياك" to "wayyak", "ويايا" to "wayyaya",
+        "فيك" to "fik", "فيكي" to "fiki", "فيا" to "fiya", "فينا" to "fina",
+        "بيك" to "bik", "بيكي" to "biki", "بيا" to "biya", "بينا" to "bina",
+        "ليك" to "lik", "ليكي" to "liki", "لي" to "li", "ليّا" to "liyya", "ليا" to "liyya", "لينا" to "lina",
+        "عليك" to "aleik", "عليكي" to "aleiki", "عليا" to "alayya", "علينا" to "aleina",
+        "منك" to "minnak", "مني" to "minni", "منى" to "minni", "عنك" to "annak", "عني" to "anni", "عنى" to "anni",
+        "بين" to "bayn", "بيني" to "bayni", "بينك" to "baynak", "بيننا" to "baynana",
+        "هذا" to "hadha", "هذه" to "hadhihi", "ذلك" to "dhalika", "تلك" to "tilka",
+        "دي" to "di", "دى" to "di", "ده" to "da", "دول" to "dol",
+        "اللي" to "illi", "اللى" to "illi", "الذي" to "alladhi", "التي" to "allati",
+        "هنا" to "huna", "هناك" to "hunak", "لا" to "la", "ولا" to "wala", "ما" to "ma",
+        "لم" to "lam", "لن" to "lan", "لو" to "law", "لما" to "lamma", "إلا" to "illa", "الا" to "illa",
+        "إذا" to "idha", "اذا" to "idha", "إن" to "inna", "أن" to "an", "لكن" to "lakin", "حتى" to "hatta",
+        "بس" to "bas", "مش" to "mish", "موش" to "mush", "مو" to "mu", "مافي" to "mafi",
+        "مفيش" to "mafish", "مافيش" to "mafish", "مبقاش" to "mabaqash", "مبقتش" to "maba'etsh", "بقتش" to "ba'etsh",
+        "إيه" to "eh", "ايه" to "eh", "ليه" to "leh", "ليش" to "lesh", "كده" to "keda", "كدى" to "keda", "كذا" to "kadha",
+        "عشان" to "ashan", "علشان" to "alashan", "عشاني" to "ashani", "عشانى" to "ashani", "عشانك" to "ashanak",
+        "فين" to "fein", "وين" to "wein", "شو" to "shu", "هيك" to "hek", "طب" to "tab", "برضو" to "bardu", "برضه" to "bardu",
+        "زي" to "zay", "زى" to "zay", "ازاي" to "izzay", "ازاى" to "izzay", "إزاي" to "izzay", "إزاى" to "izzay",
+        "أوي" to "awi", "اوي" to "awi", "اوى" to "awi", "كتير" to "ktir", "كثير" to "kathir", "شوية" to "shwaya",
+        "كمان" to "kaman", "تاني" to "tani", "تانى" to "tani", "دايما" to "dayman", "دائما" to "da'iman",
+        "لسه" to "lessa", "لسة" to "lessa", "أبدا" to "abadan", "ابدا" to "abadan", "أصلا" to "aslan", "اصلا" to "aslan",
+        "يعني" to "ya'ni", "يعنى" to "ya'ni", "خلاص" to "khalas", "ممكن" to "mumkin", "أكيد" to "akid", "اكيد" to "akid",
+        "دلوقتي" to "delwaqti", "دلوقتى" to "delwaqti", "النهاردة" to "en-naharda", "النهارده" to "en-naharda",
+        "امبارح" to "embareh", "بكرة" to "bukra", "بكره" to "bukra", "سنين" to "sinin", "سنة" to "sana", "مرة" to "marra",
+        "كل" to "kull", "كلشي" to "kulshi", "كله" to "kulluh", "بعد" to "ba'd", "قبل" to "qabl",
+        "فوق" to "fawq", "تحت" to "taht", "عند" to "ind", "عندي" to "indi", "عندى" to "indi", "عندك" to "indak",
+        "غير" to "ghayr", "غيري" to "ghayri", "غيرى" to "ghayri", "غيرك" to "ghayrak", "غيرها" to "ghayrha",
+        "معلش" to "ma'lesh", "معليش" to "ma'lesh",
+
+        // High-frequency verbs & dialect expressions
+        "كان" to "kan", "كانت" to "kanat", "كنت" to "kunt", "كنتي" to "kunti", "كانوا" to "kanu",
+        "يكون" to "yakun", "تكون" to "takun", "أكون" to "akun", "اكون" to "akun",
+        "صار" to "sar", "صرت" to "sirt", "بقى" to "ba'a", "بقيت" to "ba'eit", "بقالي" to "baqali", "بقالى" to "baqali",
+        "راح" to "rah", "راحت" to "rahat", "راحوا" to "rahu", "رايح" to "rayeh", "تروح" to "taruh", "يروح" to "yaruh",
+        "جاي" to "gay", "جاى" to "gay", "جيت" to "geit", "جات" to "gat",
+        "عايز" to "ayiz", "عاوز" to "awiz", "عارف" to "aref", "عارفة" to "arfa", "شايف" to "shayef", "شايفة" to "shayfa",
+        "فاكر" to "faker", "فاكرة" to "fakra", "ناسي" to "nasi", "ناسى" to "nasi", "حاسس" to "hases", "حاسة" to "hassa",
+        "ساكن" to "saken", "ساكنة" to "sakna", "راجع" to "rage'", "ساكت" to "saket", "ضاحك" to "dahek",
+        "نايم" to "nayem", "صاحي" to "sahi", "تايه" to "tayeh", "خايف" to "khayef", "خايفة" to "khayfa",
+        "دق" to "daqq", "قل" to "qul", "قال" to "qal", "قالت" to "qalat", "قولت" to "qult",
+        "قولتلي" to "qultili", "قولتلى" to "qultili", "قولتلك" to "qultilak", "قلتلي" to "qultili",
+        "ينقال" to "yinqal", "يتقال" to "yitqal",
+        "شاف" to "shaf", "شافت" to "shafat", "شافك" to "shafak", "شافتك" to "shafetak",
+        "خاف" to "khaf", "أخاف" to "akhaf", "اخاف" to "akhaf",
+        "أفكر" to "ufakkir", "افكر" to "afakkar", "بفكر" to "bafakkar", "مفكر" to "mufakkir", "تفكر" to "tufakkir",
+        "بتغيب" to "batghib", "تغيب" to "taghib", "غاب" to "ghab", "غبت" to "ghibt",
+        "مشتاق" to "mushtaq", "مشتاقة" to "mushtaqa", "مشتاقلك" to "mushtaq lak", "مشتاقه" to "mushtaqa",
+        "مستني" to "mistanni", "مستنيك" to "mistannik", "مستنيكي" to "mistanniki", "مستنياك" to "mistanniyak", "استنى" to "istanna",
+        "مسهرني" to "mesahharni", "مسهرنى" to "mesahharni", "سهران" to "sahran", "سهرانة" to "sahrana", "سهرانه" to "sahrana",
+        "وحشتني" to "wahashtini", "وحشتنى" to "wahashtini", "وحشتيني" to "wahashtini", "وحشتينى" to "wahashtini",
+        "وحشتوني" to "wahashtuni", "واحشني" to "waheshni", "واحشنى" to "waheshni",
+        "أشوفك" to "ashufak", "اشوفك" to "ashufak", "بشوفك" to "bashufak", "شوف" to "shuf",
+        "اسمع" to "isma'", "اسمعني" to "isma'ni", "بص" to "boss",
+        "تعال" to "ta'al", "تعالي" to "ta'ali", "تعالى" to "ta'ala", "قول" to "qul", "قولي" to "quli", "قولى" to "quli",
+        "خليك" to "khallik", "خليني" to "khallini", "خلينى" to "khallini", "سامحني" to "samihni", "سامحنى" to "samihni",
+        "ارجع" to "irja'", "أرجع" to "arja'", "انسى" to "insa", "أنسى" to "ansa", "تنسى" to "tansa",
+
+        // Poetic nouns, feelings & imagery
+        "حبيبي" to "habibi", "حبيبى" to "habibi", "حبيبتي" to "habibti", "حبيبتى" to "habibti", "حبيب" to "habib",
+        "حب" to "hubb", "الحب" to "al-hubb", "حبك" to "hubbak", "حبي" to "hubbi", "حبى" to "hubbi",
+        "أحبك" to "uhibbuk", "احبك" to "ahibbak", "بحبك" to "bahibbak", "بتحبني" to "bethibbeni", "أهواك" to "ahwak", "اهواك" to "ahwak",
+        "قلبي" to "qalbi", "قلبى" to "qalbi", "قلبك" to "qalbak", "قلب" to "qalb", "القلب" to "al-qalb", "قلوب" to "qulub",
+        "عيني" to "ayni", "عينى" to "ayni", "عين" to "ayn", "العين" to "al-ayn", "عينيك" to "aynayk", "عينك" to "aynak",
+        "عيون" to "uyun", "عيوني" to "uyuni", "عيونى" to "uyuni", "عيونك" to "uyunak",
+        "روحي" to "ruhi", "روحى" to "ruhi", "روحك" to "ruhak", "روح" to "ruh",
+        "عمري" to "umri", "عمرى" to "umri", "عمرك" to "umrak", "عمر" to "umr",
+        "حياتي" to "hayati", "حياتى" to "hayati", "حياتك" to "hayatak", "حياة" to "hayat",
+        "خيال" to "khayal", "خيالي" to "khayali", "خيالى" to "khayali", "خيالك" to "khayalak",
+        "بال" to "bal", "بالي" to "bali", "بالى" to "bali", "بالك" to "balak",
+        "دنيتي" to "dunyati", "دنيتى" to "dunyati", "دنيايا" to "dunyaya",
+        "ليل" to "layl", "الليل" to "al-layl", "ليلي" to "layli", "ليالى" to "layali", "ليالي" to "layali",
+        "يوم" to "yawm", "اليوم" to "al-yawm", "أيام" to "ayyam", "ايام" to "ayyam",
+        "شمس" to "shams", "الشمس" to "ash-shams", "قمر" to "qamar", "القمر" to "al-qamar",
+        "نجوم" to "nujum", "سماء" to "sama'", "السماء" to "as-sama'", "سما" to "sama",
+        "دنيا" to "dunya", "الدنيا" to "ad-dunya", "زمان" to "zaman", "الزمان" to "az-zaman",
+        "هوى" to "hawa", "الهوى" to "al-hawa", "هوايا" to "hawaya", "هواك" to "hawak",
+        "غرام" to "gharam", "الغرام" to "al-gharam", "غرامك" to "gharamak", "حنانك" to "hananak", "حنان" to "hanan",
+        "شوق" to "shawq", "الشوق" to "ash-shawq", "شوقي" to "shawqi", "حنين" to "hanin", "الحنين" to "al-hanin",
+        "عشق" to "ishq", "العشق" to "al-ishq", "عاشق" to "ashiq", "حلم" to "hulm", "أحلام" to "ahlam", "احلام" to "ahlam",
+        "هم" to "hamm", "هموم" to "humum", "الهموم" to "al-humum",
+        "دموع" to "dumu'", "دموعي" to "dumu'i", "دموعى" to "dumu'i", "دمعة" to "dam'ah",
+        "جروح" to "juruh", "شجون" to "shujun", "ظنون" to "zunun", "عيوب" to "uyub",
+        "زهور" to "zuhur", "عطور" to "utur", "شموع" to "shumu'", "غيوم" to "ghuyum",
+        "طيور" to "tuyur", "بحور" to "buhur", "دروب" to "durub", "عهود" to "uhud", "عقول" to "uqul",
+        "فرح" to "farah", "فرحة" to "farhah", "حزن" to "huzn", "ألم" to "alam",
+        "وجع" to "waja'", "جرح" to "jarh", "جرحي" to "jarhi", "سهر" to "sahar", "تعب" to "ta'ab", "تعبان" to "ta'ban",
+        "أمل" to "amal", "امل" to "amal", "نور" to "nur", "النور" to "an-nur", "نار" to "nar", "النار" to "an-nar",
+        "بحر" to "bahr", "البحر" to "al-bahr", "ورد" to "ward", "الورد" to "al-ward", "زهر" to "zahr",
+        "صوت" to "sawt", "صوتك" to "sawtak", "كلام" to "kalam", "كلامك" to "kalamak", "سلام" to "salam", "السلام" to "as-salam",
+        "موت" to "mawt", "نوم" to "nawm", "لون" to "lawn",
+        "طويل" to "tawil", "جميل" to "jamil", "قريب" to "qarib", "بعيد" to "ba'id", "غريب" to "gharib", "نصيب" to "nasib",
+        "حلو" to "helw", "حلوة" to "helwa", "أحلى" to "ahla", "احلى" to "ahla", "أغلى" to "aghla", "اغلى" to "aghla",
+        "ناسي" to "nasi", "ناسى" to "nasi", "محتاج" to "muhtaj", "مستحيل" to "mustahil", "مجنون" to "majnun", "ولهان" to "walhan",
+        "حرام" to "haram", "كفاية" to "kefaya", "بلاش" to "balash", "غلط" to "ghalat", "صدق" to "sidq", "كذب" to "kidhb",
+        "وعد" to "wa'd", "قدر" to "qadar", "ذكرى" to "dhikra", "نسيان" to "nisyan", "وداع" to "wada'", "لقاء" to "liqa'",
+        "حكاية" to "hikayah", "أغنية" to "ughniyah", "بداية" to "bidayah", "نهاية" to "nihayah", "ضحكتك" to "dahketak", "نظرتك" to "nazretak",
+        "واحد" to "wahid", "وحدي" to "wahdi", "وحدى" to "wahdi", "لوحدي" to "lawahdi", "لوحدى" to "lawahdi",
+        "آه" to "ah", "اه" to "ah", "أوه" to "oh", "أيوه" to "aywa", "ايوه" to "aywa",
+        "نعم" to "na'am", "كيف" to "kayf", "متى" to "mata", "أين" to "ayna", "لماذا" to "limadha",
+        "انتهينا" to "intahayna", "بدي" to "baddi", "أبي" to "abi", "ابي" to "abi", "شكرا" to "shukran", "أهلا" to "ahlan",
+    )
+}

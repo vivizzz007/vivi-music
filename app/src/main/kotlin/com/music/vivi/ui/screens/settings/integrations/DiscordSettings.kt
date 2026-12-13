@@ -780,6 +780,7 @@ fun DiscordSettings(
             items = listOf(
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.enable_discord_rpc)) },
+                    searchKey = R.string.enable_discord_rpc,
                     trailingContent = {
                         ModernSwitch(
                             checked = discordRPC,
@@ -792,6 +793,7 @@ fun DiscordSettings(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.discord_use_details)) },
+                    searchKey = R.string.discord_use_details,
                     description = {
                         Text(stringResource(R.string.discord_use_details_description))
                     },
@@ -809,6 +811,7 @@ fun DiscordSettings(
                 ),
                 Material3SettingsItem(
                     title = { Text(stringResource(R.string.discord_advanced_mode)) },
+                    searchKey = R.string.discord_advanced_mode,
                     description = {
                         Text(stringResource(R.string.discord_advanced_mode_description))
                     },
@@ -935,6 +938,7 @@ fun DiscordSettings(
                     items = listOf(
                         Material3SettingsItem(
                             title = { Text(stringResource(R.string.discord_activity_type)) },
+                            searchKey = R.string.discord_activity_type,
                             description = {
                                 Text(
                                     when (currentActivityType) {
@@ -949,6 +953,7 @@ fun DiscordSettings(
                         ),
                         Material3SettingsItem(
                             title = { Text(stringResource(R.string.discord_activity_name)) },
+                            searchKey = R.string.discord_activity_name,
                             description = {
                                 Text(activityName.ifEmpty { stringResource(R.string.discord_activity_name_description) })
                             },
@@ -964,6 +969,7 @@ fun DiscordSettings(
                     items = listOf(
                         Material3SettingsItem(
                             title = { Text(stringResource(R.string.discord_button_1)) },
+                            searchKey = R.string.discord_button_1,
                             description = {
                                 Text(button1Text.ifEmpty { "Listen on YouTube Music" })
                             },
@@ -977,6 +983,7 @@ fun DiscordSettings(
                         ),
                         Material3SettingsItem(
                             title = { Text(stringResource(R.string.discord_button_2)) },
+                            searchKey = R.string.discord_button_2,
                             description = {
                                 Text(button2Text.ifEmpty { "GitHub Repository" })
                             },

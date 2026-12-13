@@ -5,7 +5,9 @@
 
 package com.music.vivi.ui.component
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -22,6 +26,11 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -30,7 +39,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.music.vivi.R
+import com.music.vivi.ui.screens.settings.pendingSettingHighlightRes
 import com.music.vivi.utils.listItemShape
+import kotlinx.coroutines.delay
 
 /**
  * A group of setting items styled exactly like WeatherMaster's SettingSection:
@@ -59,17 +70,43 @@ fun ExpressiveSettingGroup(
         }
         items.forEachIndexed { index, item ->
             val shape = listItemShape(index, items.size)
-
+            val bringIntoViewRequester = remember { BringIntoViewRequester() }
+            val isSearchHighlighted = item.searchKey != null && item.searchKey == pendingSettingHighlightRes
+            var pulseOn by remember { mutableStateOf(false) }
+            LaunchedEffect(isSearchHighlighted) {
+                if (isSearchHighlighted) {
+                    delay(150)
+                    bringIntoViewRequester.bringIntoView()
+                    repeat(2) {
+                        pulseOn = true
+                        delay(300)
+                        pulseOn = false
+                        delay(200)
+                    }
+                    if (pendingSettingHighlightRes == item.searchKey) {
+                        pendingSettingHighlightRes = null
+                    }
+                } else {
+                    pulseOn = false
+                }
+            }
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .bringIntoViewRequester(bringIntoViewRequester)
                     .animateContentSize(),
                 shape = shape,
-                color = if (androidx.compose.foundation.isSystemInDarkTheme()) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                }
+                color = animateColorAsState(
+                    targetValue = if (pulseOn) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                    } else if (androidx.compose.foundation.isSystemInDarkTheme()) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    },
+                    animationSpec = tween(durationMillis = 200),
+                    label = "settingSearchHighlight"
+                ).value
             ) {
                 ListItem(
                     modifier = Modifier

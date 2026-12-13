@@ -62,41 +62,38 @@
 <table align="center">
   <tr valign="top">
     <td align="center">
-      <b>Player</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/1.png?raw=true" width="220" alt="Player Screen 1" />
+      <b>Audio Control Section</b><br><br>
+      <img src="assets/screenshots/8.png" width="220" alt="Audio Control Section" />
     </td>
     <td align="center">
       <b>Player</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/2.png?raw=true" width="220" alt="Player Screen 2" />
+      <img src="assets/screenshots/2.png" width="220" alt="Player Screen 2" />
     </td>
     <td align="center">
       <b>Artist Screen</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/3.png?raw=true" width="220" alt="Artist Screen" />
+      <img src="assets/screenshots/3.png" width="220" alt="Artist Screen" />
     </td>
   </tr>
   <tr valign="top">
     <td align="center">
       <b>Album Page</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/4.png?raw=true" width="220" alt="Album Page" />
+      <img src="assets/screenshots/4.png" width="220" alt="Album Page" />
     </td>
     <td align="center">
       <b>Search Section</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/5.png?raw=true" width="220" alt="Search Section" />
+      <img src="assets/screenshots/5.png" width="220" alt="Search Section" />
     </td>
     <td align="center">
       <b>Home Page</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/6.png?raw=true" width="220" alt="Home Page" />
+      <img src="assets/screenshots/6.png" width="220" alt="Home Page" />
     </td>
   </tr>
   <tr valign="top">
     <td align="center">
       <b>Built-in Updater</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/7.png?raw=true" width="220" alt="Built-in Updater" />
+      <img src="assets/screenshots/7.png" width="220" alt="Built-in Updater" />
     </td>
-    <td align="center">
-      <b>Audio Control Section</b><br><br>
-      <img src="https://github.com/vivizzz007/vivi-music/blob/main/NEW-UI/8.png?raw=true" width="220" alt="Audio Control Section" />
-    </td>
+    <td></td>
     <td></td>
   </tr>
 </table>

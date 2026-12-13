@@ -236,12 +236,14 @@ fun AboutScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.favorite),
                     title = { Text(stringResource(R.string.support)) },
+                    searchKey = R.string.support,
                     description = { Text(stringResource(R.string.support_desc)) },
                     onClick = { showSupportDialog = true }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.star),
-                    title = { Text("GitHub Stars") },
+                    title = { Text(stringResource(R.string.github_stars)) },
+                    searchKey = R.string.github_stars,
                     trailingContent = {
                         val starCount by gitHubViewModel.starCount.collectAsState()
                         val animatedCount by animateIntAsState(
@@ -266,12 +268,14 @@ fun AboutScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.web_link),
                     title = { Text(stringResource(R.string.website)) },
+                    searchKey = R.string.website,
                     onClick = { uriHandler.safeOpenUri(context, "https://vivimusic.mkmdevilmi.workers.dev/") },
                     isExternalLink = true
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.telegram),
                     title = { Text(stringResource(R.string.telegram_channel)) },
+                    searchKey = R.string.telegram_channel,
                     onClick = { uriHandler.safeOpenUri(context, "https://t.me/vivimusicapp") },
                     isExternalLink = true
                 )
@@ -303,16 +307,19 @@ fun AboutScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.deployed_app_update),
                     title = { Text(stringResource(R.string.installed_date_title)) },
+                    searchKey = R.string.installed_date_title,
                     trailingContent = { Text(installedDate) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.info),
                     title = { Text(stringResource(R.string.version_code)) },
+                    searchKey = R.string.version_code,
                     trailingContent = { Text(BuildConfig.VERSION_CODE.toString()) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.replay),
                     title = { Text(stringResource(R.string.relaunch_setup_wizard)) },
+                    searchKey = R.string.relaunch_setup_wizard,
                     description = { Text(stringResource(R.string.relaunch_setup_wizard_desc)) },
                     onClick = {
                         onSetupCompletedChange(false)
@@ -321,6 +328,7 @@ fun AboutScreen(
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.license_vivi),
                     title = { Text(stringResource(R.string.license)) },
+                    searchKey = R.string.license,
                     onClick = { uriHandler.safeOpenUri(context, "https://github.com/vivizzz007/vivi-music/blob/main/LICENSE") },
                     isExternalLink = true
                 ),
@@ -376,7 +384,7 @@ private fun SupportDialog(
                     leadingContent = { 
                         Icon(painterResource(R.drawable.paypal), contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                     },
-                    title = { Text("PayPal") },
+                    title = { Text(stringResource(R.string.paypal)) },
                     description = { Text("paypal.me/vividhpashokan") },
                     onClick = { onPayPal(); onDismiss() }
                 ),
@@ -384,7 +392,7 @@ private fun SupportDialog(
                     leadingContent = { 
                         Icon(painterResource(R.drawable.currency_rupee_upi), contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                     },
-                    title = { Text("UPI") },
+                    title = { Text(stringResource(R.string.upi)) },
                     description = { Text("vividhpashokan@axl") },
                     onClick = { onUPI(); onDismiss() }
                 ),
@@ -392,7 +400,7 @@ private fun SupportDialog(
                     leadingContent = { 
                         Icon(painterResource(R.drawable.buymeacoffee), contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                     },
-                    title = { Text("Ko-fi") },
+                    title = { Text(stringResource(R.string.kofi)) },
                     description = { Text("ko-fi.com/vividhpashokan") },
                     onClick = { onCoffee(); onDismiss() }
                 )

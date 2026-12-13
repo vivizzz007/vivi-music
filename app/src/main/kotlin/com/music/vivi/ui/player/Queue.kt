@@ -132,6 +132,7 @@ import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.extensions.metadata
 import com.music.vivi.extensions.move
 import com.music.vivi.extensions.removeWindow
+import com.music.vivi.extensions.restoreMediaItem
 import com.music.vivi.extensions.toggleRepeatMode
 import timber.log.Timber
 import com.music.vivi.listentogether.RoomRole
@@ -1115,6 +1116,8 @@ fun Queue(
                                             )
                                 ) {
                                     processedDismiss = true
+                                    val removedDisplayIndex = mutableQueueWindows.indexOfFirst { it.uid == currentItem.uid }
+                                        .takeIf { it >= 0 } ?: currentItem.firstPeriodIndex
                                     playerConnection.player.removeWindow(currentItem)
                                     dismissJob?.cancel()
                                     dismissJob = coroutineScope.launch {
@@ -1127,12 +1130,11 @@ fun Queue(
                                             duration = SnackbarDuration.Short,
                                         )
                                         if (snackbarResult == SnackbarResult.ActionPerformed) {
-                                            playerConnection.player.addMediaItem(currentItem.mediaItem)
-                                            val targetIndex = currentItem.firstPeriodIndex.coerceIn(0, playerConnection.player.mediaItemCount)
-                                            Timber.tag("Queue").d("undo: restored '${currentItem.mediaItem.metadata?.title}' at index $targetIndex")
-                                            playerConnection.player.moveMediaItem(
-                                                mutableQueueWindows.size.coerceIn(0, playerConnection.player.mediaItemCount - 1),
-                                                targetIndex,
+                                            Timber.tag("Queue").d("undo: restoring '${currentItem.mediaItem.metadata?.title}' at display=$removedDisplayIndex timeline=${currentItem.firstPeriodIndex}")
+                                            playerConnection.player.restoreMediaItem(
+                                                mediaItem = currentItem.mediaItem,
+                                                displayIndex = removedDisplayIndex,
+                                                timelineIndex = currentItem.firstPeriodIndex,
                                             )
                                         }
                                     }
