@@ -50,6 +50,9 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -94,9 +97,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -232,9 +233,7 @@ fun OnlineSearchResult(
         }
     }
 
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(decodedQuery, TextRange(decodedQuery.length)))
-    }
+    val queryState = rememberTextFieldState(decodedQuery)
 
     var showVoiceSheet by remember { mutableStateOf(false) }
     var voiceTranscript by remember { mutableStateOf("") }
@@ -290,7 +289,7 @@ fun OnlineSearchResult(
     LaunchedEffect(decodedQuery) {
         if (decodedQuery != lastSyncedQuery) {
             lastSyncedQuery = decodedQuery
-            query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+            queryState.setTextAndPlaceCursorAtEnd(decodedQuery)
         }
     }
 
@@ -426,10 +425,7 @@ fun OnlineSearchResult(
                 SearchBar(
                     inputField = {
                         SearchBarDefaults.InputField(
-                            query = query.text,
-                            onQueryChange = { newText ->
-                                query = TextFieldValue(newText, TextRange(newText.length))
-                            },
+                            state = queryState,
                             onSearch = { searchQuery ->
                                 focusManager.clearFocus()
                                 keyboardController?.hide()
@@ -468,9 +464,9 @@ fun OnlineSearchResult(
                                 }
                             },
                             trailingIcon = {
-                                if (searchActive && query.text.isNotEmpty()) {
+                                if (searchActive && queryState.text.isNotEmpty()) {
                                     IconButton(
-                                        onClick = { query = TextFieldValue("") }
+                                        onClick = { queryState.clearText() }
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.close),
@@ -503,8 +499,8 @@ fun OnlineSearchResult(
                     // Content shown inside the SearchBar when active (expanded):
                     // reuses the same OnlineSearchScreen suggestion list
                     OnlineSearchScreen(
-                        query = query.text,
-                        onQueryChange = { query = it },
+                        query = queryState.text.toString(),
+                        onQueryChange = { queryState.setTextAndPlaceCursorAtEnd(it.text) },
                         navController = navController,
                         onSearch = { searchQuery ->
                             focusManager.clearFocus()
@@ -524,8 +520,8 @@ fun OnlineSearchResult(
                 ) {
                     Surface(
                         onClick = {
-                            if (query.text.isNotEmpty()) {
-                                query = TextFieldValue("")
+                            if (queryState.text.isNotEmpty()) {
+                                queryState.clearText()
                             } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                 beginVoiceListening()
                             } else {
@@ -541,8 +537,8 @@ fun OnlineSearchResult(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                painter = painterResource(if (query.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
-                                contentDescription = if (query.text.isNotEmpty()) null else stringResource(R.string.voice_search)
+                                painter = painterResource(if (queryState.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
+                                contentDescription = if (queryState.text.isNotEmpty()) null else stringResource(R.string.voice_search)
                             )
                         }
                     }
@@ -713,7 +709,7 @@ fun OnlineSearchResult(
                         ?.firstOrNull { it.isNotBlank() }
                     if (!spoken.isNullOrBlank()) {
                         showVoiceSheet = false
-                        query = TextFieldValue(spoken, TextRange(spoken.length))
+                        queryState.setTextAndPlaceCursorAtEnd(spoken)
                         searchActive = false
                         onSearch(spoken)
                     } else {

@@ -36,6 +36,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.material3.Button
@@ -82,7 +85,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -143,9 +145,7 @@ fun SearchScreen(
     val moodAndGenresList by moodAndGenresViewModel.moodAndGenres.collectAsState()
     val thumbnails by moodAndGenresViewModel.thumbnails.collectAsState()
 
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue())
-    }
+    val queryState = rememberTextFieldState()
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
 
     var searchActive by rememberSaveable { mutableStateOf(false) }
@@ -302,11 +302,10 @@ fun SearchScreen(
                 SearchBar(
                     inputField = {
                         SearchBarDefaults.InputField(
-                            query = query.text,
-                            onQueryChange = { query = TextFieldValue(it) },
+                            state = queryState,
                             onSearch = {
                                 onSearch(it)
-                                query = TextFieldValue("")
+                                queryState.clearText()
                                 searchActive = false
                             },
                             expanded = searchActive,
@@ -324,7 +323,7 @@ fun SearchScreen(
                                 IconButton(onClick = {
                                     if (searchActive) {
                                         searchActive = false
-                                        query = TextFieldValue("")
+                                        queryState.clearText()
                                         focusManager.clearFocus()
                                         keyboardController?.hide()
                                     } else {
@@ -340,8 +339,8 @@ fun SearchScreen(
                                 }
                             },
                             trailingIcon = {
-                                if (searchActive && query.text.isNotEmpty()) {
-                                    IconButton(onClick = { query = TextFieldValue("") }) {
+                                if (searchActive && queryState.text.isNotEmpty()) {
+                                    IconButton(onClick = { queryState.clearText() }) {
                                         Icon(
                                             painter = painterResource(R.drawable.close),
                                             contentDescription = null,
@@ -368,12 +367,12 @@ fun SearchScreen(
                     modifier = Modifier.weight(1f)
                 ) {
                     OnlineSearchScreen(
-                        query = query.text,
-                        onQueryChange = { query = it },
+                        query = queryState.text.toString(),
+                        onQueryChange = { queryState.setTextAndPlaceCursorAtEnd(it.text) },
                         navController = navController,
                         onSearch = {
                             onSearchFromSuggestion(it)
-                            query = TextFieldValue("")
+                            queryState.clearText()
                             searchActive = false
                         },
                         onDismiss = { searchActive = false },
@@ -388,8 +387,8 @@ fun SearchScreen(
                 ) {
                     Surface(
                         onClick = {
-                            if (query.text.isNotEmpty()) {
-                                query = TextFieldValue("")
+                            if (queryState.text.isNotEmpty()) {
+                                queryState.clearText()
                             } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                 beginVoiceListening()
                             } else {
@@ -405,8 +404,8 @@ fun SearchScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                painter = painterResource(if (query.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
-                                contentDescription = if (query.text.isNotEmpty()) null else stringResource(R.string.voice_search)
+                                painter = painterResource(if (queryState.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
+                                contentDescription = if (queryState.text.isNotEmpty()) null else stringResource(R.string.voice_search)
                             )
                         }
                     }
@@ -526,7 +525,7 @@ fun SearchScreen(
                         ?.firstOrNull { it.isNotBlank() }
                     if (!spoken.isNullOrBlank()) {
                         showVoiceSheet = false
-                        query = TextFieldValue("")
+                        queryState.clearText()
                         searchActive = false
                         onSearch(spoken)
                     } else {
