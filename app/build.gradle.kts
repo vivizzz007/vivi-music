@@ -293,7 +293,6 @@ dependencies {
     implementation(project(":lyricsProvider"))
 
     implementation(libs.tubex)
-    implementation(libs.expressivelab)
 
 
 

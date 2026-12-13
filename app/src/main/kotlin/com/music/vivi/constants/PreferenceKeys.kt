@@ -101,7 +101,6 @@ enum class SliderStyle {
     DEFAULT,
     WAVY,
     SLIM,
-    EXPRESSIVE,
     THIN
 }
 
