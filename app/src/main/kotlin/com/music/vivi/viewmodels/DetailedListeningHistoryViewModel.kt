@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
-import java.time.ZoneId
+import java.time.ZoneOffset
 import javax.inject.Inject
 
 @HiltViewModel
@@ -24,10 +24,10 @@ class DetailedListeningHistoryViewModel @Inject constructor(
 ) : ViewModel() {
     val startTimestamp: Long = savedStateHandle.get<String>("startTimestamp")?.toLongOrNull() ?: 0L
     private val endTimestamp: Long = Instant.ofEpochMilli(startTimestamp)
-        .atZone(ZoneId.systemDefault())
+        .atZone(ZoneOffset.UTC)
         .toLocalDate()
         .plusDays(1)
-        .atStartOfDay(ZoneId.systemDefault())
+        .atStartOfDay(ZoneOffset.UTC)
         .toInstant()
         .toEpochMilli()
 
