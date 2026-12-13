@@ -345,6 +345,7 @@ fun Thumbnail(
     val queueTitle by playerConnection.queueTitle.collectAsState()
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
+    val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsState()
 
     // Preferences - computed once
     // Disable swipe for Listen Together guests
@@ -368,7 +369,7 @@ fun Thumbnail(
     // Calculate media items data - memoized
     val mediaItemsData by remember(
         playerConnection.player.currentMediaItemIndex,
-        playerConnection.player.shuffleModeEnabled,
+        shuffleModeEnabled,
         swipeThumbnail,
         mediaMetadata
     ) {

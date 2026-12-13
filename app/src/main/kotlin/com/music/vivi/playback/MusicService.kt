@@ -2349,15 +2349,18 @@ class MusicService :
                 }
                 prevList.reverse() // preserve original forward order
 
-                val existingOrder = (prevList + orderAfter).filter { it != currentIndex && it !in newIndices }
-
-                // Build new shuffle order: current -> newly inserted (in insertion order) -> rest
+                // Build new shuffle order: played -> current -> newly inserted -> remaining
                 val nextBlock = (insertIndex until (insertIndex + items.size)).toList()
                 val finalOrder = IntArray(size)
                 var pos = 0
+                prevList
+                    .filter { it !in newIndices }
+                    .forEach { if (it in 0 until size) finalOrder[pos++] = it }
                 finalOrder[pos++] = currentIndex
                 nextBlock.forEach { if (it in 0 until size) finalOrder[pos++] = it }
-                existingOrder.forEach { if (pos < size) finalOrder[pos++] = it }
+                orderAfter
+                    .filter { it !in newIndices }
+                    .forEach { if (pos < size) finalOrder[pos++] = it }
 
                 // Fill any missing indices (safety) to ensure a full permutation
                 if (pos < size) {
@@ -3091,6 +3094,8 @@ class MusicService :
             val totalCount = player.mediaItemCount
 
             applyShuffleOrder(currentIndex, totalCount, shufflePlaylistFirst)
+        } else if (player.mediaItemCount > 1) {
+            reorderQueueAfterShuffleDisable()
         }
 
         // Save shuffle mode to preferences
@@ -3160,6 +3165,28 @@ class MusicService :
         }
 
         return (before + currentIndex + after).toIntArray()
+    }
+
+    /**
+     * Moves previously-played shuffled items and the current item to the front of the timeline
+     * when shuffle is disabled so unlistened songs stay queued after the current track.
+     */
+    private fun reorderQueueAfterShuffleDisable() {
+        val shuffleOrder = getCurrentShuffleOrderIndices(player) ?: return
+        val currentIndex = player.currentMediaItemIndex
+        val currentPosInShuffle = shuffleOrder.indexOf(currentIndex)
+        if (currentPosInShuffle <= 0) return
+
+        val playedAndCurrent = shuffleOrder.sliceArray(0..currentPosInShuffle)
+        val tracking = MutableList(player.mediaItemCount) { it }
+        for (dest in playedAndCurrent.indices) {
+            val originalIdx = playedAndCurrent[dest]
+            val currentPos = tracking.indexOf(originalIdx)
+            if (currentPos != -1 && currentPos != dest) {
+                player.moveMediaItem(currentPos, dest)
+                tracking.add(dest, tracking.removeAt(currentPos))
+            }
+        }
     }
 
     /**
@@ -4467,7 +4494,7 @@ class MusicService :
         // Preserve player state before creating the secondary player
         // Use runBlocking to ensure we get the correct state from DataStore
         val savedRepeatMode = runBlocking { dataStore.get(RepeatModeKey, REPEAT_MODE_OFF) }
-        val savedShuffleEnabled = runBlocking { dataStore.get(ShuffleModeKey, false) }
+        val savedShuffleEnabled = player.shuffleModeEnabled
 
         val targetIndex = when {
             // Manual "previous" skip: crossfade back into the previous track.
@@ -4620,7 +4647,7 @@ class MusicService :
         if (targetIndex < 0 || targetIndex >= player.mediaItemCount) return
 
         val savedRepeatMode = runBlocking { dataStore.get(RepeatModeKey, REPEAT_MODE_OFF) }
-        val savedShuffleEnabled = runBlocking { dataStore.get(ShuffleModeKey, false) }
+        val savedShuffleEnabled = player.shuffleModeEnabled
 
         secondaryPlayer = createExoPlayer()
         val secPlayer = secondaryPlayer!!
