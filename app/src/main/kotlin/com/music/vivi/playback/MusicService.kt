@@ -7,6 +7,7 @@
 
 package com.music.vivi.playback
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -4304,6 +4305,33 @@ class MusicService :
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
+
+    override fun onUpdateNotification(
+        session: MediaSession,
+        startInForegroundRequired: Boolean,
+    ) {
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired)
+        } catch (e: Exception) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                e is ForegroundServiceStartNotAllowedException
+            ) {
+                Timber.tag(TAG).w(
+                    e,
+                    "Foreground service start not allowed from background; falling back to non-foreground notification"
+                )
+                if (startInForegroundRequired) {
+                    runCatching {
+                        super.onUpdateNotification(session, false)
+                    }.onFailure { fallbackError ->
+                        Timber.tag(TAG).w(fallbackError, "Fallback notification update failed")
+                    }
+                }
+            } else {
+                throw e
+            }
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
