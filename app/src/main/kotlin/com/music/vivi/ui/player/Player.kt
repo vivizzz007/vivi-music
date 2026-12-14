@@ -1405,7 +1405,7 @@ fun BottomSheetPlayer(
                                                     .crossfade(600)
                                                     .build(),
                                                 contentDescription = null,
-                                                contentScale = ContentScale.Crop,
+                                                contentScale = ContentScale.FillBounds,
                                                 modifier = Modifier.fillMaxSize()
                                             )
 
