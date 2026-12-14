@@ -3367,11 +3367,17 @@ fun BottomSheetPlayer(
                         val isAppleMusic = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC
 
                         val hasTallMotionArt = enableCanvas && canvasArtwork?.animatedTall != null
-                        val bannerHeight = if (appleMusicFitImage && !hasTallMotionArt) {
-                            minOf(maxWidth, (expandedY + expandedArtworkSize + 8.dp).coerceAtMost(controlsTop))
+                        val targetBannerHeight = if (appleMusicFitImage && !hasTallMotionArt) {
+                            (expandedY + expandedArtworkSize + maxWidth * 0.05f)
+                                .coerceIn(minOf(maxWidth, controlsTop), minOf(maxWidth * 1.3f, controlsTop))
                         } else {
                             (maxHeight * 0.65f).coerceAtMost(controlsTop + 16.dp)
                         }
+                        val bannerHeight by animateDpAsState(
+                            targetValue = targetBannerHeight,
+                            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                            label = "appleMusicBannerHeight",
+                        )
                         val targetExpandedWidth = if (isAppleMusic) maxWidth else expandedArtworkSize
                         val targetExpandedHeight = if (isAppleMusic) bannerHeight else expandedArtworkSize
                         val targetExpandedX = if (isAppleMusic) 0.dp else expandedX
@@ -3796,7 +3802,7 @@ fun BottomSheetPlayer(
                                                     val t = i / 16f
                                                     t to Color.Black.copy(alpha = 1f - maskAlpha * smootherStep(t))
                                                 },
-                                                startY = size.height * (1f - if (appleMusicFitImage && !hasTallMotionArt) 0.18f else 0.42f),
+                                                startY = size.height * (1f - 0.42f),
                                                 endY = size.height,
                                             ),
                                             blendMode = BlendMode.DstIn
@@ -3837,17 +3843,12 @@ fun BottomSheetPlayer(
                                             }
                                         },
                                         contentDescription = null,
-                                        contentScale = if (isAppleMusic && appleMusicFitImage && !hasTallMotionArt) {
-                                            ContentScale.Fit
+                                        contentScale = if (isAppleMusic && appleMusicFitImage) {
+                                            ContentScale.FillBounds
                                         } else if (isAppleMusic || cropAlbumArt) {
                                             ContentScale.Crop
                                         } else {
                                             ContentScale.Fit
-                                        },
-                                        alignment = if (isAppleMusic && appleMusicFitImage && !hasTallMotionArt) {
-                                            Alignment.TopCenter
-                                        } else {
-                                            Alignment.Center
                                         },
                                         modifier = Modifier.fillMaxSize()
                                     )
