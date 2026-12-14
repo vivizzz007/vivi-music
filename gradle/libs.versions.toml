@@ -36,7 +36,7 @@ protobufPlugin = "0.9.6"
 smoothCorner = "v1.0.0"
 work = "2.12.0"
 coreSplashscreen = "1.2.0"
-tubex = "v1.1.15-beta9"
+tubex = "v1.0.0"
 haze = "2.1.0"
 
 [libraries]
@@ -122,7 +122,7 @@ protobuf-kotlin-lite = { module = "com.google.protobuf:protobuf-kotlin-lite", ve
 smoothCorner = { module = "com.github.racra:smooth-corner-rect-android-compose", version.ref = "smoothCorner" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
-tubex = { module = "com.github.ViviMusicGroup:tube", version.ref = "tubex" }
+tubex = { module = "com.github.ViviMusicGroup:tubex", version.ref = "tubex" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 
