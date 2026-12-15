@@ -2,11 +2,6 @@ name: Beta Release Build
 
 on:
   workflow_dispatch:
-    inputs:
-      custom_tag:
-        description: 'Custom Beta Tag (leave blank for automatic b<version>-r<run_number>)'
-        required: false
-        default: ''
 
 permissions:
   contents: write
@@ -31,12 +26,7 @@ jobs:
         run: |
           VERSION_CODE=$(grep "versionCode =" app/build.gradle.kts | tr -d ' ' | cut -d= -f2)
           RAW_VERSION=$(grep "versionName =" app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
-          CUSTOM_TAG="${{ inputs.custom_tag }}"
-          if [ -n "$CUSTOM_TAG" ]; then
-            VERSION_NAME="${CUSTOM_TAG#b}"
-          else
-            VERSION_NAME="$RAW_VERSION-r${{ github.run_number }}"
-          fi
+          VERSION_NAME="$RAW_VERSION-r${{ github.run_number }}"
           echo "Extracted Version Code: $VERSION_CODE"
           echo "Extracted Version Name: $VERSION_NAME"
           echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
