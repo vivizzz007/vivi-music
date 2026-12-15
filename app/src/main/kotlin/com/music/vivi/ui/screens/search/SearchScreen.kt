@@ -646,7 +646,7 @@ fun SearchScreen(
                                                     } else {
                                                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                                     },
-                                                    modifier = Modifier.size(40.dp),
+                                                    modifier = Modifier.size(48.dp),
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Icon(painterResource(R.drawable.chevron_leftpx), contentDescription = null)
@@ -656,7 +656,7 @@ fun SearchScreen(
                                                     shape = RoundedCornerShape(4.dp),
                                                     color = MaterialTheme.colorScheme.surfaceContainer,
                                                     modifier = Modifier
-                                                        .height(40.dp)
+                                                        .height(48.dp)
                                                         .defaultMinSize(minWidth = 88.dp),
                                                 ) {
                                                     Box(
@@ -689,7 +689,7 @@ fun SearchScreen(
                                                     } else {
                                                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                                     },
-                                                    modifier = Modifier.size(40.dp),
+                                                    modifier = Modifier.size(48.dp),
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Icon(painterResource(R.drawable.chevron_right_px), contentDescription = null)
