@@ -5,10 +5,10 @@ on:
   push:
     branches: [ '**' ]
     paths-ignore:
-      - 'README.md'
+      - '**/*.md'
       - 'fastlane/**'
       - 'assets/**'
-      - '.github/**/*.md'
+      - 'Changelog/**'
 
 jobs:
   build_debug:
