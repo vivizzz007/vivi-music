@@ -229,7 +229,9 @@ import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.reportException
 import com.music.vivi.utils.setAppLocale
 import com.music.vivi.viewmodels.HistoryViewModel
+import com.music.vivi.viewmodels.ChartsViewModel
 import com.music.vivi.viewmodels.HomeViewModel
+import com.music.vivi.viewmodels.NewReleaseViewModel
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -733,9 +735,11 @@ class MainActivity : ComponentActivity() {
 
                 val navController = rememberNavController()
                 val homeViewModel: HomeViewModel = hiltViewModel()
-                // Pre-warm HistoryViewModel at Activity scope so history data loads
-                // in background immediately — zero lag when user taps the history icon
+                // Pre-warm HistoryViewModel and ChartsViewModel at Activity scope so data loads
+                // in background immediately — zero lag when user opens History or Search
                 hiltViewModel<HistoryViewModel>()
+                hiltViewModel<ChartsViewModel>()
+                hiltViewModel<NewReleaseViewModel>()
                 val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }

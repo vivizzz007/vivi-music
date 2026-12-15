@@ -64,6 +64,7 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.AppLanguageKey
 import com.music.vivi.constants.ContentCountryKey
+import com.music.vivi.constants.SuggestionCountryKey
 import com.music.vivi.constants.ContentLanguageKey
 import com.music.vivi.constants.CountryCodeToName
 import com.music.vivi.constants.EnableBetterLyricsKey
@@ -170,6 +171,7 @@ fun ContentSettings(
 
     val (contentLanguage, onContentLanguageChange) = rememberPreference(key = ContentLanguageKey, defaultValue = SYSTEM_DEFAULT)
     val (contentCountry, onContentCountryChange) = rememberPreference(key = ContentCountryKey, defaultValue = SYSTEM_DEFAULT)
+    val (suggestionCountry, onSuggestionCountryChange) = rememberPreference(key = SuggestionCountryKey, defaultValue = SYSTEM_DEFAULT)
     val (hideExplicit, onHideExplicitChange) = rememberPreference(key = HideExplicitKey, defaultValue = false)
     val (hideVideoSongs, onHideVideoSongsChange) = rememberPreference(key = HideVideoSongsKey, defaultValue = false)
 
@@ -377,6 +379,27 @@ fun ContentSettings(
             },
             title = stringResource(R.string.content_country),
             current = contentCountry,
+            values = (listOf(SYSTEM_DEFAULT) + CountryCodeToName.keys.toList()),
+            valueText = {
+                if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
+                else CountryCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
+            }
+        )
+    }
+
+    var showSuggestionCountryDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    if (showSuggestionCountryDialog) {
+        EnumDialog(
+            onDismiss = { showSuggestionCountryDialog = false },
+            onSelect = {
+                onSuggestionCountryChange(it)
+                showSuggestionCountryDialog = false
+            },
+            title = stringResource(R.string.suggestion_country),
+            current = suggestionCountry,
             values = (listOf(SYSTEM_DEFAULT) + CountryCodeToName.keys.toList()),
             valueText = {
                 if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
@@ -672,6 +695,18 @@ fun ContentSettings(
                         )
                     },
                     onClick = { showContentCountryDialog = true }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.globe_search),
+                    title = { Text(stringResource(R.string.suggestion_country)) },
+                    searchKey = R.string.suggestion_country,
+                    description = {
+                        Text(
+                            if (suggestionCountry == SYSTEM_DEFAULT) stringResource(R.string.system_default)
+                            else CountryCodeToName.getOrElse(suggestionCountry) { stringResource(R.string.system_default) }
+                        )
+                    },
+                    onClick = { showSuggestionCountryDialog = true }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.explicit),

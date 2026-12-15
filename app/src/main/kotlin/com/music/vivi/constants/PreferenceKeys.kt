@@ -96,6 +96,7 @@ val DeveloperModeKey = booleanPreferencesKey("developerMode")
 val EnableSettingsPopupKey = booleanPreferencesKey("enableSettingsPopup")
 val HasStarredRepoKey = booleanPreferencesKey("hasStarredRepo")
 val LastSeenStarPromptVersionKey = stringPreferencesKey("lastSeenStarPromptVersion")
+val SuggestionCountryKey = stringPreferencesKey("suggestionCountry")
 
 enum class SliderStyle {
     DEFAULT,

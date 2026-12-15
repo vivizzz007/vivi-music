@@ -1029,6 +1029,7 @@
     <string name="version_title">Version</string>
 
     <string name="suggestions">Suggestions</string>
+    <string name="suggestion_country">Suggestions country</string>
     <string name="comments">Chat</string>
     <string name="comments_header">Comments</string>
     <string name="no_comments">No comments found</string>

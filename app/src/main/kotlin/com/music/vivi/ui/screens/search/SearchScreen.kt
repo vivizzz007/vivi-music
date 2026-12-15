@@ -13,14 +13,22 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,13 +36,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -43,6 +58,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -51,6 +69,9 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.Composable
@@ -61,6 +82,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,8 +91,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -83,8 +108,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavController
+import coil3.compose.SubcomposeAsyncImage
+import com.music.innertube.models.PlaylistItem
+import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
+import com.music.innertube.pages.ChartsPage
 import com.music.innertube.utils.YouTubeUrlParser
 import com.music.vivi.LocalDatabase
 import com.music.vivi.LocalIsPlayerExpanded
@@ -94,32 +124,41 @@ import com.music.vivi.R
 import com.music.vivi.constants.PauseSearchHistoryKey
 import com.music.vivi.constants.SearchSource
 import com.music.vivi.db.entities.SearchHistory
+import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.queues.YouTubeQueue
+import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.NavigationTitle
+import com.music.vivi.ui.component.YouTubeGridItem
+import com.music.vivi.ui.component.shimmer.ListItemPlaceHolder
+import com.music.vivi.ui.component.shimmer.ShimmerHost
+import com.music.vivi.ui.menu.YouTubeAlbumMenu
+import com.music.vivi.ui.menu.YouTubePlaylistMenu
+import com.music.vivi.ui.screens.NetworkReload
+import com.music.vivi.ui.utils.resize
+import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberPreference
-import com.music.vivi.viewmodels.MoodAndGenresViewModel
+import com.music.vivi.viewmodels.ChartsViewModel
+import com.music.vivi.viewmodels.NewReleaseViewModel
 import android.os.SystemClock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.ui.text.font.FontWeight
-import com.music.vivi.ui.component.ExpressiveBox
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(
     navController: NavController,
     pureBlack: Boolean,
-    moodAndGenresViewModel: MoodAndGenresViewModel = hiltViewModel()
+    chartsViewModel: ChartsViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
+    newReleaseViewModel: NewReleaseViewModel = hiltViewModel(LocalActivity.current as ViewModelStoreOwner),
 ) {
     val context = LocalContext.current
     val database = LocalDatabase.current
@@ -127,10 +166,38 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val isPlayerExpanded = LocalIsPlayerExpanded.current
     val playerConnection = LocalPlayerConnection.current
+    val menuState = LocalMenuState.current
+    val haptic = LocalHapticFeedback.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
 
-    val moodAndGenresList by moodAndGenresViewModel.moodAndGenres.collectAsState()
-    val thumbnails by moodAndGenresViewModel.thumbnails.collectAsState()
+    val isPlaying by (playerConnection?.isEffectivelyPlaying ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+    val mediaMetadata by (playerConnection?.mediaMetadata ?: kotlinx.coroutines.flow.MutableStateFlow(null)).collectAsState()
+
+    val chartsPage by chartsViewModel.chartsPage.collectAsState()
+    val isChartsLoading by chartsViewModel.isLoading.collectAsState()
+    val chartsError by chartsViewModel.error.collectAsState()
+    val newReleaseAlbums by newReleaseViewModel.newReleaseAlbums.collectAsState()
+
+    val suggestionSongs = remember(chartsPage) {
+        val sections = chartsPage?.sections.orEmpty()
+        val prioritized = sections.filter {
+            it.chartType == ChartsPage.ChartType.TOP || it.chartType == ChartsPage.ChartType.TRENDING
+        }
+        (prioritized.ifEmpty { sections })
+            .flatMap { it.items }
+            .filterIsInstance<SongItem>()
+            .distinctBy { it.id }
+            .take(50)
+    }
+
+    NetworkReload(
+        onReload = {
+            if (chartsPage == null) {
+                chartsViewModel.loadCharts()
+            }
+        }
+    )
 
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
@@ -382,77 +449,362 @@ fun SearchScreen(
                 .fillMaxSize()
         ) {
             if (!searchActive) {
-                val shapes = listOf(
-                    MaterialShapes.Cookie6Sided.toShape(),
-                    MaterialShapes.Cookie7Sided.toShape(),
-                    MaterialShapes.Cookie9Sided.toShape(),
-                    MaterialShapes.Cookie12Sided.toShape()
-                )
-
                 val bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
+                val pullToRefreshState = rememberPullToRefreshState()
+                val isRefreshing = isChartsLoading && suggestionSongs.isNotEmpty()
 
-                LazyColumn(
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = { chartsViewModel.loadCharts() },
+                    state = pullToRefreshState,
+                    indicator = {
+                        PullToRefreshDefaults.LoadingIndicator(
+                            state = pullToRefreshState,
+                            isRefreshing = isRefreshing,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    },
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding)
                 ) {
-                    moodAndGenresList?.forEachIndexed { sectionIndex, section ->
-                        item(key = "mood_section_$sectionIndex") {
-                            Text(
-                                text = section.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 16.dp, bottom = 12.dp, start = 4.dp)
-                            )
-                        }
-
-                        val rows = section.items.chunked(2)
-                        items(rows.size, key = { "mood_section_${sectionIndex}_row_$it" }) { rowIndex ->
-                            val row = rows[rowIndex]
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                row.forEachIndexed { colIndex, item ->
-                                    val itemIndex = rowIndex * 2 + colIndex
-                                    val shape = shapes[itemIndex % shapes.size]
-                                    val itemKey = if (!item.endpoint.params.isNullOrEmpty()) "${item.endpoint.browseId}_${item.endpoint.params}" else item.endpoint.browseId
-                                    val thumbnail = thumbnails[itemKey]
-
-                                    val colorScheme = MaterialTheme.colorScheme
-                                    val containerColor = when (itemIndex % 3) {
-                                        0 -> colorScheme.primaryContainer
-                                        1 -> colorScheme.secondaryContainer
-                                        else -> colorScheme.surfaceVariant
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = 16.dp,
+                            bottom = bottomPadding + 16.dp,
+                        ),
+                    ) {
+                        if (isChartsLoading && suggestionSongs.isEmpty()) {
+                            item(key = "suggestions_skeleton") {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(listItemShape(index = 0, count = 2))
+                                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                                            .padding(16.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.suggestions),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = Color.Transparent,
+                                            modifier = Modifier.background(
+                                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
+                                                MaterialTheme.shapes.extraSmall,
+                                            ),
+                                        )
                                     }
-                                    val contentColor = when (itemIndex % 3) {
-                                        0 -> colorScheme.onPrimaryContainer
-                                        1 -> colorScheme.onSecondaryContainer
-                                        else -> colorScheme.onSurfaceVariant
+                                    ShimmerHost(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(listItemShape(index = 1, count = 2))
+                                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                                    ) {
+                                        for (i in 0 until 5) {
+                                            ListItemPlaceHolder(modifier = Modifier.fillMaxWidth())
+                                        }
                                     }
-                                    val cookieColor = when (itemIndex % 3) {
-                                        0 -> colorScheme.primary
-                                        1 -> colorScheme.secondary
-                                        else -> colorScheme.onSurfaceVariant
+                                }
+                            }
+                        } else if (suggestionSongs.isNotEmpty()) {
+                            item(key = "suggestions_songs") {
+                                val pageCount = (suggestionSongs.size + 4) / 5
+                                val pagerState = rememberPagerState(pageCount = { pageCount })
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(listItemShape(index = 0, count = 2))
+                                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                                            .padding(16.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.suggestions),
+                                            style = MaterialTheme.typography.titleLarge,
+                                        )
                                     }
 
-                                    ExpressiveBox(
-                                        title = item.title,
-                                        containerColor = containerColor,
-                                        contentColor = contentColor,
-                                        accentShapeColor = cookieColor.copy(alpha = 0.35f),
-                                        shape = shape,
-                                        imageModel = thumbnail,
-                                        onClick = {
-                                            navController.navigate("youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}")
-                                        },
-                                        modifier = Modifier.weight(1f)
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    HorizontalPager(
+                                        state = pagerState,
+                                        verticalAlignment = Alignment.Top,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .animateContentSize(tween(300, easing = FastOutSlowInEasing)),
+                                    ) { page ->
+                                        val startIdx = page * 5
+                                        val endIdx = minOf(startIdx + 5, suggestionSongs.size)
+                                        val pageSize = endIdx - startIdx
+
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            for (offset in 0 until pageSize) {
+                                                val globalIndex = startIdx + offset
+                                                val song = suggestionSongs[globalIndex]
+                                                // Offset index by 1 because the header sits above as the top-curved item.
+                                                val shape = listItemShape(
+                                                    index = offset + 1,
+                                                    count = pageSize + 1,
+                                                )
+
+                                                Surface(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    shape = shape,
+                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                ) {
+                                                    ListItem(
+                                                        modifier = Modifier.clickable {
+                                                            playerConnection?.playQueue(
+                                                                YouTubeQueue.radio(song.toMediaMetadata())
+                                                            )
+                                                        },
+                                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                                        overlineContent = {
+                                                            Text(
+                                                                text = "#${globalIndex + 1}",
+                                                                color = MaterialTheme.colorScheme.primary,
+                                                                fontWeight = FontWeight.Bold,
+                                                            )
+                                                        },
+                                                        headlineContent = {
+                                                            Text(
+                                                                text = song.title,
+                                                                maxLines = 1,
+                                                                modifier = Modifier.basicMarquee(),
+                                                            )
+                                                        },
+                                                        supportingContent = {
+                                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                                if (song.explicit) {
+                                                                    Icon(
+                                                                        painter = painterResource(R.drawable.explicit),
+                                                                        contentDescription = null,
+                                                                        modifier = Modifier
+                                                                            .size(16.dp)
+                                                                            .padding(end = 4.dp),
+                                                                    )
+                                                                }
+                                                                Text(
+                                                                    text = song.artists.joinToString { it.name },
+                                                                    maxLines = 1,
+                                                                    modifier = Modifier.basicMarquee(),
+                                                                )
+                                                            }
+                                                        },
+                                                        trailingContent = {
+                                                            SubcomposeAsyncImage(
+                                                                model = song.thumbnail.resize(544, 544),
+                                                                contentDescription = song.title,
+                                                                contentScale = ContentScale.Crop,
+                                                                loading = {
+                                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                                        LoadingIndicator()
+                                                                    }
+                                                                },
+                                                                modifier = Modifier
+                                                                    .size(56.dp)
+                                                                    .clip(RoundedCornerShape(6.dp)),
+                                                            )
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    if (pagerState.pageCount > 1) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                Surface(
+                                                    onClick = {
+                                                        coroutineScope.launch {
+                                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                                        }
+                                                    },
+                                                    enabled = pagerState.currentPage > 0,
+                                                    shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, topEnd = 4.dp, bottomEnd = 4.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                    contentColor = if (pagerState.currentPage > 0) {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                                    },
+                                                    modifier = Modifier.size(40.dp),
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Icon(painterResource(R.drawable.chevron_leftpx), contentDescription = null)
+                                                    }
+                                                }
+                                                Surface(
+                                                    shape = RoundedCornerShape(4.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                    modifier = Modifier
+                                                        .height(40.dp)
+                                                        .defaultMinSize(minWidth = 88.dp),
+                                                ) {
+                                                    Box(
+                                                        contentAlignment = Alignment.Center,
+                                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(
+                                                                R.string.page_indicator,
+                                                                pagerState.currentPage + 1,
+                                                                pagerState.pageCount,
+                                                            ),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                        )
+                                                    }
+                                                }
+                                                Surface(
+                                                    onClick = {
+                                                        coroutineScope.launch {
+                                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                                        }
+                                                    },
+                                                    enabled = pagerState.currentPage < pagerState.pageCount - 1,
+                                                    shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 12.dp, bottomEnd = 12.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                    contentColor = if (pagerState.currentPage < pagerState.pageCount - 1) {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                                    },
+                                                    modifier = Modifier.size(40.dp),
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Icon(painterResource(R.drawable.chevron_right_px), contentDescription = null)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (newReleaseAlbums.isNotEmpty()) {
+                                item(key = "new_releases_title") {
+                                    NavigationTitle(
+                                        title = stringResource(R.string.new_release_channel_name),
+                                        onClick = { navController.navigate("new_release") },
+                                        modifier = Modifier.padding(top = 8.dp),
                                     )
                                 }
-                                if (row.size < 2) {
-                                    Spacer(Modifier.weight(1f))
+                                item(key = "new_releases_row") {
+                                    LazyRow(
+                                        contentPadding = WindowInsets.systemBars
+                                            .only(WindowInsetsSides.Horizontal)
+                                            .asPaddingValues(),
+                                    ) {
+                                        items(
+                                            items = newReleaseAlbums.distinctBy { it.id },
+                                            key = { it.id },
+                                        ) { album ->
+                                            YouTubeGridItem(
+                                                item = album,
+                                                isActive = mediaMetadata?.album?.id == album.id,
+                                                isPlaying = isPlaying,
+                                                coroutineScope = coroutineScope,
+                                                modifier = Modifier.combinedClickable(
+                                                    onClick = { navController.navigate("album/${album.id}") },
+                                                    onLongClick = {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        menuState.show {
+                                                            YouTubeAlbumMenu(
+                                                                albumItem = album,
+                                                                navController = navController,
+                                                                onDismiss = menuState::dismiss,
+                                                            )
+                                                        }
+                                                    },
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            chartsPage?.sections.orEmpty().forEachIndexed { sectionIndex, section ->
+                                val playlists = section.items.filterIsInstance<PlaylistItem>().distinctBy { it.id }
+                                if (playlists.isNotEmpty()) {
+                                    item(key = "chart_playlists_title_$sectionIndex") {
+                                        NavigationTitle(
+                                            title = section.title,
+                                            modifier = Modifier.padding(top = 8.dp),
+                                        )
+                                    }
+                                    item(key = "chart_playlists_row_$sectionIndex") {
+                                        LazyRow(
+                                            contentPadding = WindowInsets.systemBars
+                                                .only(WindowInsetsSides.Horizontal)
+                                                .asPaddingValues(),
+                                        ) {
+                                            items(
+                                                items = playlists,
+                                                key = { it.id },
+                                            ) { playlist ->
+                                                YouTubeGridItem(
+                                                    item = playlist,
+                                                    isActive = false,
+                                                    isPlaying = isPlaying,
+                                                    coroutineScope = coroutineScope,
+                                                    modifier = Modifier.combinedClickable(
+                                                        onClick = { navController.navigate("online_playlist/${playlist.id}") },
+                                                        onLongClick = {
+                                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                            menuState.show {
+                                                                YouTubePlaylistMenu(
+                                                                    playlist = playlist,
+                                                                    coroutineScope = coroutineScope,
+                                                                    onDismiss = menuState::dismiss,
+                                                                )
+                                                            }
+                                                        },
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (!isChartsLoading) {
+                            item(key = "suggestions_empty") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 100.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = chartsError ?: stringResource(R.string.error_unknown),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        OutlinedButton(onClick = { chartsViewModel.loadCharts() }) {
+                                            Text(stringResource(R.string.retry))
+                                        }
+                                    }
                                 }
                             }
                         }
