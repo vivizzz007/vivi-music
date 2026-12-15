@@ -26,8 +26,9 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     // Update & Account
     SettingSearchItem(R.string.system_update, null, "settings/update", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.repair_mode_title, R.string.system_update, "settings/repair", R.drawable.system_update_uptodate),
-    SettingSearchItem(R.string.auto_update_check, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
-    SettingSearchItem(R.string.beta_updates, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.update_preferences_title, R.string.system_update, "settings/update/preferences", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.auto_update_check, R.string.update_preferences_title, "settings/update/preferences", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.beta_updates, R.string.update_preferences_title, "settings/update/preferences", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.notification_settings, R.string.system_update, "settings/update/notification_permission", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.clear_downloaded_updates, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.changelog, R.string.system_update, "settings/changelog", R.drawable.system_update_uptodate),

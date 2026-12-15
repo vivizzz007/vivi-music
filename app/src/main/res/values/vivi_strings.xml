@@ -1359,4 +1359,14 @@
     <!-- Adaptive Network Streaming -->
     <string name="adaptive_network_streaming">Adaptive network streaming</string>
     <string name="adaptive_network_streaming_desc">Automatically tune buffering, prefetching, and Auto quality for slow or fast networks</string>
+
+    <!-- Update Preferences -->
+    <string name="update_preferences_title">Update preferences</string>
+    <string name="update_preferences_desc">Auto Update</string>
+    <string name="update_channel">Update channel</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_beta">Beta</string>
+    <string name="update_channel_beta_info">Stable releases are tested for everyday use. Beta releases give early access to new features, though they may contain bugs or unfinished changes.</string>
+    <string name="update_preferences_manual">Manual</string>
+    <string name="update_preferences_automatic">Automatic</string>
 </resources>
