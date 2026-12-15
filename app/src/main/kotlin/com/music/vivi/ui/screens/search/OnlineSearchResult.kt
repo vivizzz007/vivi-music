@@ -50,6 +50,9 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,28 +75,36 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_ALBUM
 import com.music.innertube.YouTube.SearchFilter.Companion.FILTER_ARTIST
@@ -110,6 +121,7 @@ import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.models.YTItem
 import com.music.vivi.LocalDatabase
+import com.music.vivi.LocalIsPlayerExpanded
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.MiniPlayerBottomSpacing
@@ -148,12 +160,20 @@ import androidx.compose.material3.MaterialTheme
 fun OnlineSearchResult(
     navController: NavController,
     viewModel: OnlineSearchViewModel = hiltViewModel(),
-    pureBlack: Boolean = false
+    pureBlack: Boolean = false,
+    searchFocusRequestId: Int = 0,
+    onSearchFocusRequestConsumed: (Int) -> Unit = {},
 ) {
     val database = LocalDatabase.current
     val menuState = LocalMenuState.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val isPlayerExpanded = LocalIsPlayerExpanded.current
+    val currentIsPlayerExpanded by rememberUpdatedState(isPlayerExpanded)
+    val lifecycleOwner = LocalLifecycleOwner.current
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
@@ -165,6 +185,31 @@ fun OnlineSearchResult(
 
     // Whether the SearchBar is in its "active/expanded" state (showing suggestions)
     var searchActive by rememberSaveable { mutableStateOf(false) }
+    var focusTrigger by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(searchFocusRequestId) {
+        if (searchFocusRequestId == 0) return@LaunchedEffect
+        if (navController.currentDestination?.route?.startsWith("search/") != true) return@LaunchedEffect
+        onSearchFocusRequestConsumed(searchFocusRequestId)
+        if (!currentIsPlayerExpanded) {
+            searchActive = true
+            focusTrigger++
+        }
+    }
+
+    LaunchedEffect(focusTrigger) {
+        if (focusTrigger > 0) {
+            withFrameNanos { }
+            if (!currentIsPlayerExpanded) {
+                try {
+                    focusRequester.requestFocus()
+                    keyboardController?.show()
+                } catch (_: Exception) {
+                    // Ignore focus request failures
+                }
+            }
+        }
+    }
 
     // Same animated padding as SearchScreen — pill expands edge-to-edge on activation
     val searchBarHorizontalPadding by animateDpAsState(
@@ -188,9 +233,7 @@ fun OnlineSearchResult(
         }
     }
 
-    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(decodedQuery, TextRange(decodedQuery.length)))
-    }
+    val queryState = rememberTextFieldState(decodedQuery)
 
     var showVoiceSheet by remember { mutableStateOf(false) }
     var voiceTranscript by remember { mutableStateOf("") }
@@ -246,13 +289,15 @@ fun OnlineSearchResult(
     LaunchedEffect(decodedQuery) {
         if (decodedQuery != lastSyncedQuery) {
             lastSyncedQuery = decodedQuery
-            query = TextFieldValue(decodedQuery, TextRange(decodedQuery.length))
+            queryState.setTextAndPlaceCursorAtEnd(decodedQuery)
         }
     }
 
     // Hardware back when suggestions overlay is open — dismiss it first
     BackHandler(enabled = searchActive) {
         searchActive = false
+        focusManager.clearFocus()
+        keyboardController?.hide()
     }
 
     val searchFilter by viewModel.filter.collectAsState()
@@ -378,59 +423,70 @@ fun OnlineSearchResult(
                     .padding(horizontal = searchBarHorizontalPadding, vertical = searchBarVerticalPadding)
             ) {
                 SearchBar(
-                    query = query.text,
-                    onQueryChange = { newText ->
-                        query = TextFieldValue(newText, TextRange(newText.length))
+                    inputField = {
+                        SearchBarDefaults.InputField(
+                            state = queryState,
+                            onSearch = { searchQuery ->
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                                onSearch(searchQuery)
+                                searchActive = false
+                            },
+                            expanded = searchActive,
+                            onExpandedChange = { searchActive = it },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.search_yt_music),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            leadingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        if (searchActive) {
+                                            searchActive = false
+                                            focusManager.clearFocus()
+                                            keyboardController?.hide()
+                                        } else {
+                                            searchActive = true
+                                            focusTrigger++
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (searchActive) R.drawable.arrow_back else R.drawable.search
+                                        ),
+                                        contentDescription = if (searchActive) stringResource(R.string.dismiss) else null,
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            },
+                            trailingIcon = {
+                                if (searchActive && queryState.text.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { queryState.clearText() }
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.close),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                        )
                     },
-                    onSearch = { searchQuery ->
-                        onSearch(searchQuery)
-                        searchActive = false
-                    },
-                    active = searchActive,
-                    onActiveChange = { searchActive = it },
+                    expanded = searchActive,
+                    onExpandedChange = { searchActive = it },
                     shape = if (searchActive) {
                         SearchBarDefaults.inputFieldShape
                     } else {
                         RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.search_yt_music),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    leadingIcon = {
-                        IconButton(
-                            onClick = {
-                                if (searchActive) {
-                                    searchActive = false
-                                } else {
-                                    searchActive = true
-                                }
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (searchActive) R.drawable.arrow_back else R.drawable.search
-                                ),
-                                contentDescription = if (searchActive) stringResource(R.string.dismiss) else null,
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    },
-                    trailingIcon = {
-                        if (searchActive && query.text.isNotEmpty()) {
-                            IconButton(
-                                onClick = { query = TextFieldValue("") }
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.close),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
                     },
                     colors = SearchBarDefaults.colors(
                         containerColor = if (pureBlack)
@@ -443,10 +499,12 @@ fun OnlineSearchResult(
                     // Content shown inside the SearchBar when active (expanded):
                     // reuses the same OnlineSearchScreen suggestion list
                     OnlineSearchScreen(
-                        query = query.text,
-                        onQueryChange = { query = it },
+                        query = queryState.text.toString(),
+                        onQueryChange = { queryState.setTextAndPlaceCursorAtEnd(it.text) },
                         navController = navController,
                         onSearch = { searchQuery ->
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
                             onSearch(searchQuery)
                             searchActive = false
                         },
@@ -462,8 +520,8 @@ fun OnlineSearchResult(
                 ) {
                     Surface(
                         onClick = {
-                            if (query.text.isNotEmpty()) {
-                                query = TextFieldValue("")
+                            if (queryState.text.isNotEmpty()) {
+                                queryState.clearText()
                             } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                                 beginVoiceListening()
                             } else {
@@ -479,8 +537,8 @@ fun OnlineSearchResult(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                painter = painterResource(if (query.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
-                                contentDescription = if (query.text.isNotEmpty()) null else stringResource(R.string.voice_search)
+                                painter = painterResource(if (queryState.text.isNotEmpty()) R.drawable.close else R.drawable.mic),
+                                contentDescription = if (queryState.text.isNotEmpty()) null else stringResource(R.string.voice_search)
                             )
                         }
                     }
@@ -598,6 +656,34 @@ fun OnlineSearchResult(
         }
     }
 
+    DisposableEffect(lifecycleOwner, isPlayerExpanded) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    if (isPlayerExpanded) {
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        if (isPlayerExpanded) {
+            keyboardController?.hide()
+            focusManager.clearFocus()
+        }
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     if (showVoiceSheet) {
         DisposableEffect(voiceAttempt) {
             val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
@@ -623,7 +709,7 @@ fun OnlineSearchResult(
                         ?.firstOrNull { it.isNotBlank() }
                     if (!spoken.isNullOrBlank()) {
                         showVoiceSheet = false
-                        query = TextFieldValue(spoken, TextRange(spoken.length))
+                        queryState.setTextAndPlaceCursorAtEnd(spoken)
                         searchActive = false
                         onSearch(spoken)
                     } else {
