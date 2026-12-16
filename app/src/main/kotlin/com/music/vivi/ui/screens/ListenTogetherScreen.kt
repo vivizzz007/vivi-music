@@ -425,17 +425,6 @@ fun ListenTogetherScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(SectionGap)
     ) {
-        if (!shouldShowTopBar) {
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    TitlePill()
-                }
-            }
-        }
-
         if (showRoomUi && room != null) {
             val connectedUsers = room.users.filter { it.isConnected }.ifEmpty { room.users }
             val connectedGuestsCount = room.users.count { it.isConnected && it.userId != room.hostId }
