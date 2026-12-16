@@ -794,7 +794,7 @@ private fun BoxScope.TileText(
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             letterSpacing = letterSpacing.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -821,8 +821,8 @@ private fun ActionTile(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -1474,8 +1474,8 @@ private fun RoomStatusSection(
                 val displayCount = if (isHost) listenerCount else maxOf(listenerCount, 1)
                 Text(
                     text = displayCount.toString(),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.SemiBold,
                     color = scheme.onSurface
                 )
                 Text(
@@ -1626,7 +1626,7 @@ private fun WaitingForYouSection(
                 Text(
                     text = stringResource(R.string.waiting_for_you),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
                 Surface(shape = CircleShape, color = scheme.surface) {
@@ -1802,7 +1802,7 @@ private fun ConnectedUsersSection(
                 Text(
                     text = stringResource(R.string.connected_users),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = scheme.primary,
                     modifier = Modifier.weight(1f)
                 )
