@@ -96,12 +96,12 @@ val DeveloperModeKey = booleanPreferencesKey("developerMode")
 val EnableSettingsPopupKey = booleanPreferencesKey("enableSettingsPopup")
 val HasStarredRepoKey = booleanPreferencesKey("hasStarredRepo")
 val LastSeenStarPromptVersionKey = stringPreferencesKey("lastSeenStarPromptVersion")
+val SuggestionCountryKey = stringPreferencesKey("suggestionCountry")
 
 enum class SliderStyle {
     DEFAULT,
     WAVY,
     SLIM,
-    EXPRESSIVE,
     THIN
 }
 
@@ -206,6 +206,7 @@ val ShuffleModeKey = booleanPreferencesKey("shuffleMode")
 val SkipSilenceKey = booleanPreferencesKey("skipSilence")
 val SkipSilenceInstantKey = booleanPreferencesKey("skipSilenceInstant")
 val AudioNormalizationKey = booleanPreferencesKey("audioNormalization")
+val AdaptiveNetworkStreamingKey = booleanPreferencesKey("adaptiveNetworkStreaming")
 val AutoLoadMoreKey = booleanPreferencesKey("autoLoadMore")
 val DisableLoadMoreWhenRepeatAllKey = booleanPreferencesKey("disableLoadMoreWhenRepeatAll")
 val AutoDownloadOnLikeKey = booleanPreferencesKey("autoDownloadOnLike")
@@ -231,19 +232,25 @@ enum class CrossfadeCurve {
     EASE_OUT_CUBIC,
     SMOOTHSTEP;
 
-    fun fadeOut(t: Float): Float =
-        when (this) {
-            EQUAL_POWER -> cos((t * Math.PI / 2.0)).toFloat()
-            EASE_OUT_QUAD -> (1f - t) * (1f - t)
-            EASE_OUT_CUBIC -> 1f - t * t * t
-            SMOOTHSTEP -> 1f - (3f * t * t - 2f * t * t * t)
+    private fun phaseFor(t: Float): Double {
+        val u = t.coerceIn(0f, 1f)
+        val warped = when (this) {
+            EQUAL_POWER -> u
+            EASE_OUT_QUAD -> 1f - (1f - u) * (1f - u)
+            EASE_OUT_CUBIC -> {
+                val inv = 1f - u
+                1f - inv * inv * inv
+            }
+            SMOOTHSTEP -> u * u * (3f - 2f * u)
         }
+        return warped.toDouble() * (Math.PI / 2.0)
+    }
+
+    fun fadeOut(t: Float): Float =
+        cos(phaseFor(t)).toFloat().coerceIn(0f, 1f)
 
     fun fadeIn(t: Float): Float =
-        when (this) {
-            SMOOTHSTEP -> 3f * t * t - 2f * t * t * t
-            else -> sin((t * Math.PI / 2.0)).toFloat()
-        }
+        sin(phaseFor(t)).toFloat().coerceIn(0f, 1f)
 }
 
 val MaxImageCacheSizeKey = intPreferencesKey("maxImageCacheSize")
@@ -534,6 +541,7 @@ val HistoryDuration = floatPreferencesKey("historyDuration")
 
 val PlayerButtonsStyleKey = stringPreferencesKey("player_buttons_style")
 val PlayerBackgroundStyleKey = stringPreferencesKey("playerBackgroundStyle")
+val AppleMusicFitImageKey = booleanPreferencesKey("appleMusicFitImage")
 val MiniPlayerBackgroundStyleKey = stringPreferencesKey("miniPlayerBackgroundStyle")
 val ShowLyricsKey = booleanPreferencesKey("showLyrics")
 val SwipeLyricsKey = booleanPreferencesKey("swipeLyrics")

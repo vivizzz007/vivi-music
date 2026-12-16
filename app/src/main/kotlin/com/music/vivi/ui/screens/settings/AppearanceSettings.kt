@@ -79,6 +79,7 @@ import com.music.vivi.constants.ListenTogetherInTopBarKey
 import com.music.vivi.constants.LyricsAnimationStyle
 import com.music.vivi.constants.LyricsAnimationStyleKey
 import com.music.vivi.constants.LyricsTextPositionKey
+import com.music.vivi.constants.AppleMusicFitImageKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
@@ -120,7 +121,6 @@ import com.music.vivi.ui.component.PlayerSliderTrack
 import com.music.vivi.ui.component.SquigglySlider
 import com.music.vivi.ui.component.ThinSlider
 import com.music.vivi.ui.component.WavySlider
-import com.ermohdamaan.justforpixel.justforpixelexpressivelab.core.components.sliders.ExpressiveWavySlider
 import com.music.vivi.ui.theme.DefaultThemeColor
 import com.music.vivi.ui.theme.PlayerSliderColors
 import com.music.vivi.ui.utils.backToMain
@@ -247,6 +247,10 @@ fun AppearanceSettings(
             PlayerBackgroundStyleKey,
             defaultValue = PlayerBackgroundStyle.LIVE_MESH,
         )
+    val (appleMusicFitImage, onAppleMusicFitImageChange) = rememberPreference(
+        AppleMusicFitImageKey,
+        defaultValue = false,
+    )
     val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
         rememberEnumPreference(
             MiniPlayerBackgroundStyleKey,
@@ -845,43 +849,6 @@ fun AppearanceSettings(
                             .clip(RoundedCornerShape(16.dp))
                             .border(
                                 1.dp,
-                                if (sliderStyle == SliderStyle.EXPRESSIVE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clickable {
-                                onSliderStyleChange(SliderStyle.EXPRESSIVE)
-                                onSquigglySliderChange(false)
-                                showSliderOptionDialog = false
-                            }
-                            .padding(12.dp)
-                    ) {
-                        val sliderValue = 0.5f
-                        ExpressiveWavySlider(
-                            value = { sliderValue },
-                            valueRange = 0f..1f,
-                            onValueChange = { /* preview only */ },
-                            modifier = Modifier.weight(1f),
-                            enabled = false,
-                            isPlaying = true,
-                            activeTrackColor = sliderPreviewColors.activeTrackColor,
-                            thumbColor = sliderPreviewColors.thumbColor,
-                        )
-                        Text(
-                            text = stringResource(R.string.expressive_wavy),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .aspectRatio(1f)
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(
-                                1.dp,
                                 if (sliderStyle == SliderStyle.THIN) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                 RoundedCornerShape(16.dp)
                             )
@@ -908,6 +875,7 @@ fun AppearanceSettings(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -1168,6 +1136,32 @@ fun AppearanceSettings(
                     onClick = { showPlayerBackgroundDialog = true }
                 ),
                 Material3SettingsItem(
+                    icon = painterResource(R.drawable.image),
+                    title = { Text(stringResource(R.string.apple_music_fit_image)) },
+                    searchKey = R.string.apple_music_fit_image,
+                    description = { Text(stringResource(R.string.apple_music_fit_image_desc)) },
+                    enabled = !useNewPlayerDesign && playerBackground == PlayerBackgroundStyle.APPLE_MUSIC,
+                    trailingContent = {
+                        Switch(
+                            checked = appleMusicFitImage,
+                            onCheckedChange = onAppleMusicFitImageChange,
+                            enabled = !useNewPlayerDesign && playerBackground == PlayerBackgroundStyle.APPLE_MUSIC,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (appleMusicFitImage) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = if (!useNewPlayerDesign && playerBackground == PlayerBackgroundStyle.APPLE_MUSIC) {
+                        { onAppleMusicFitImageChange(!appleMusicFitImage) }
+                    } else null
+                ),
+                Material3SettingsItem(
                     icon = painterResource(R.drawable.hide_image),
                     title = { Text(stringResource(R.string.hide_player_thumbnail)) },
                     searchKey = R.string.hide_player_thumbnail,
@@ -1316,7 +1310,6 @@ fun AppearanceSettings(
                                         R.string.wavy
                                     )
                                     SliderStyle.SLIM -> stringResource(R.string.slim)
-                                    SliderStyle.EXPRESSIVE -> stringResource(R.string.expressive_wavy)
                                     SliderStyle.THIN -> stringResource(R.string.thin_slider)
                                 }
                             } else {

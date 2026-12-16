@@ -15,9 +15,6 @@ import android.widget.Toast
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.media.AudioManager
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,7 +67,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -91,7 +87,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -125,7 +120,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -136,13 +130,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -155,13 +146,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -175,13 +164,11 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import coil3.size.Size as CoilSize
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -195,7 +182,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -244,6 +230,7 @@ import com.music.vivi.constants.HidePlayerThumbnailKey
 import com.music.vivi.constants.EnableLyricsThumbnailPlayPauseKey
 import com.music.vivi.constants.KeepScreenOn
 import com.music.vivi.constants.PlayerBackgroundStyle
+import com.music.vivi.constants.AppleMusicFitImageKey
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
 import com.music.vivi.constants.PlayerButtonsStyleKey
@@ -279,14 +266,11 @@ import com.music.vivi.ui.component.LocalBottomSheetPageState
 import com.music.vivi.ui.component.LocalMenuState
 import com.music.vivi.ui.component.Lyrics
 import com.music.vivi.ui.component.PlayerSliderTrack
-import com.music.vivi.ui.component.ResizableIconButton
 import com.music.vivi.ui.component.SquigglySlider
 import com.music.vivi.ui.component.ThinSlider
 import com.music.vivi.ui.component.WavySlider
 import com.music.vivi.ui.component.rememberBottomSheetState
 import com.music.vivi.ui.menu.OldPlayerMenu
-import com.music.vivi.ui.menu.PlayerMenu
-import com.music.vivi.ui.component.VolumeSlider
 import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.theme.PlayerSliderColors
@@ -300,11 +284,9 @@ import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import com.ermohdamaan.justforpixel.justforpixelexpressivelab.core.components.sliders.ExpressiveWavySlider
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
-import kotlin.math.roundToInt
 import com.music.vivi.ui.component.Icon as MIcon
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -316,7 +298,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -325,7 +306,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import coil3.request.crossfade
 import com.music.vivi.Motionartwork.apple.AppleMusicMotionartworkProvider
 import com.music.vivi.Motionartwork.Motionartwork
@@ -345,7 +325,6 @@ import com.music.vivi.constants.ShowPlayerThumbnailShadowKey
 import com.music.vivi.extensions.metadata
 import com.music.vivi.extensions.removeWindow
 import timber.log.Timber
-import com.music.vivi.ui.player.MotionartworkPlaybackCache
 import com.music.vivi.utils.isWifiConnected
 import com.music.vivi.utils.SpotifySessionManager
 import java.util.Locale
@@ -392,6 +371,7 @@ fun BottomSheetPlayer(
         key = PlayerBackgroundStyleKey,
         defaultValue = PlayerBackgroundStyle.LIVE_MESH
     )
+    val appleMusicFitImage by rememberPreference(AppleMusicFitImageKey, defaultValue = false)
     val playerButtonsStyle by rememberEnumPreference(
         key = PlayerButtonsStyleKey,
         defaultValue = PlayerButtonsStyle.DEFAULT
@@ -1425,7 +1405,7 @@ fun BottomSheetPlayer(
                                                     .crossfade(600)
                                                     .build(),
                                                 contentDescription = null,
-                                                contentScale = ContentScale.Crop,
+                                                contentScale = ContentScale.FillBounds,
                                                 modifier = Modifier.fillMaxSize()
                                             )
 
@@ -2166,39 +2146,6 @@ fun BottomSheetPlayer(
                     )
                 }
 
-                SliderStyle.EXPRESSIVE -> {
-                    ExpressiveWavySlider(
-                        value = { (sliderPosition ?: effectivePosition).toFloat() },
-                        onValueChange = {
-                            if (!isListenTogetherGuest) {
-                                sliderPosition = it.toLong()
-                            }
-                        },
-                        onValueChangeFinished = {
-                            if (!isListenTogetherGuest) {
-                                sliderPosition?.let {
-                                    if (duration != C.TIME_UNSET && duration > 0) {
-                                        if (isCasting) {
-                                            castHandler?.seekTo(it)
-                                            lastManualSeekTime = System.currentTimeMillis()
-                                        } else {
-                                            playerConnection.player.seekTo(it)
-                                        }
-                                        position = it
-                                    }
-                                }
-                                sliderPosition = null
-                            }
-                        },
-                        valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
-                        enabled = !isListenTogetherGuest,
-                        isPlaying = effectiveIsPlaying,
-                        activeTrackColor = textButtonColor,
-                        thumbColor = textButtonColor,
-                        modifier = Modifier.padding(horizontal = PlayerHorizontalPadding)
-                    )
-                }
-
                 SliderStyle.THIN -> {
                     ThinSlider(
                         value = (sliderPosition ?: effectivePosition).toFloat(),
@@ -2475,16 +2422,17 @@ fun BottomSheetPlayer(
 //                                )
 //                            }
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                ResizableIconButton(
-                                    icon = R.drawable.ic_player_previous,
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                OldPlayerSkipButton(
+                                    iconRes = R.drawable.ic_player_previous,
                                     enabled = canSkipPrevious && !isListenTogetherGuest,
                                     color = TextBackgroundColor,
-                                    modifier =
-                                Modifier
-                                    .size(width = 42.dp, height = 30.dp)
-                                    .align(Alignment.Center)
-                                    .alpha(if (isListenTogetherGuest) 0.5f else 1f),
+                                    modifier = Modifier
+                                        .size(width = 42.dp, height = 30.dp)
+                                        .alpha(if (isListenTogetherGuest) 0.5f else 1f),
                                     onClick = playerConnection::seekToPrevious,
                                 )
                             }
@@ -2495,6 +2443,7 @@ fun BottomSheetPlayer(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .size(56.dp)
+                                    .oldPlayerPressCircle(TextBackgroundColor)
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -2518,42 +2467,45 @@ fun BottomSheetPlayer(
                                         }
                                     ),
                             ) {
-                                Image(
-                                    painter =
-                                    painterResource(
-                                        if (isListenTogetherGuest) {
-                                            if (isMuted) R.drawable.volume_off else R.drawable.volume_up
-                                        } else if (playbackState ==
-                                            STATE_ENDED
-                                        ) {
-                                            R.drawable.replay
-                                        } else if (effectiveIsPlaying) {
-                                            R.drawable.ic_player_pause
-                                        } else {
-                                            R.drawable.ic_player_play
-                                        },
-                                    ),
-                                    contentDescription = null,
-                                    colorFilter = ColorFilter.tint(TextBackgroundColor),
-                                    modifier =
-                                    Modifier
-                                        .align(Alignment.Center)
-                                        .size(44.dp),
-                                )
+                                if (isListenTogetherGuest || playbackState == STATE_ENDED) {
+                                    Image(
+                                        painter = painterResource(
+                                            if (isListenTogetherGuest) {
+                                                if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                                            } else {
+                                                R.drawable.replay
+                                            },
+                                        ),
+                                        contentDescription = null,
+                                        colorFilter = ColorFilter.tint(TextBackgroundColor),
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .size(44.dp),
+                                    )
+                                } else {
+                                    OldPlayerPlayPauseIcon(
+                                        isPlaying = effectiveIsPlaying,
+                                        color = TextBackgroundColor,
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .size(44.dp),
+                                    )
+                                }
                             }
 
                             Spacer(Modifier.width(8.dp))
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                ResizableIconButton(
-                                    icon = R.drawable.ic_player_next,
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                OldPlayerSkipButton(
+                                    iconRes = R.drawable.ic_player_next,
                                     enabled = canSkipNext && !isListenTogetherGuest,
                                     color = TextBackgroundColor,
-                                    modifier =
-                                Modifier
-                                    .size(width = 42.dp, height = 30.dp)
-                                    .align(Alignment.Center)
-                                    .alpha(if (isListenTogetherGuest) 0.5f else 1f),
+                                    modifier = Modifier
+                                        .size(width = 42.dp, height = 30.dp)
+                                        .alpha(if (isListenTogetherGuest) 0.5f else 1f),
                                     onClick = playerConnection::seekToNext,
                                 )
                             }
@@ -2874,7 +2826,6 @@ fun BottomSheetPlayer(
                                     }
                                 }
         }
-
         val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val isOldPlayerPortrait = !useNewPlayerDesign && !isLandscape
         val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -2911,7 +2862,7 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(36.dp))
                         oldPlaybackControlsContent()
                     }
                 }
@@ -2926,7 +2877,7 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Spacer(Modifier.height(32.dp))
+                        Spacer(Modifier.height(36.dp))
                         volumeBarContent()
                         Spacer(Modifier.height(bottomActionSpacer))
                         oldBottomActionsContent()
@@ -3415,7 +3366,18 @@ fun BottomSheetPlayer(
 
                         val isAppleMusic = playerBackground == PlayerBackgroundStyle.APPLE_MUSIC
 
-                        val bannerHeight = (maxHeight * 0.65f).coerceAtMost(controlsTop + 16.dp)
+                        val hasTallMotionArt = enableCanvas && canvasArtwork?.animatedTall != null
+                        val targetBannerHeight = if (appleMusicFitImage && !hasTallMotionArt) {
+                            (expandedY + expandedArtworkSize + maxWidth * 0.05f)
+                                .coerceIn(minOf(maxWidth, controlsTop), minOf(maxWidth * 1.3f, controlsTop))
+                        } else {
+                            (maxHeight * 0.65f).coerceAtMost(controlsTop + 16.dp)
+                        }
+                        val bannerHeight by animateDpAsState(
+                            targetValue = targetBannerHeight,
+                            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                            label = "appleMusicBannerHeight",
+                        )
                         val targetExpandedWidth = if (isAppleMusic) maxWidth else expandedArtworkSize
                         val targetExpandedHeight = if (isAppleMusic) bannerHeight else expandedArtworkSize
                         val targetExpandedX = if (isAppleMusic) 0.dp else expandedX
@@ -3881,7 +3843,13 @@ fun BottomSheetPlayer(
                                             }
                                         },
                                         contentDescription = null,
-                                        contentScale = if (isAppleMusic || cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
+                                        contentScale = if (isAppleMusic && appleMusicFitImage) {
+                                            ContentScale.FillBounds
+                                        } else if (isAppleMusic || cropAlbumArt) {
+                                            ContentScale.Crop
+                                        } else {
+                                            ContentScale.Fit
+                                        },
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
@@ -4326,7 +4294,7 @@ fun InlineQueueView(
 
     var previousWindowIndex by remember { mutableIntStateOf(currentWindowIndex) }
 
-    LaunchedEffect(currentWindowIndex) {
+    LaunchedEffect(mutableQueueWindows, currentWindowIndex) {
         if (currentWindowIndex != -1 && currentWindowIndex != previousWindowIndex) {
             previousWindowIndex = currentWindowIndex
             if (currentWindowIndex in mutableQueueWindows.indices && !reorderableState.isAnyItemDragging) {
@@ -4366,8 +4334,10 @@ fun InlineQueueView(
             onClick = {
                 val next = !shuffleModeEnabled
                 playerConnection.player.shuffleModeEnabled = next
-                coroutineScope.launch {
-                    lazyListState.animateScrollToItem(0)
+                if (next) {
+                    coroutineScope.launch {
+                        lazyListState.animateScrollToItem(0)
+                    }
                 }
             }
         ),
@@ -4877,93 +4847,8 @@ fun InlineQueueView(
 }
 
 
-@Composable
-fun MoreActionsButton(
-    mediaMetadata: MediaMetadata,
-    navController: NavController,
-    state: BottomSheetState,
-    textButtonColor: Color,
-    iconButtonColor: Color
-) {
-    val menuState = LocalMenuState.current
-    val bottomSheetPageState = LocalBottomSheetPageState.current
-
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(textButtonColor)
-            .clickable {
-                menuState.show {
-                    PlayerMenu(
-                        mediaMetadata = mediaMetadata,
-                        navController = navController,
-                        playerBottomSheetState = state,
-                        onShowDetailsDialog = {
-                            mediaMetadata.id.let {
-                                bottomSheetPageState.show {
-                                    ShowMediaInfo(it)
-                                }
-                            }
-                        },
-                        onDismiss = menuState::dismiss
-                    )
-                }
-            }
-    ) {
-        Image(
-            painter = painterResource(R.drawable.more_vert),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(iconButtonColor)
-        )
-    }
-}
-
-@Composable
-private fun PlayerMoreMenuButton(
-    mediaMetadata: MediaMetadata,
-    navController: NavController,
-    state: BottomSheetState,
-    textButtonColor: Color,
-    iconButtonColor: Color,
-) {
-    val menuState = LocalMenuState.current
-    val bottomSheetPageState = LocalBottomSheetPageState.current
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-        Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(textButtonColor)
-            .clickable {
-                menuState.show {
-                    PlayerMenu(
-                        mediaMetadata = mediaMetadata,
-                        navController = navController,
-                        playerBottomSheetState = state,
-                        onShowDetailsDialog = {
-                            mediaMetadata.id.let {
-                                bottomSheetPageState.show {
-                                    ShowMediaInfo(it)
-                                }
-                            }
-                        },
-                        onDismiss = menuState::dismiss,
-                    )
-                }
-            },
-    ) {
-        Image(
-            painter = painterResource(R.drawable.more_horiz),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(iconButtonColor),
-        )
-    }
-}
-
 private fun smootherStep(t: Float): Float {
+    
     val x = t.coerceIn(0f, 1f)
     return x * x * x * (x * (x * 6f - 15f) + 10f)
 }

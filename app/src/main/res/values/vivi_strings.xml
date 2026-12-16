@@ -207,7 +207,6 @@
     <string name="density_restart_message">The display density change will take effect after restarting the app. Do you want to restart now?</string>
     <string name="enable_wavy_slider">Enable wavy slider</string>
     <string name="wavy">Wavy</string>
-    <string name="expressive_wavy">Expressive Wavy</string>
     <string name="enable_swipe_thumbnail">Enable swipe to change song</string>
     <string name="swipe_song_to_add">Swipe song to the left to add it to the queue or to the right to play it next</string>
     <string name="swipe_song_to_remove">Swipe song to remove it from the playlist</string>
@@ -536,6 +535,8 @@
     <string name="vivimusic_1">ViviMusic</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
+    <string name="apple_music_fit_image">Keep image intact</string>
+    <string name="apple_music_fit_image_desc">Fit the full image inside the display width without cropping the sides</string>
     <string name="lyrics_v2_fluid">Lyrics V2 (Fluid)</string>
     <string name="lyrics_animation_metro">MetroLyrics</string>
     <string name="lyrics_text_size">Lyrics text size</string>
@@ -1028,6 +1029,7 @@
     <string name="version_title">Version</string>
 
     <string name="suggestions">Suggestions</string>
+    <string name="suggestion_country">Suggestions country</string>
     <string name="comments">Chat</string>
     <string name="comments_header">Comments</string>
     <string name="no_comments">No comments found</string>
@@ -1353,4 +1355,18 @@
     <string name="voice_search_no_match">Didn\'t catch that. Try again.</string>
     <string name="voice_search_permission_denied">Microphone permission is required for voice search</string>
     <string name="voice_search_not_available">Voice search is not available on this device</string>
+
+    <!-- Adaptive Network Streaming -->
+    <string name="adaptive_network_streaming">Adaptive network streaming</string>
+    <string name="adaptive_network_streaming_desc">Automatically tune buffering, prefetching, and Auto quality for slow or fast networks</string>
+
+    <!-- Update Preferences -->
+    <string name="update_preferences_title">Update preferences</string>
+    <string name="update_preferences_desc">Auto Update</string>
+    <string name="update_channel">Update channel</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_beta">Beta</string>
+    <string name="update_channel_beta_info">Stable releases are tested for everyday use. Beta releases give early access to new features, though they may contain bugs or unfinished changes.</string>
+    <string name="update_preferences_manual">Manual</string>
+    <string name="update_preferences_automatic">Automatic</string>
 </resources>

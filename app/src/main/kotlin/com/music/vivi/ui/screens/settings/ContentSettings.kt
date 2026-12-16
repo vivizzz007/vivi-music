@@ -64,6 +64,7 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.AppLanguageKey
 import com.music.vivi.constants.ContentCountryKey
+import com.music.vivi.constants.SuggestionCountryKey
 import com.music.vivi.constants.ContentLanguageKey
 import com.music.vivi.constants.CountryCodeToName
 import com.music.vivi.constants.EnableBetterLyricsKey
@@ -112,6 +113,7 @@ import androidx.compose.ui.text.font.FontWeight
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.music.innertube.models.IpVersion
 import com.music.vivi.constants.IpVersionKey
+import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 
 import com.music.vivi.constants.LyricsPrioritizeSyncAccuracyKey
 import com.music.vivi.lyrics.LyricsProviderRegistry
@@ -169,6 +171,7 @@ fun ContentSettings(
 
     val (contentLanguage, onContentLanguageChange) = rememberPreference(key = ContentLanguageKey, defaultValue = SYSTEM_DEFAULT)
     val (contentCountry, onContentCountryChange) = rememberPreference(key = ContentCountryKey, defaultValue = SYSTEM_DEFAULT)
+    val (suggestionCountry, onSuggestionCountryChange) = rememberPreference(key = SuggestionCountryKey, defaultValue = SYSTEM_DEFAULT)
     val (hideExplicit, onHideExplicitChange) = rememberPreference(key = HideExplicitKey, defaultValue = false)
     val (hideVideoSongs, onHideVideoSongsChange) = rememberPreference(key = HideVideoSongsKey, defaultValue = false)
 
@@ -212,6 +215,10 @@ fun ContentSettings(
     val (ipVersion, onIpVersionChange) = rememberEnumPreference(
         IpVersionKey,
         defaultValue = IpVersion.AUTO
+    )
+    val (adaptiveNetworkStreaming, onAdaptiveNetworkStreamingChange) = rememberPreference(
+        AdaptiveNetworkStreamingKey,
+        defaultValue = true
     )
     val (albumCanvasEnabled, onAlbumCanvasEnabledChange) = rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
 
@@ -372,6 +379,27 @@ fun ContentSettings(
             },
             title = stringResource(R.string.content_country),
             current = contentCountry,
+            values = (listOf(SYSTEM_DEFAULT) + CountryCodeToName.keys.toList()),
+            valueText = {
+                if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
+                else CountryCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
+            }
+        )
+    }
+
+    var showSuggestionCountryDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    if (showSuggestionCountryDialog) {
+        EnumDialog(
+            onDismiss = { showSuggestionCountryDialog = false },
+            onSelect = {
+                onSuggestionCountryChange(it)
+                showSuggestionCountryDialog = false
+            },
+            title = stringResource(R.string.suggestion_country),
+            current = suggestionCountry,
             values = (listOf(SYSTEM_DEFAULT) + CountryCodeToName.keys.toList()),
             valueText = {
                 if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
@@ -669,6 +697,18 @@ fun ContentSettings(
                     onClick = { showContentCountryDialog = true }
                 ),
                 Material3SettingsItem(
+                    icon = painterResource(R.drawable.globe_search),
+                    title = { Text(stringResource(R.string.suggestion_country)) },
+                    searchKey = R.string.suggestion_country,
+                    description = {
+                        Text(
+                            if (suggestionCountry == SYSTEM_DEFAULT) stringResource(R.string.system_default)
+                            else CountryCodeToName.getOrElse(suggestionCountry) { stringResource(R.string.system_default) }
+                        )
+                    },
+                    onClick = { showSuggestionCountryDialog = true }
+                ),
+                Material3SettingsItem(
                     icon = painterResource(R.drawable.explicit),
                     title = { Text(stringResource(R.string.hide_explicit)) },
                     searchKey = R.string.hide_explicit,
@@ -933,6 +973,30 @@ fun ContentSettings(
                     },
                     onClick = { showIpVersionDialog = true }
                 ))
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.network_node),
+                        title = { Text(stringResource(R.string.adaptive_network_streaming)) },
+                        description = { Text(stringResource(R.string.adaptive_network_streaming_desc)) },
+                        searchKey = R.string.adaptive_network_streaming,
+                        trailingContent = {
+                            Switch(
+                                checked = adaptiveNetworkStreaming,
+                                onCheckedChange = onAdaptiveNetworkStreamingChange,
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (adaptiveNetworkStreaming) R.drawable.check else R.drawable.close
+                                        ),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = { onAdaptiveNetworkStreamingChange(!adaptiveNetworkStreaming) }
+                    )
+                )
                 add(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.wifi_proxy),

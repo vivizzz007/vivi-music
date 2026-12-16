@@ -121,6 +121,8 @@ import com.music.vivi.playback.queues.LocalAlbumRadio
 import com.music.vivi.constants.UseExpressiveAlbumDesignKey
 import com.music.vivi.ui.component.AlbumGradient
 import com.music.vivi.ui.component.ExpandableText
+import com.music.vivi.ui.component.ExpressiveConnectedButtonGroup
+import com.music.vivi.ui.component.ExpressiveConnectedButtonItem
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.LinkSegment
 import com.music.vivi.ui.component.LocalMenuState
@@ -138,6 +140,8 @@ import com.music.vivi.ui.player.MotionartworkPlayer
 import com.music.vivi.utils.listItemShape
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.AlbumViewModel
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -239,6 +243,7 @@ fun AlbumScreen(
     }
 
     val lazyListState = rememberLazyListState()
+    val topBarHazeState = rememberHazeState()
 
     val transparentAppBar by remember {
         derivedStateOf {
@@ -249,6 +254,7 @@ fun AlbumScreen(
     LazyColumn(
         state = lazyListState,
         contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+        modifier = Modifier.hazeSource(topBarHazeState),
     ) {
         val albumWithSongs = albumWithSongs
         if (albumWithSongs != null && albumWithSongs.songs.isNotEmpty()) {
@@ -1008,25 +1014,25 @@ fun AlbumScreen(
                     )
                 }
             } else {
-                IconButton(
-                    onClick = { navController.navigateUp() },
-                    onLongClick = { navController.backToMain() },
-                    colors = IconButtonDefaults.outlinedIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
+                ExpressiveConnectedButtonGroup(
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .width(44.dp),
+                    buttonHeight = 44.dp,
+                    hazeState = topBarHazeState,
+                    items = listOf(
+                        ExpressiveConnectedButtonItem(
+                            onClick = { navController.navigateUp() },
+                            onLongClick = { navController.backToMain() },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.arrow_back_ios),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
                     ),
-                    modifier = Modifier.border(
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-                        ),
-                        shape = CircleShape
-                    )
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.arrow_back_ios),
-                        contentDescription = null
-                    )
-                }
+                )
             }
         },
         actions = {
@@ -1063,71 +1069,60 @@ fun AlbumScreen(
                 }
             } else {
                 albumWithSongs?.let { albumWithSongs ->
-                    Row(
+                    ExpressiveConnectedButtonGroup(
                         modifier = Modifier
-                            .height(48.dp)
-                            .border(
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-                                ),
-                                shape = CircleShape
-                            )
-                            .background(
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-                                shape = CircleShape
-                            )
-                            .padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        IconButton(
-                            onClick = {
-                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(
-                                        android.content.Intent.EXTRA_TEXT,
-                                        "https://music.youtube.com/playlist?list=${albumWithSongs.album.playlistId}"
+                            .padding(end = 8.dp)
+                            .width(94.dp),
+                        buttonHeight = 44.dp,
+                        spacing = 4.dp,
+                        accentLast = false,
+                        hazeState = topBarHazeState,
+                        items = listOf(
+                            ExpressiveConnectedButtonItem(
+                                onClick = {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            android.content.Intent.EXTRA_TEXT,
+                                            "https://music.youtube.com/playlist?list=${albumWithSongs.album.playlistId}"
+                                        )
+                                    }
+                                    context.startActivity(
+                                        android.content.Intent.createChooser(
+                                            intent,
+                                            null
+                                        )
                                     )
-                                }
-                                context.startActivity(
-                                    android.content.Intent.createChooser(
-                                        intent,
-                                        null
-                                    )
+                                },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ios_share),
+                                    contentDescription = stringResource(R.string.share),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ios_share),
-                                contentDescription = stringResource(R.string.share),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                menuState.show {
-                                    AlbumMenu(
-                                        originalAlbum = Album(
-                                            albumWithSongs.album,
-                                            albumWithSongs.artists
-                                        ),
-                                        navController = navController,
-                                        onDismiss = menuState::dismiss,
-                                    )
-                                }
+                            ExpressiveConnectedButtonItem(
+                                onClick = {
+                                    menuState.show {
+                                        AlbumMenu(
+                                            originalAlbum = Album(
+                                                albumWithSongs.album,
+                                                albumWithSongs.artists
+                                            ),
+                                            navController = navController,
+                                            onDismiss = menuState::dismiss,
+                                        )
+                                    }
+                                },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.more_vert),
+                                    contentDescription = stringResource(R.string.more_options),
+                                    modifier = Modifier.size(20.dp),
+                                )
                             },
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.more_vert),
-                                contentDescription = stringResource(R.string.more_options),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                        ),
+                    )
                 }
             }
         },

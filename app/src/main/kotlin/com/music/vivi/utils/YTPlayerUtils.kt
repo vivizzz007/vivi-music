@@ -302,6 +302,10 @@ object YTPlayerUtils {
         }
         // ── End JioSaavn intercept ───────────────────────────────────────────
 
+        if (YouTube.cookie == null && YouTube.visitorData.isNullOrBlank()) {
+            BotDetectionMitigator.rotateGuestSession()
+        }
+
         val firstAttempt = resolvePlaybackData(videoId, playlistId, audioQuality, connectivityManager, contentHints)
         
         if (firstAttempt.isFailure && YouTube.cookie == null) {
@@ -337,7 +341,7 @@ object YTPlayerUtils {
         PlaybackLogManager.log(PlaybackLogLevel.INFO, "Resolving playback data", "Video: ${videoId}")
         println("[PLAYBACK_DEBUG] resolvePlaybackData (InnerTubeX) called: videoId=${videoId}")
         
-        val mappedHints = com.metrolist.innertubex.extraction.ContentHints(
+        val mappedHints = com.vivimusic.tubex.extraction.ContentHints(
             isKidsContent = contentHints.isKidsContent,
             isExplicit = contentHints.isExplicit,
             isLive = contentHints.isLive,

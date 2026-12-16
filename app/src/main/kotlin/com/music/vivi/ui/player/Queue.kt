@@ -666,7 +666,7 @@ fun Queue(
 
         var previousWindowIndex by remember { mutableIntStateOf(-1) }
 
-        LaunchedEffect(currentWindowIndex) {
+        LaunchedEffect(mutableQueueWindows, currentWindowIndex) {
             if (currentWindowIndex != -1) {
                 if (previousWindowIndex == -1) {
                     previousWindowIndex = currentWindowIndex
@@ -815,12 +815,14 @@ fun Queue(
                     ToggleButton(
                         checked = shuffleModeEnabled,
                         onCheckedChange = { checked ->
-                            coroutineScope.launch {
-                                lazyListState.animateScrollToItem(
-                                    if (shuffleModeEnabled) currentWindowIndex else 0,
-                                )
-                            }.invokeOnCompletion {
-                                playerConnection.player.shuffleModeEnabled = checked
+                            if (checked) {
+                                coroutineScope.launch {
+                                    lazyListState.animateScrollToItem(0)
+                                }.invokeOnCompletion {
+                                    playerConnection.player.shuffleModeEnabled = true
+                                }
+                            } else {
+                                playerConnection.player.shuffleModeEnabled = false
                             }
                         },
                         enabled = !isListenTogetherGuest,

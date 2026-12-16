@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.vivi.R
-import com.music.vivi.ui.screens.Screens
 
 internal var pendingSettingHighlightRes: Int? by mutableStateOf(null)
 
@@ -27,8 +26,9 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     // Update & Account
     SettingSearchItem(R.string.system_update, null, "settings/update", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.repair_mode_title, R.string.system_update, "settings/repair", R.drawable.system_update_uptodate),
-    SettingSearchItem(R.string.auto_update_check, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
-    SettingSearchItem(R.string.beta_updates, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.update_preferences_title, R.string.system_update, "settings/update/preferences", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.auto_update_check, R.string.update_preferences_title, "settings/update/preferences", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.beta_updates, R.string.update_preferences_title, "settings/update/preferences", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.notification_settings, R.string.system_update, "settings/update/notification_permission", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.clear_downloaded_updates, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.changelog, R.string.system_update, "settings/changelog", R.drawable.system_update_uptodate),
@@ -153,14 +153,14 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.keep_screen_on_when_player_is_expanded, R.string.player_and_audio, "settings/player", R.drawable.earbud_case),
 
     // Listen Together
-    SettingSearchItem(R.string.listen_together, null, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
+    SettingSearchItem(R.string.listen_together, null, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
 
     // Content
     SettingSearchItem(R.string.content, null, "settings/content", R.drawable.language),

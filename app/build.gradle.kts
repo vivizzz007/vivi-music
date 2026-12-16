@@ -292,8 +292,7 @@ dependencies {
     implementation(project(":spotify"))
     implementation(project(":lyricsProvider"))
 
-    implementation(libs.innertubex)
-    implementation(libs.expressivelab)
+    implementation(libs.tubex)
 
 
 

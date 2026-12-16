@@ -16,7 +16,7 @@ var isDataSaverEnabled: Boolean = false
 
 private val GoogleParamRegex = Regex("=[wshd]\\d+")
 private val GooglePathDimRegex = Regex("w\\d+-h\\d+")
-private val GoogleBaseSplitRegex = Regex("=[wshd]")
+private val GoogleParamTailRegex = Regex("=[wshd]\\d+[^/?#]*$")
 private val YtVideoIdRegex = Regex("/vi(?:_webp)?/([^/]+)/")
 
 /**
@@ -28,10 +28,13 @@ fun String.resize(
     width: Int? = null,
     height: Int? = null,
 ): String {
-    // Detect Google CDN URLs (including googleusercontent.com, ggpht.com, or any domain using Google parameter format like '=w120')
-    val isGoogleCdn = this.contains("googleusercontent.com") || 
-                      this.contains("ggpht.com") || 
-                      GoogleParamRegex.containsMatchIn(this)
+    val pathEnd = indexOfFirst { it == '?' || it == '#' }
+    val pathPart = if (pathEnd >= 0) substring(0, pathEnd) else this
+
+    // Detect Google CDN URLs (googleusercontent.com, ggpht.com, or path-based Google image sizing like '=w120')
+    val isGoogleCdn = this.contains("googleusercontent.com") ||
+        this.contains("ggpht.com") ||
+        GoogleParamRegex.containsMatchIn(pathPart)
 
     // Detect YouTube video thumbnails (containing i.ytimg.com, img.youtube.com, or path segment /vi/)
     val isYtimg = this.contains("ytimg") || this.contains("youtube.com") || this.contains("/vi/")
@@ -41,6 +44,25 @@ fun String.resize(
         isYtimg -> resizeYtimg(width, height, isDataSaverEnabled)
         else -> this
     }
+}
+
+/**
+ * Ordered list of distinct thumbnail URL candidates for progressive fallback:
+ * resized URL -> hqdefault (when maxresdefault may 404) -> original raw URL.
+ */
+fun buildThumbnailUrlCandidates(
+    originalUrl: String?,
+    width: Int? = null,
+    height: Int? = null,
+): List<String> {
+    if (originalUrl.isNullOrBlank()) return emptyList()
+    val resized = originalUrl.resize(width, height)
+    val downgraded = if (resized.contains("maxresdefault.jpg")) {
+        resized.replace("maxresdefault.jpg", "hqdefault.jpg")
+    } else {
+        null
+    }
+    return listOfNotNull(resized, downgraded, originalUrl).distinct()
 }
 
 /**
@@ -72,14 +94,26 @@ private fun String.resizeGoogleCdn(width: Int?, height: Int?, isDataSaverEnabled
         (height ?: width ?: 544).coerceAtLeast(240)
     }
 
-    // Handle wNNN-hNNN path segment style parameters
-    if (GooglePathDimRegex.containsMatchIn(this)) {
-        return GooglePathDimRegex.replace(this, "w$w-h$h")
+    val queryIndex = indexOfFirst { it == '?' || it == '#' }
+    val pathPart = if (queryIndex >= 0) substring(0, queryIndex) else this
+    val suffixPart = if (queryIndex >= 0) substring(queryIndex) else ""
+
+    // Handle wNNN-hNNN path segment style parameters without corrupting query strings
+    if (GooglePathDimRegex.containsMatchIn(pathPart)) {
+        return GooglePathDimRegex.replace(pathPart, "w$w-h$h") + suffixPart
     }
 
-    // Safely extract base URL by stripping any parameters like =w120, =s120, =h120, etc.
-    val baseUrl = this.split(GoogleBaseSplitRegex, limit = 2)[0]
-    return "$baseUrl=w$w-h$h-p-l90-rj"
+    // Replace trailing Google sizing suffix like =w120-h120-l90-rj or =s176-c-k-...
+    if (GoogleParamTailRegex.containsMatchIn(pathPart)) {
+        return GoogleParamTailRegex.replace(pathPart, "=w$w-h$h-p-l90-rj") + suffixPart
+    }
+
+    // Only append sizing options to bare CDN object IDs (no query string, no '=' token, no filename extension)
+    if (suffixPart.isEmpty() && !pathPart.contains('=') && !pathPart.substringAfterLast('/').contains('.')) {
+        return "$pathPart=w$w-h$h-p-l90-rj"
+    }
+
+    return this
 }
 
 /**

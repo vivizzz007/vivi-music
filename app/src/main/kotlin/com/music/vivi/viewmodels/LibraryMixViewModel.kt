@@ -94,7 +94,8 @@ constructor(
             }
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-            val songs = database.getSongsByIds(candidateIds.toList())
+            // Chunk to stay under SQLite's 999-variable limit on Android 11 and older.
+            val songs = candidateIds.chunked(900).flatMap { database.getSongsByIds(it) }
                 .filter { it.song.dateDownload != null }
                 .filterExplicit(hideExplicit)
                 .filterVideoSongs(hideVideoSongs)

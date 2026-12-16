@@ -167,7 +167,7 @@ fun OnlineSearchScreen(
                     modifier = Modifier.fillMaxWidth().animateItem(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
                 ) {
-                    items(viewState.recentEvents, key = { it.song.song.id }) { event ->
+                    items(viewState.recentEvents.distinctBy { it.song.song.id }, key = { "recent_${it.song.song.id}" }) { event ->
                         RecentSearchGridItem(
                             event = event,
                             isActive = event.song.song.id == mediaMetadata?.id,
@@ -235,7 +235,7 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.history, key = { _, it -> "history_${it.query}" }) { index, history ->
+        itemsIndexed(viewState.history, key = { index, it -> "history_${it.id}_${it.query}_$index" }) { index, history ->
             SuggestionItem(
                 query = history.query,
                 online = false,
@@ -275,11 +275,12 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.suggestions, key = { _, it -> "suggestion_$it" }) { index, query ->
+        val distinctSuggestions = viewState.suggestions.distinct()
+        itemsIndexed(distinctSuggestions, key = { index, it -> "suggestion_${it}_$index" }) { index, query ->
             SuggestionItem(
                 query = query,
                 online = true,
-                shape = getGroupedShape(index, viewState.suggestions.size),
+                shape = getGroupedShape(index, distinctSuggestions.size),
                 onClick = {
                     onSearch(query)
                     onDismiss()
@@ -313,7 +314,7 @@ fun OnlineSearchScreen(
             }
         }
 
-        itemsIndexed(viewState.items, key = { _, it -> "item_${it.id}" }) { index, item ->
+        itemsIndexed(viewState.items, key = { index, it -> "item_${it.id}_$index" }) { index, item ->
             YouTubeListItem(
                 item = item,
                 isActive = when (item) {
