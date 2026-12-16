@@ -1496,8 +1496,8 @@ private fun RoomStatusSection(
         ) {
             StatusTile(
                 shape = verticalShape(isTop = true, isBottom = false),
-                containerColor = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onCopyCode,
                 modifier = Modifier
                     .weight(1f)
@@ -1511,8 +1511,8 @@ private fun RoomStatusSection(
             }
             StatusTile(
                 shape = verticalShape(isTop = false, isBottom = false),
-                containerColor = scheme.tertiaryContainer,
-                contentColor = scheme.onTertiaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onOpenChat,
                 modifier = Modifier
                     .weight(1f)
@@ -1525,8 +1525,8 @@ private fun RoomStatusSection(
             }
             StatusTile(
                 shape = verticalShape(isTop = false, isBottom = true),
-                containerColor = scheme.secondaryContainer,
-                contentColor = scheme.onSecondaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onCopyLink,
                 modifier = Modifier
                     .weight(1f)
@@ -1560,8 +1560,8 @@ private fun ConnectionActionGroup(
             ActionTile(
                 text = stringResource(R.string.reconnect),
                 shape = corners(topStart = true, topEnd = false, bottomStart = false, bottomEnd = false),
-                containerColor = scheme.secondaryContainer,
-                contentColor = scheme.onSecondaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onReconnect,
                 modifier = Modifier
                     .weight(1f)
@@ -1570,7 +1570,7 @@ private fun ConnectionActionGroup(
             ActionTile(
                 text = stringResource(R.string.disconnect),
                 shape = corners(topStart = false, topEnd = true, bottomStart = false, bottomEnd = false),
-                containerColor = scheme.surfaceContainerHighest,
+                containerColor = scheme.surfaceContainerHigh,
                 contentColor = scheme.onSurface,
                 onClick = onDisconnect,
                 modifier = Modifier
@@ -1581,8 +1581,8 @@ private fun ConnectionActionGroup(
         ActionTile(
             text = stringResource(R.string.leave_room),
             shape = verticalShape(isTop = false, isBottom = true),
-            containerColor = scheme.errorContainer,
-            contentColor = scheme.onErrorContainer,
+            containerColor = scheme.surfaceContainerHigh,
+            contentColor = scheme.error,
             onClick = onLeaveRoom,
             modifier = Modifier
                 .fillMaxWidth()
