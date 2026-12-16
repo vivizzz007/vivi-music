@@ -811,13 +811,14 @@ class MainActivity : ComponentActivity() {
                     navigationItems.map { it.route }.toSet()
                 }
 
-                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes) {
-                    currentRoute == null ||
-                        navigationItemRoutes.contains(currentRoute) ||
-                        currentRoute!!.startsWith("search/")
-                }
-
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
+
+                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes, isLandscape) {
+                    (currentRoute == null ||
+                        navigationItemRoutes.contains(currentRoute) ||
+                        currentRoute!!.startsWith("search/")) &&
+                        !(isLandscape && inSearchScreen)
+                }
 
                 val hideRailRoutes = currentRoute?.let { route ->
                     route.startsWith("album/") ||
