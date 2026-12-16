@@ -3053,7 +3053,7 @@ class MusicService :
             } else {
                 stopWidgetUpdates()
             }
-            if (!player.isPlaying && !events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            if (!player.isPlaying && !isCrossfading && !events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 scope.launch {
                     try {
                         discordRpc?.close()
@@ -5048,6 +5048,13 @@ class MusicService :
         scrobbleManager?.onSongStop()
         if (player.playWhenReady && player.playbackState == Player.STATE_READY) {
             scrobbleManager?.onSongStart(player.currentMetadata, duration = player.duration)
+            incomingMeta?.id?.let { mediaId ->
+                scope.launch {
+                    database.song(mediaId).first()?.let { song ->
+                        updateDiscordRPC(song)
+                    }
+                }
+            }
         }
     }
 
