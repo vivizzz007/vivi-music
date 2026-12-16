@@ -819,7 +819,14 @@ class MainActivity : ComponentActivity() {
 
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
-                val showRail = isLandscape && !inSearchScreen
+                val hideRailRoutes = currentRoute?.let { route ->
+                    route.startsWith("album/") ||
+                        route.startsWith("artist/") ||
+                        route.startsWith("online_playlist/") ||
+                        route.startsWith("local_playlist/")
+                } == true
+
+                val showRail = isLandscape && !inSearchScreen && !hideRailRoutes
                 val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
