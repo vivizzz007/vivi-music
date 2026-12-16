@@ -5,6 +5,8 @@
 
 package com.music.vivi.ui.component
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,12 +16,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 
 fun connectedButtonShape(
     index: Int,
@@ -45,12 +54,14 @@ fun connectedButtonShape(
 
 data class ExpressiveConnectedButtonItem(
     val onClick: () -> Unit,
+    val onLongClick: (() -> Unit)? = null,
     val containerColor: Color? = null,
     val contentColor: Color? = null,
     val enabled: Boolean = true,
     val content: @Composable () -> Unit,
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExpressiveConnectedButtonGroup(
     items: List<ExpressiveConnectedButtonItem>,
@@ -60,6 +71,7 @@ fun ExpressiveConnectedButtonGroup(
     outerRadius: Dp = 24.dp,
     innerRadius: Dp = 6.dp,
     accentLast: Boolean = true,
+    hazeState: HazeState? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -76,26 +88,71 @@ fun ExpressiveConnectedButtonGroup(
             val defaultContent = if (isAccented) {
                 MaterialTheme.colorScheme.onSecondaryContainer
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.colorScheme.onSurface
             }
 
-            Surface(
-                onClick = item.onClick,
-                enabled = item.enabled,
-                shape = connectedButtonShape(
-                    index = index,
-                    count = items.size,
-                    outerRadius = outerRadius,
-                    innerRadius = innerRadius,
-                ),
-                color = item.containerColor ?: defaultContainer,
-                contentColor = item.contentColor ?: defaultContent,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(buttonHeight),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    item.content()
+            val resolvedContainer = item.containerColor ?: defaultContainer
+            val resolvedContent = item.contentColor ?: defaultContent
+            val shape = connectedButtonShape(
+                index = index,
+                count = items.size,
+                outerRadius = outerRadius,
+                innerRadius = innerRadius,
+            )
+            val blurStyle = if (hazeState != null) {
+                remember(resolvedContainer) {
+                    HazeBlurStyle {
+                        blurRadius(18.dp)
+                        backgroundColor(resolvedContainer)
+                        colorEffects(listOf(HazeColorEffect.tint(resolvedContainer.copy(alpha = 0.65f))))
+                    }
+                }
+            } else {
+                null
+            }
+            val buttonModifier = Modifier
+                .weight(1f)
+                .height(buttonHeight)
+                .let { base ->
+                    if (hazeState != null && blurStyle != null) {
+                        base
+                            .clip(shape)
+                            .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
+                    } else {
+                        base
+                    }
+                }
+            val surfaceColor = if (hazeState != null) Color.Transparent else resolvedContainer
+
+            if (item.onLongClick != null) {
+                Surface(
+                    shape = shape,
+                    color = surfaceColor,
+                    contentColor = resolvedContent,
+                    modifier = buttonModifier
+                        .clip(shape)
+                        .combinedClickable(
+                            enabled = item.enabled,
+                            onClick = item.onClick,
+                            onLongClick = item.onLongClick,
+                        ),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        item.content()
+                    }
+                }
+            } else {
+                Surface(
+                    onClick = item.onClick,
+                    enabled = item.enabled,
+                    shape = shape,
+                    color = surfaceColor,
+                    contentColor = resolvedContent,
+                    modifier = buttonModifier,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        item.content()
+                    }
                 }
             }
         }
