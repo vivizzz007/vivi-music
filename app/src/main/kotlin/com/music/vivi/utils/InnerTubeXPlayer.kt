@@ -256,31 +256,15 @@ object InnerTubeXPlayer {
                     )
                 val standardExcludedClients = failedStreamClients(videoId) + disabledStreamClients + "WEB_REMIX"
                 stream =
-                    try {
-                        requireNotNull(
-                            bundle().extractor.extract(
-                                videoId = videoId,
-                                hints = standardHints,
-                                excludedClients = standardExcludedClients,
-                                audioQuality = audioQuality.toInnerTubeX(connectivityManager),
-                                clientPlaybackNonce = generateClientPlaybackNonce(),
-                            ),
-                        ) { "InnerTubeX returned no playable stream" }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (standardErr: Exception) {
-                        // Last-resort WEB_REMIX fallback if all standard clients failed (e.g. music.youtube.com-only tracks)
-                        if ("WEB_REMIX" in failedClients || "WEB_REMIX" in disabledStreamClients) throw standardErr
-                        runCatching {
-                            bundle().extractor.extract(
-                                videoId = videoId,
-                                hints = standardHints.copy(playbackClientOverrideId = "WEB_REMIX"),
-                                excludedClients = failedClients + disabledStreamClients,
-                                audioQuality = audioQuality.toInnerTubeX(connectivityManager),
-                                clientPlaybackNonce = generateClientPlaybackNonce(),
-                            )
-                        }.getOrNull() ?: throw standardErr
-                    }
+                    requireNotNull(
+                        bundle().extractor.extract(
+                            videoId = videoId,
+                            hints = standardHints,
+                            excludedClients = standardExcludedClients,
+                            audioQuality = audioQuality.toInnerTubeX(connectivityManager),
+                            clientPlaybackNonce = generateClientPlaybackNonce(),
+                        ),
+                    ) { "InnerTubeX returned no playable stream" }
             }
 
             check(stream.sabrBootstrap == null) { "SABR is not supported by this playback engine" }
