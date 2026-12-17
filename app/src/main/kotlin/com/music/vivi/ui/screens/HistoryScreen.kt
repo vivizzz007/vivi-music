@@ -432,7 +432,13 @@ fun HistoryScreen(
                     onValueChange = { query = it },
                     placeholder = {
                         Text(
-                            text = stringResource(R.string.search_history),
+                            text = stringResource(
+                                if (historySource == HistorySource.REMOTE && isLoggedIn) {
+                                    R.string.search_history_online
+                                } else {
+                                    R.string.search_history_offline
+                                }
+                            ),
                             style = MaterialTheme.typography.bodyLarge
                         )
                     },
