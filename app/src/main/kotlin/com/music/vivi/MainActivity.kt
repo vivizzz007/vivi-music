@@ -1231,31 +1231,6 @@ class MainActivity : ComponentActivity() {
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
-                                    if (floatingNav || useNewMiniPlayerDesign || useAppleMiniPlayer) {
-                                        val scrimSurface = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-                                        val scrimHeight = bottomInset +
-                                            (if (shouldShowNavigationBar) navPadding else 0.dp) +
-                                            (if (!playerBottomSheetState.isDismissed) MiniPlayerHeight + MiniPlayerBottomSpacing else 0.dp) +
-                                            16.dp
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .align(Alignment.BottomCenter)
-                                                .height(scrimHeight)
-                                                .graphicsLayer {
-                                                    alpha = (1f - playerBottomSheetState.progress * 3f).coerceIn(0f, 1f)
-                                                }
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        0.0f to Color.Transparent,
-                                                        0.38f to scrimSurface.copy(alpha = 0.62f),
-                                                        0.72f to scrimSurface.copy(alpha = 0.92f),
-                                                        1.0f to scrimSurface,
-                                                    )
-                                                )
-                                        )
-                                    }
-
                                     BottomSheetPlayer(
                                         state = playerBottomSheetState,
                                         navController = navController,
@@ -1331,7 +1306,7 @@ class MainActivity : ComponentActivity() {
                                                 val progress = playerBottomSheetState.progress
                                                 alpha = if (showBottomInsetBlur) {
                                                     if (progress > 0f || (shouldShowNavigationBar && !floatingNav)) 0f else 1f
-                                                } else if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav || frostedNavBar) {
+                                                } else if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed)) || floatingNav || frostedNavBar) {
                                                     0f
                                                 } else {
                                                     1f
@@ -1373,7 +1348,7 @@ class MainActivity : ComponentActivity() {
                                         // Use graphicsLayer for background color changes
                                         .graphicsLayer {
                                             val progress = playerBottomSheetState.progress
-                                            alpha = if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar)) 0f else 1f
+                                            alpha = if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed))) 0f else 1f
                                         }
                                         .background(baseBg)
                                 )
