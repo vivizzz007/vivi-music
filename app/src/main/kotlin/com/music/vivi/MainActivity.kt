@@ -824,7 +824,10 @@ class MainActivity : ComponentActivity() {
                     route.startsWith("album/") ||
                         route.startsWith("artist/") ||
                         route.startsWith("online_playlist/") ||
-                        route.startsWith("local_playlist/")
+                        route.startsWith("local_playlist/") ||
+                        route.startsWith("auto_playlist/") ||
+                        route.startsWith("cache_playlist/") ||
+                        route.startsWith("top_playlist/")
                 } == true
 
                 val showRail = isLandscape && !inSearchScreen && !hideRailRoutes

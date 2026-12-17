@@ -486,7 +486,7 @@ fun LocalPlaylistScreen(
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val currentPlaylist = playlist
-    val showLandscapeSplit = isLandscape && !isSearching && currentPlaylist != null &&
+    val showLandscapeSplit = isLandscape && currentPlaylist != null &&
         !(currentPlaylist.songCount == 0 && currentPlaylist.playlist.remoteSongCount == 0)
 
     Box(
@@ -587,7 +587,7 @@ fun LocalPlaylistScreen(
                         }
 
                         itemsIndexed(
-                            items = mutableSongs,
+                            items = if (isSearching) filteredSongs else mutableSongs,
                             key = { _, song -> song.map.id },
                         ) { index, song ->
                             ReorderableItem(
@@ -632,7 +632,10 @@ fun LocalPlaylistScreen(
                                         isActive = song.song.id == mediaMetadata?.id,
                                         isPlaying = isPlaying,
                                         showInLibraryIcon = true,
-                                        shape = listItemShape(index = index, count = mutableSongs.size),
+                                        shape = listItemShape(
+                                            index = index,
+                                            count = if (isSearching) filteredSongs.size else mutableSongs.size,
+                                        ),
                                         trailingContent = {
                                             if (inSelectMode) {
                                                 Checkbox(checked = selection.contains(song.map.id), onCheckedChange = onCheckedChange)

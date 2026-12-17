@@ -239,7 +239,7 @@ fun OnlinePlaylistScreen(
 
     Box(Modifier.fillMaxSize()) {
         val currentPlaylist = playlist
-        if (isLandscape && !isSearching && currentPlaylist != null && songs.isNotEmpty()) {
+        if (isLandscape && currentPlaylist != null && songs.isNotEmpty()) {
             val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
             val playerInsets = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
             val topOffset = systemBarsInsets.calculateTopPadding() + AppBarHeight
