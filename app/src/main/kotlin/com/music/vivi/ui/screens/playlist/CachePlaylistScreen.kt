@@ -503,7 +503,7 @@ fun CachePlaylistScreen(
                 )
                 .align(Alignment.CenterEnd),
             scrollState = lazyListState,
-            headerItems = 2
+            headerItems = if (isSearching) 1 else 2
         )
         }
 

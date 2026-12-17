@@ -567,7 +567,7 @@ fun TopPlaylistScreen(
                 )
                 .align(Alignment.CenterEnd),
             scrollState = state,
-            headerItems = 2
+            headerItems = if (isSearching) 1 else 2
         )
         }
 
