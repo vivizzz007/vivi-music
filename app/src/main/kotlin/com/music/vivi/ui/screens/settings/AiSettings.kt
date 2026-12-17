@@ -32,8 +32,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,8 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
+import com.music.vivi.api.AiModelCatalog
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.AutoTranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.DeeplFormalityKey
 import com.music.vivi.constants.LanguageCodeToName
@@ -72,13 +76,17 @@ fun AiSettings(
     var aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
     var openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
     var openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
-    var openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
+    var openRouterModel by rememberPreference(OpenRouterModelKey, "qwen/qwen3.7-flash")
     var translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     var translateMode by rememberPreference(TranslateModeKey, "Literal")
     var deeplApiKey by rememberPreference(DeeplApiKey, "")
     var deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val (translateLyricsEnabled, onTranslateLyricsEnabledChange) = rememberPreference(
         TranslateLyricsKey,
+        defaultValue = false
+    )
+    val (autoTranslateLyrics, onAutoTranslateLyricsChange) = rememberPreference(
+        AutoTranslateLyricsKey,
         defaultValue = false
     )
 
@@ -110,35 +118,33 @@ fun AiSettings(
 
     val modelsByProvider = mapOf(
         "OpenRouter" to listOf(
+            "qwen/qwen3.7-flash",
+            "google/gemma-4-26b-a4b-it:free",
+            "google/gemma-4-31b-it:free",
             "google/gemini-2.5-flash-lite",
             "google/gemini-2.5-flash",
             "x-ai/grok-4.1-fast",
             "deepseek/deepseek-v3.1-terminus:exacto",
-            "openai/gpt-4o-mini",
-            "google/gemini-3-flash-preview"
         ),
         AimlApiPreset.NAME to AimlApiPreset.MODELS,
         "OpenAI" to listOf(
-            "gpt-4o-mini",
-            "gpt-4o",
-            "gpt-4-turbo"
+            "gpt-6-luna",
         ),
         "Claude" to listOf(
-            "claude-3-5-haiku-latest",
-            "claude-3-5-sonnet-latest",
-            "claude-3-opus-latest"
+            "claude-haiku-5-5",
+            "claude-sonnet-5-5",
+            "claude-opus-5-5",
         ),
         //fixed issue with gemni
         "Gemini" to listOf(
-            "gemini-2.5-flash-lite",
-            "gemini-2.5-flash",
-            "gemini-2.5-pro",
-            "gemini-2.0-flash",
-            "gemini-1.5-flash",
+            "gemini-flash-lite-latest",
             "gemini-3.5-flash",
             "gemini-3-flash",
             "gemini-3.1-flash-lite",
-            "gemini-3.1-pro"
+            "gemini-3.1-pro",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-2.5-pro",
         ),
         "Perplexity" to listOf(
             "sonar",
@@ -146,8 +152,8 @@ fun AiSettings(
             "sonar-reasoning"
         ),
         "XAi" to listOf(
+            "grok-build-0.1",
             "grok-4-1-fast",
-            "grok-vision-beta"
         ),
         "Mistral" to listOf(
             "mistral-large-latest",
@@ -172,6 +178,26 @@ fun AiSettings(
     var showBaseUrlDialog by rememberSaveable { mutableStateOf(false) }
     var showModelDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomModelInput by rememberSaveable { mutableStateOf(false) }
+    var dynamicModels by remember(aiProvider, openRouterApiKey, openRouterBaseUrl) {
+        mutableStateOf<List<String>?>(null)
+    }
+
+    LaunchedEffect(showModelDialog, aiProvider, openRouterApiKey, openRouterBaseUrl) {
+        if (showModelDialog && aiProvider != "Custom" && aiProvider != "DeepL") {
+            AiModelCatalog.fetchModels(
+                provider = aiProvider,
+                apiKey = openRouterApiKey,
+                baseUrl = openRouterBaseUrl,
+            ).onSuccess { fetched ->
+                dynamicModels = fetched
+            }
+        }
+    }
+
+    val availableModels = remember(commonModels, dynamicModels) {
+        val fetched = dynamicModels
+        if (fetched.isNullOrEmpty()) commonModels else (commonModels + fetched).distinct()
+    }
 
     if (showProviderHelpDialog) {
         AlertDialog(
@@ -368,8 +394,8 @@ fun AiSettings(
                 }
             },
             title = stringResource(R.string.ai_model),
-            current = if (openRouterModel in commonModels) openRouterModel else "custom_input",
-            values = commonModels + "custom_input",
+            current = if (openRouterModel in availableModels) openRouterModel else "custom_input",
+            values = availableModels + "custom_input",
             valueText = { 
                 if (it == "custom_input") "Custom" else it
             }
@@ -614,6 +640,23 @@ fun AiSettings(
                         trailingContent = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
                         enabled = translateLyricsEnabled,
                         onClick = { showLanguageDialog = true }
+                    )
+                )
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.translate),
+                        title = { Text(stringResource(R.string.ai_auto_translate_lyrics)) },
+                        searchKey = R.string.ai_auto_translate_lyrics,
+                        description = { Text(stringResource(R.string.ai_auto_translate_lyrics_desc)) },
+                        enabled = translateLyricsEnabled,
+                        onClick = { onAutoTranslateLyricsChange(!autoTranslateLyrics) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = autoTranslateLyrics,
+                                onCheckedChange = onAutoTranslateLyricsChange,
+                                enabled = translateLyricsEnabled
+                            )
+                        }
                     )
                 )
             }
