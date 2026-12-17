@@ -170,6 +170,7 @@ inline fun ListItem(
     shape: Shape = RectangleShape,
     drawHighlight: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     horizontalPadding: Dp = 16.dp,
 ) {
     val containerColor = if (backgroundColor != Color.Unspecified) {
@@ -226,7 +227,7 @@ inline fun ListItem(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (titleColor != Color.Unspecified) titleColor else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -256,6 +257,7 @@ fun ListItem(
     shape: Shape = RectangleShape,
     drawHighlight: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     subtitleColor: Color = Color.Unspecified,
     horizontalPadding: Dp = 16.dp,
 ) = ListItem(
@@ -280,6 +282,7 @@ fun ListItem(
     shape = shape,
     drawHighlight = drawHighlight,
     backgroundColor = backgroundColor,
+    titleColor = titleColor,
     horizontalPadding = horizontalPadding,
 )
 
@@ -297,6 +300,7 @@ fun ListItem(
     shape: Shape = RectangleShape,
     drawHighlight: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     horizontalPadding: Dp = 16.dp,
 ) = ListItem(
     title = title,
@@ -1160,6 +1164,7 @@ fun MediaMetadataListItem(
     isPlaying: Boolean = false,
     shape: Shape = RectangleShape,
     backgroundColor: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
     subtitleColor: Color = Color.Unspecified,
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
@@ -1200,6 +1205,7 @@ fun MediaMetadataListItem(
         isActive = isActive,
         shape = shape,
         backgroundColor = backgroundColor,
+        titleColor = titleColor,
         subtitleColor = subtitleColor
     )
 }
