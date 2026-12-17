@@ -830,7 +830,7 @@ class MainActivity : ComponentActivity() {
                         route.startsWith("top_playlist/")
                 } == true
 
-                val showRail = isLandscape && !inSearchScreen && !hideRailRoutes
+                val showRail = isLandscape && !hideRailRoutes
                 val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
