@@ -86,6 +86,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.music.innertube.YouTube
+import com.music.innertube.SmartDns
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.pages.RadioChip
@@ -581,7 +582,7 @@ class MusicService :
                     return when (this@MusicService.ipVersion) {
                         IpVersion.IPV4 -> addresses.filter { it is Inet4Address }.ifEmpty { addresses }
                         IpVersion.IPV6 -> addresses.filter { it is Inet6Address }.ifEmpty { addresses }
-                        IpVersion.AUTO -> addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
+                        IpVersion.AUTO -> SmartDns.resolveAuto(hostname, addresses)
                     }
                 }
             })
@@ -812,6 +813,9 @@ class MusicService :
         scope.launch {
             connectivityObserver.networkStatus.collect { isConnected ->
                 isNetworkConnected.value = isConnected
+                if (isConnected) {
+                    SmartDns.reset()
+                }
                 if (isConnected && waitingForNetworkConnection.value) {
                     triggerRetry()
                 }
