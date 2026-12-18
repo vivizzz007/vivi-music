@@ -440,10 +440,6 @@ fun StatsScreen(
                     modifier = Modifier
                         .padding(end = 8.dp)
                         .width(88.dp),
-                    buttonHeight = 36.dp,
-                    spacing = 2.dp,
-                    outerRadius = 18.dp,
-                    innerRadius = 4.dp,
                     items = listOf(
                         ExpressiveConnectedButtonItem(
                             onClick = { navController.navigate("settings/listening_summary") },

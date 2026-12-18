@@ -5,6 +5,7 @@
 
 package com.music.vivi.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ data class ExpressiveConnectedButtonItem(
     val onLongClick: (() -> Unit)? = null,
     val containerColor: Color? = null,
     val contentColor: Color? = null,
+    val border: BorderStroke? = null,
     val enabled: Boolean = true,
     val content: @Composable () -> Unit,
 )
@@ -66,10 +68,10 @@ data class ExpressiveConnectedButtonItem(
 fun ExpressiveConnectedButtonGroup(
     items: List<ExpressiveConnectedButtonItem>,
     modifier: Modifier = Modifier,
-    buttonHeight: Dp = 44.dp,
-    spacing: Dp = 3.dp,
-    outerRadius: Dp = 24.dp,
-    innerRadius: Dp = 6.dp,
+    buttonHeight: Dp = 36.dp,
+    spacing: Dp = 2.dp,
+    outerRadius: Dp = 18.dp,
+    innerRadius: Dp = 4.dp,
     accentLast: Boolean = true,
     hazeState: HazeState? = null,
 ) {
@@ -129,6 +131,7 @@ fun ExpressiveConnectedButtonGroup(
                     shape = shape,
                     color = surfaceColor,
                     contentColor = resolvedContent,
+                    border = item.border,
                     modifier = buttonModifier
                         .clip(shape)
                         .combinedClickable(
@@ -148,6 +151,7 @@ fun ExpressiveConnectedButtonGroup(
                     shape = shape,
                     color = surfaceColor,
                     contentColor = resolvedContent,
+                    border = item.border,
                     modifier = buttonModifier,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
