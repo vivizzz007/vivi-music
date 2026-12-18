@@ -1272,6 +1272,7 @@
     <string name="setup_permission_install_title">Install unknown apps</string>
     <string name="setup_permission_install_desc">So updates can install directly.</string>
     <string name="setup_privacy_title">Privacy &amp; Terms</string>
+    <string name="setup_btn_scroll_to_bottom">Scroll to bottom</string>
     <string name="setup_btn_agree_continue">Agree &amp; continue</string>
     <string name="setup_community_title">Join our community</string>
     <string name="setup_community_desc">Connect with us, discuss releases, get announcements, or explore the open source code.</string>
