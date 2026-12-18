@@ -925,8 +925,7 @@ fun OnlinePlaylistScreen(
                     ExpressiveConnectedButtonGroup(
                         modifier = Modifier
                             .padding(start = 8.dp)
-                            .width(44.dp),
-                        buttonHeight = 44.dp,
+                            .width(36.dp),
                         hazeState = topBarHazeState,
                         items = listOf(
                             ExpressiveConnectedButtonItem(
@@ -979,9 +978,7 @@ fun OnlinePlaylistScreen(
                         ExpressiveConnectedButtonGroup(
                             modifier = Modifier
                                 .padding(end = 8.dp)
-                                .width(94.dp),
-                            buttonHeight = 44.dp,
-                            spacing = 4.dp,
+                                .width(88.dp),
                             accentLast = false,
                             hazeState = topBarHazeState,
                             items = listOf(
