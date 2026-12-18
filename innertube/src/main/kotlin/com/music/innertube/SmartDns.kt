@@ -1,12 +1,12 @@
 package com.music.innertube
 
 import com.music.innertube.models.IpVersion
+import okhttp3.Dns
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -18,25 +18,38 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * OkHttp 4.x tries resolved addresses sequentially, so putting an unreachable IP family first
  * can stall or fail requests. When both IPv4 and IPv6 addresses exist, [SmartDns] races one
- * TCP port-443 connection per family in parallel per host, caches the winning family for
- * [CACHE_TTL_MS], and orders that family first for subsequent lookups while keeping the other
- * as fallback.
+ * TCP port-443 connection per family in parallel, caches the winning family for [CACHE_TTL_MS],
+ * and orders that family first for subsequent lookups while keeping the other as fallback.
  */
 object SmartDns {
     private const val PROBE_PORT = 443
-    private const val PROBE_TIMEOUT_MS = 1500
+    private const val PROBE_TIMEOUT_MS = 800
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
-
-    private data class CachedFamily(val family: IpVersion, val timestampMs: Long)
 
     private val probeExecutor = Executors.newCachedThreadPool { runnable ->
         Thread(runnable, "SmartDns-Probe").apply { isDaemon = true }
     }
-    private val hostCache = ConcurrentHashMap<String, CachedFamily>()
-    private val hostLocks = ConcurrentHashMap<String, Any>()
+    private val probeLock = Any()
+
+    @Volatile
+    private var preferredFamily: IpVersion? = null
+
+    @Volatile
+    private var preferredAtMs: Long = 0L
 
     fun reset() {
-        hostCache.clear()
+        preferredFamily = null
+        preferredAtMs = 0L
+    }
+
+    fun prewarm(hostname: String) {
+        if (cachedFamily() != null) return
+        probeExecutor.execute {
+            try {
+                resolveAuto(hostname, Dns.SYSTEM.lookup(hostname))
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun resolveAuto(hostname: String, addresses: List<InetAddress>): List<InetAddress> {
@@ -44,14 +57,14 @@ object SmartDns {
         val v6 = addresses.filterIsInstance<Inet6Address>()
         if (v4.isEmpty() || v6.isEmpty()) return addresses
 
-        cachedFamily(hostname)?.let { return orderByFamily(it, v4, v6) }
+        cachedFamily()?.let { return orderByFamily(it, v4, v6) }
 
-        val lock = hostLocks.computeIfAbsent(hostname) { Any() }
-        val winner = synchronized(lock) {
-            cachedFamily(hostname)?.let { return@synchronized it }
+        val winner = synchronized(probeLock) {
+            cachedFamily()?.let { return@synchronized it }
             val probed = probeFastestFamily(v4.first(), v6.first())
             if (probed != null) {
-                hostCache[hostname] = CachedFamily(probed, System.currentTimeMillis())
+                preferredFamily = probed
+                preferredAtMs = System.currentTimeMillis()
             }
             probed
         }
@@ -63,14 +76,9 @@ object SmartDns {
         }
     }
 
-    private fun cachedFamily(hostname: String): IpVersion? {
-        val entry = hostCache[hostname] ?: return null
-        return if (System.currentTimeMillis() - entry.timestampMs < CACHE_TTL_MS) {
-            entry.family
-        } else {
-            hostCache.remove(hostname, entry)
-            null
-        }
+    private fun cachedFamily(): IpVersion? {
+        val family = preferredFamily ?: return null
+        return if (System.currentTimeMillis() - preferredAtMs < CACHE_TTL_MS) family else null
     }
 
     private fun orderByFamily(

@@ -25,6 +25,7 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import com.music.innertube.SmartDns
 import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
 import com.music.innertube.models.YouTubeLocale
@@ -174,6 +175,9 @@ Configuration.Provider {
 
         YouTube.useLoginForBrowse = settings[UseLoginForBrowse] ?: true
         YouTube.ipVersion = settings[IpVersionKey]?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
+        if (YouTube.ipVersion == IpVersion.AUTO) {
+            SmartDns.prewarm("music.youtube.com")
+        }
         isDataSaverEnabled = settings[DataSaverKey] ?: false
 
         val channel = NotificationChannel(
