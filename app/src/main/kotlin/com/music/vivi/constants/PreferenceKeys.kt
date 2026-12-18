@@ -315,6 +315,13 @@ val ScrobbleDelayPercentKey = floatPreferencesKey("scrobbleDelayPercent")
 val ScrobbleMinSongDurationKey = intPreferencesKey("scrobbleMinSongDuration")
 val ScrobbleDelaySecondsKey = intPreferencesKey("scrobbleDelaySeconds")
 
+val EnableListenBrainzScrobblingKey = booleanPreferencesKey("listenbrainzScrobblingEnable")
+val ListenBrainzTokenKey = stringPreferencesKey("listenbrainzToken")
+val ListenBrainzUsernameKey = stringPreferencesKey("listenbrainzUsername")
+val ListenBrainzApiUrlKey = stringPreferencesKey("listenbrainzApiUrl")
+val ListenBrainzUseNowPlayingKey = booleanPreferencesKey("listenbrainzUseNowPlaying")
+val ListenBrainzUseSendLikesKey = booleanPreferencesKey("listenbrainzUseSendLikes")
+
 val ChipSortTypeKey = stringPreferencesKey("chipSortType")
 val SongSortTypeKey = stringPreferencesKey("songSortType")
 val SongSortDescendingKey = booleanPreferencesKey("songSortDescending")

@@ -92,6 +92,7 @@ import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.pages.RadioChip
 import com.music.lastfm.LastFM
 import com.music.lastfm.models.PendingFavorite
+import com.music.listenbrainz.ListenBrainz
 import com.music.vivi.MainActivity
 import com.music.vivi.R
 import com.music.vivi.constants.AudioNormalizationKey
@@ -126,6 +127,7 @@ import com.music.vivi.constants.DiscordTokenKey
 import com.music.vivi.constants.DiscordUseDetailsKey
 import com.music.vivi.constants.EnableDiscordRPCKey
 import com.music.vivi.constants.EnableLastFMScrobblingKey
+import com.music.vivi.constants.EnableListenBrainzScrobblingKey
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.HistoryDuration
@@ -856,6 +858,11 @@ class MusicService :
                         }
                     }
                 }
+                if (isConnected && ListenBrainz.token != null) {
+                    launch(Dispatchers.IO) {
+                        ListenBrainz.flushPending(this@MusicService.filesDir)
+                    }
+                }
             }
         }
 
@@ -1224,7 +1231,7 @@ class MusicService :
             }
 
         dataStore.data
-            .map { it[EnableLastFMScrobblingKey] ?: false }
+            .map { (it[EnableLastFMScrobblingKey] ?: false) || (it[EnableListenBrainzScrobblingKey] ?: false) }
             .debounce(300)
             .distinctUntilChanged()
             .collect(scope) { enabled ->
@@ -1237,7 +1244,8 @@ class MusicService :
                         scope = scope,
                         minSongDuration = minSongDuration,
                         scrobbleDelayPercent = delayPercent,
-                        scrobbleDelaySeconds = delaySeconds
+                        scrobbleDelaySeconds = delaySeconds,
+                        isSongLiked = { id -> database.song(id).first()?.song?.liked == true }
                     )
                     scrobbleManager?.useNowPlaying = dataStore.get(LastFMUseNowPlaying, false)
                 } else if (!enabled && scrobbleManager != null) {

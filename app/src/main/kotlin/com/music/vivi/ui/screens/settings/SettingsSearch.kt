@@ -51,6 +51,9 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.enable_scrobbling, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
     SettingSearchItem(R.string.lastfm_now_playing, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
     SettingSearchItem(R.string.last_fm_send_likes, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
+    SettingSearchItem(R.string.listenbrainz_integration, R.string.integrations, "settings/integrations/listenbrainz", R.drawable.google, "listenbrainz scrobble"),
+    SettingSearchItem(R.string.enable_scrobbling, R.string.listenbrainz_integration, "settings/integrations/listenbrainz", R.drawable.google),
+    SettingSearchItem(R.string.lastfm_now_playing, R.string.listenbrainz_integration, "settings/integrations/listenbrainz", R.drawable.google),
     SettingSearchItem(R.string.spotify, R.string.integrations, "settings/integrations/spotify", R.drawable.google),
 
     // Appearance

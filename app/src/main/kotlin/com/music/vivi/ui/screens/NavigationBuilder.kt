@@ -67,6 +67,7 @@ import com.music.vivi.ui.screens.settings.AiSettings
 import com.music.vivi.ui.screens.settings.integrations.DiscordSettings
 import com.music.vivi.ui.screens.settings.integrations.IntegrationScreen
 import com.music.vivi.ui.screens.settings.integrations.LastFMSettings
+import com.music.vivi.ui.screens.settings.integrations.ListenBrainzSettings
 import com.music.vivi.ui.screens.settings.integrations.ListenTogetherSettings
 import com.music.vivi.ui.screens.recognition.RecognitionScreen
 import com.music.vivi.ui.screens.recognition.RecognitionHistoryScreen
@@ -452,6 +453,10 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable("settings/integrations/lastfm") {
         LastFMSettings(navController, scrollBehavior)
+    }
+
+    composable("settings/integrations/listenbrainz") {
+        ListenBrainzSettings(navController, scrollBehavior)
     }
 
     composable("settings/integrations/spotify") {

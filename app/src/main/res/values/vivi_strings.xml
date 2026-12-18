@@ -498,6 +498,20 @@
     <string name="lastfm_delay_percent_desc">How much of a song must play first</string>
     <string name="scrobble_delay_minutes">Scrobble delay minutes</string>
     <string name="lastfm_delay_time_desc">Longest wait before a song is scrobbled</string>
+
+    <string name="listenbrainz_integration">ListenBrainz</string>
+    <string name="listenbrainz_subtitle">Scrobble what you listen to with ListenBrainz</string>
+    <string name="listenbrainz_enable_scrobbling_desc">Send what you play to ListenBrainz</string>
+    <string name="listenbrainz_now_playing_desc">Show your current song on ListenBrainz</string>
+    <string name="listenbrainz_send_likes_desc">Love/Unlove songs in ListenBrainz when they are Liked/Unliked in vivimusic</string>
+    <string name="listenbrainz_user_token">User token</string>
+    <string name="listenbrainz_server_url">Server URL (optional)</string>
+    <string name="listenbrainz_server_url_desc">Leave blank for official ListenBrainz</string>
+    <string name="listenbrainz_login_info">Paste your ListenBrainz user token. Your token is only stored on this device.</string>
+    <string name="listenbrainz_get_token">Get user token</string>
+    <string name="listenbrainz_create_account">Create account</string>
+    <string name="listenbrainz_invalid_server_url">Invalid server URL (must start with http:// or https://)</string>
+    <string name="listenbrainz_connect_failed">Could not verify token. Check your token and server URL.</string>
     <string name="hide_video_songs">Hide video songs</string>
     <string name="hide_youtube_shorts">Hide YouTube Shorts</string>
 
