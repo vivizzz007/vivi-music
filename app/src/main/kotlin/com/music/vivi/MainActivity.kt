@@ -22,6 +22,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -182,6 +183,7 @@ import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedBarsKey
 import com.music.vivi.constants.FrostedMiniPlayerKey
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -1231,6 +1233,53 @@ class MainActivity : ComponentActivity() {
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
+                                    // start: floating nav frosted blur backdrop
+                                    if (floatingNav && barsHazeState != null) {
+                                        val backdropBlurRadius = remember(density) { with(density) { 55f.toDp() } }
+                                        val backdropBlurStyle = remember(backdropBlurRadius) {
+                                            HazeBlurStyle {
+                                                blurRadius(backdropBlurRadius)
+                                                backgroundColor(Color.Transparent)
+                                                progressive(
+                                                    HazeProgressive.verticalGradient(
+                                                        startIntensity = 0f,
+                                                        endIntensity = 1f,
+                                                        easing = LinearEasing
+                                                    )
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .fillMaxWidth()
+                                                .height(bottomInset + 78.dp)
+                                                .graphicsLayer {
+                                                    val navBarHeightPx = navigationBarHeight.toPx()
+                                                    val totalHeightPx = navBarTotalHeight.toPx()
+
+                                                    translationY = if (navBarHeightPx == 0f) {
+                                                        totalHeightPx
+                                                    } else {
+                                                        val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                                        val slideOffset = totalHeightPx * progress
+                                                        val hideOffset = totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
+                                                        slideOffset + hideOffset
+                                                    }
+                                                }
+                                                .hazeBlur(input = HazeInput.Sources(barsHazeState), style = backdropBlurStyle)
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        colors = listOf(
+                                                            Color.Transparent,
+                                                            baseBg.copy(alpha = 0.65f)
+                                                        )
+                                                    )
+                                                )
+                                        )
+                                    }
+                                    // end: floating nav frosted blur backdrop
+
                                     BottomSheetPlayer(
                                         state = playerBottomSheetState,
                                         navController = navController,
