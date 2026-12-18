@@ -65,6 +65,7 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
@@ -860,46 +861,49 @@ fun HomeScreen(
                             enter = fadeIn(tween(350)) + expandVertically(tween(350)),
                             exit = fadeOut(tween(400)) + shrinkVertically(tween(400))
                         ) {
-                            Button(
-                                onClick = {
-                                    viewModel.markWrappedAsSeen()
-                                    navController.navigate("wrapped")
-                                },
+                            val onOpenWrapped: () -> Unit = {
+                                viewModel.markWrappedAsSeen()
+                                navController.navigate("wrapped")
+                            }
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 28.dp, end = 16.dp)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = "${WrappedConstants.YEAR} WRAPPED",
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = OutfitFontFamily,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Box(
-                                    modifier = Modifier.size(64.dp),
-                                    contentAlignment = Alignment.Center
+                                FilledTonalButton(
+                                    onClick = onOpenWrapped,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(28.dp),
+                                        pressedShape = RoundedCornerShape(16.dp)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 24.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                    Text(
+                                        text = "${WrappedConstants.YEAR} WRAPPED",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = OutfitFontFamily,
+                                        maxLines = 1
                                     )
+                                }
+                                Button(
+                                    onClick = onOpenWrapped,
+                                    modifier = Modifier.size(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                                        pressedShape = RoundedCornerShape(14.dp)
+                                    ),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
                                     Icon(
                                         painter = painterResource(R.drawable.arrow_forward),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
                             }
