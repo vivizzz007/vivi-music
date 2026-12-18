@@ -1407,12 +1407,16 @@ fun AlbumScreen(
                 ExpressiveConnectedButtonGroup(
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .width(36.dp),
-                    hazeState = topBarHazeState,
+                        .width(44.dp),
+                    accentLast = false,
+                    hazeState = if (transparentAppBar) topBarHazeState else null,
                     items = listOf(
                         ExpressiveConnectedButtonItem(
                             onClick = { navController.navigateUp() },
                             onLongClick = { navController.backToMain() },
+                            containerColor = if (transparentAppBar) null else Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.arrow_back_ios),
@@ -1463,7 +1467,7 @@ fun AlbumScreen(
                             .padding(end = 8.dp)
                             .width(88.dp),
                         accentLast = false,
-                        hazeState = topBarHazeState,
+                        hazeState = if (transparentAppBar) topBarHazeState else null,
                         items = listOf(
                             ExpressiveConnectedButtonItem(
                                 onClick = {
@@ -1481,6 +1485,9 @@ fun AlbumScreen(
                                         )
                                     )
                                 },
+                                containerColor = if (transparentAppBar) null else Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ios_share),
@@ -1501,6 +1508,9 @@ fun AlbumScreen(
                                         )
                                     }
                                 },
+                                containerColor = if (transparentAppBar) null else Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.more_vert),

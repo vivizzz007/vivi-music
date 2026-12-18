@@ -925,12 +925,16 @@ fun OnlinePlaylistScreen(
                     ExpressiveConnectedButtonGroup(
                         modifier = Modifier
                             .padding(start = 8.dp)
-                            .width(36.dp),
-                        hazeState = topBarHazeState,
+                            .width(44.dp),
+                        accentLast = false,
+                        hazeState = if (isFloating) topBarHazeState else null,
                         items = listOf(
                             ExpressiveConnectedButtonItem(
                                 onClick = { navController.navigateUp() },
                                 onLongClick = { navController.backToMain() },
+                                containerColor = if (isFloating) null else Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.arrow_back),
@@ -980,10 +984,13 @@ fun OnlinePlaylistScreen(
                                 .padding(end = 8.dp)
                                 .width(88.dp),
                             accentLast = false,
-                            hazeState = topBarHazeState,
+                            hazeState = if (isFloating) topBarHazeState else null,
                             items = listOf(
                                 ExpressiveConnectedButtonItem(
                                     onClick = { isSearching = true },
+                                    containerColor = if (isFloating) null else Color.Transparent,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.search),
@@ -1002,6 +1009,9 @@ fun OnlinePlaylistScreen(
                                             )
                                         }
                                     },
+                                    containerColor = if (isFloating) null else Color.Transparent,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.more_vert),
