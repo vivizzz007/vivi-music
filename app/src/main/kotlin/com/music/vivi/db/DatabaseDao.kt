@@ -601,7 +601,13 @@ interface DatabaseDao {
 
     @Transaction
     @Query("SELECT * FROM song WHERE id IN (:songIds)")
-    suspend fun getSongsByIds(songIds: List<String>): List<Song>
+    suspend fun getSongsByIdsRaw(songIds: List<String>): List<Song>
+
+    // Chunk to stay under SQLite's 999-variable limit on Android 11 and older.
+    @Transaction
+    suspend fun getSongsByIds(songIds: List<String>): List<Song> =
+        if (songIds.isEmpty()) emptyList()
+        else songIds.chunked(900).flatMap { getSongsByIdsRaw(it) }
 
 
     @Transaction
@@ -1049,10 +1055,18 @@ interface DatabaseDao {
     ): Int
 
     @Query("SELECT songId from playlist_song_map WHERE playlistId = :playlistId AND songId IN (:songIds)")
-    fun playlistDuplicates(
+    fun playlistDuplicatesRaw(
         playlistId: String,
         songIds: List<String>,
     ): List<String>
+
+    @Transaction
+    fun playlistDuplicates(
+        playlistId: String,
+        songIds: List<String>,
+    ): List<String> =
+        if (songIds.isEmpty()) emptyList()
+        else songIds.chunked(900).flatMap { playlistDuplicatesRaw(playlistId, it) }
 
     @Transaction
     fun addSongToPlaylist(playlist: Playlist, songIds: List<String>) {
