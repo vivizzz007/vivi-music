@@ -27,7 +27,7 @@ android {
         targetSdk = 37
         versionCode = 83
         val betaVersionName = project.findProperty("betaVersionName") as String?
-        versionName = betaVersionName ?: "7.0.4"
+        versionName = betaVersionName ?: "7.0.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -301,6 +301,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
+    implementation(libs.okhttp)
 
     // Protobuf for message serialization (lite version for Android)
     implementation(libs.protobuf.javalite)

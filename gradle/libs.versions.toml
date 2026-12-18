@@ -13,6 +13,7 @@ castFramework = "22.2.0"
 room = "2.8.4"
 hilt = "2.60.1"
 ktor = "3.4.0"
+okhttp = "5.5.1"
 ksp = "2.3.6"
 coil = "3.3.0"
 ucrop = "2.2.11"
@@ -106,6 +107,7 @@ ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negoti
 vico-compose-m3 = { group = "com.patrykandpatrick.vico", name = "compose-m3", version.ref = "vico" }
 ktor-client-encoding = { module = "io.ktor:ktor-client-encoding", version.ref = "ktor" }
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 desugaring = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugaring" }
 
