@@ -1235,7 +1235,7 @@ class MainActivity : ComponentActivity() {
                                 Box {
                                     // start: floating nav frosted blur backdrop
                                     if (floatingNav && barsHazeState != null) {
-                                        val backdropBlurRadius = remember(density) { with(density) { 55f.toDp() } }
+                                        val backdropBlurRadius = remember(density) { with(density) { 60f.toDp() } }
                                         val backdropBlurStyle = remember(backdropBlurRadius) {
                                             HazeBlurStyle {
                                                 blurRadius(backdropBlurRadius)
