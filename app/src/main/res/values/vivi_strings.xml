@@ -469,8 +469,8 @@
     <string name="lastfm_enable_scrobbling_desc">Send what you play to Last.fm</string>
     <string name="lastfm_now_playing">Send Now Playing</string>
     <string name="lastfm_now_playing_desc">Show your current song on Last.fm</string>
-    <string name="last_fm_send_likes">Send Likes/Unlikes</string>
-    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Unliked in vivimusic</string>
+    <string name="last_fm_send_likes">Send Likes/Dislikes</string>
+    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Disliked in vivimusic</string>
     <string name="logging_in">Logging in…</string>
     <string name="view_listening_history">View listening history</string>
     <string name="lastfm_scrobbles_count">%1$s scrobbles</string>
@@ -503,7 +503,7 @@
     <string name="listenbrainz_subtitle">Scrobble what you listen to with ListenBrainz</string>
     <string name="listenbrainz_enable_scrobbling_desc">Send what you play to ListenBrainz</string>
     <string name="listenbrainz_now_playing_desc">Show your current song on ListenBrainz</string>
-    <string name="listenbrainz_send_likes_desc">Love/Unlove songs in ListenBrainz when they are Liked/Unliked in vivimusic</string>
+    <string name="listenbrainz_send_likes_desc">Love/Unlove songs in ListenBrainz when they are Liked/Disliked in vivimusic</string>
     <string name="listenbrainz_user_token">User token</string>
     <string name="listenbrainz_server_url">Server URL (optional)</string>
     <string name="listenbrainz_server_url_desc">Leave blank for official ListenBrainz</string>
