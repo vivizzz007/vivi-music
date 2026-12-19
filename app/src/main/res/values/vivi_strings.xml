@@ -1398,4 +1398,11 @@
     <!-- History Search -->
     <string name="search_history_online">Search history online</string>
     <string name="search_history_offline">Search history offline</string>
+
+    <!-- App Icon -->
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_default">Default</string>
+    <string name="app_icon_ios">iOS</string>
+    <string name="app_icon_xmas">Christmas</string>
+    <string name="app_icon_xmas_colour">Christmas Color</string>
 </resources>

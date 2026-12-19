@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#673BB2</color>
+    <color name="ic_launcher_ios_background">#642230</color>
+    <color name="ic_launcher_xmas_background">#DAEBFF</color>
+    <color name="ic_launcher_xmascolour_background">#DBEDFB</color>
 </resources>

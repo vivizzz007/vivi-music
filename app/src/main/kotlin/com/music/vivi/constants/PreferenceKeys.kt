@@ -5,6 +5,8 @@
 
 package com.music.vivi.constants
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -17,9 +19,22 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 import com.music.innertube.models.IpVersion
+import com.music.vivi.R
 
 val SetupWizardCompletedKey = booleanPreferencesKey("setup_wizard_completed")
 val EnableDynamicIconKey = booleanPreferencesKey("enableDynamicIcon")
+val AppIconKey = stringPreferencesKey("app_icon")
+
+enum class AppIcon(
+    val aliasName: String,
+    @DrawableRes val previewRes: Int,
+    @StringRes val labelRes: Int
+) {
+    DEFAULT("com.music.vivi.MainActivityDefault", R.drawable.icon, R.string.app_icon_default),
+    IOS("com.music.vivi.MainActivityIos", R.drawable.appicon_ios, R.string.app_icon_ios),
+    XMAS("com.music.vivi.MainActivityXmas", R.drawable.appicon_xmas, R.string.app_icon_xmas),
+    XMAS_COLOUR("com.music.vivi.MainActivityXmasColour", R.drawable.appicon_xmascolour, R.string.app_icon_xmas_colour);
+}
 val EnableHighRefreshRateKey = booleanPreferencesKey("enableHighRefreshRate")
 val GitHubAccessTokenKey = stringPreferencesKey("gitHubAccessToken")
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")

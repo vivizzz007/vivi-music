@@ -37,6 +37,7 @@ import com.music.vivi.extensions.toEnum
 import com.music.vivi.extensions.toInetSocketAddress
 import com.music.vivi.utils.CrashHandler
 import com.music.vivi.utils.InnerTubeXPlayer
+import com.music.vivi.utils.applyAppIcon
 import com.music.vivi.utils.cipher.CipherDeobfuscator
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.normalizeDataSyncId
@@ -179,6 +180,9 @@ Configuration.Provider {
             SmartDns.prewarm("music.youtube.com")
         }
         isDataSaverEnabled = settings[DataSaverKey] ?: false
+
+        val selectedAppIcon = settings[AppIconKey].toEnum(defaultValue = AppIcon.DEFAULT)
+        runCatching { applyAppIcon(this, selectedAppIcon) }
 
         val channel = NotificationChannel(
             "updates",
