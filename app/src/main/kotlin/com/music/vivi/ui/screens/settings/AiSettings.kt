@@ -20,17 +20,18 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -200,65 +201,80 @@ fun AiSettings(
     }
 
     if (showProviderHelpDialog) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { showProviderHelpDialog = false },
-            confirmButton = {
-                TextButton(onClick = { showProviderHelpDialog = false }) {
-                    Text(stringResource(android.R.string.ok))
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                ) {
+                    Icon(painterResource(R.drawable.info), contentDescription = null)
+                    Text(
+                        text = stringResource(R.string.ai_provider_help),
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
-            },
-            icon = { Icon(painterResource(R.drawable.info), null) },
-            title = { Text(stringResource(R.string.ai_provider_help)) },
-            text = { 
-                Column {
-                    providerHelpText.forEach { (provider, help) ->
-                        if (help.isNotEmpty()) {
-                            Text(
-                                text = "$provider: $help",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(vertical = 4.dp)
+                ExpressiveSettingGroup(
+                    items = providerHelpText.entries
+                        .filter { it.value.isNotEmpty() }
+                        .map { (provider, help) ->
+                            Material3SettingsItem(
+                                title = { Text(provider) },
+                                description = { Text(help) }
                             )
                         }
-                    }
-                }
+                )
+
             }
-        )
+        }
     }
 
     if (showTranslateModeHelpDialog) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { showTranslateModeHelpDialog = false },
-            confirmButton = {
-                TextButton(onClick = { showTranslateModeHelpDialog = false }) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            icon = { Icon(painterResource(R.drawable.info), null) },
-            title = { Text(stringResource(R.string.ai_translation_mode)) },
-            text = { 
-                Column {
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                ) {
+                    Icon(painterResource(R.drawable.info), contentDescription = null)
                     Text(
-                        text = "${stringResource(R.string.ai_translation_literal)}:",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_translation_literal_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                    
-                    Text(
-                        text = "${stringResource(R.string.ai_translation_transcribed)}:",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_translation_transcribed_desc),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(R.string.ai_translation_mode),
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }
+                ExpressiveSettingGroup(
+                    items = listOf(
+                        Material3SettingsItem(
+                            title = { Text(stringResource(R.string.ai_translation_literal)) },
+                            description = { Text(stringResource(R.string.ai_translation_literal_desc)) }
+                        ),
+                        Material3SettingsItem(
+                            title = { Text(stringResource(R.string.ai_translation_transcribed)) },
+                            description = { Text(stringResource(R.string.ai_translation_transcribed_desc)) }
+                        )
+                    )
+                )
+
             }
-        )
+        }
     }
 
     if (showProviderDialog) {

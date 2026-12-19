@@ -476,7 +476,6 @@
     <string name="lastfm_scrobbles_count">%1$s scrobbles</string>
 
     <string name="lastfm_open">Open</string>
-    <string name="lastfm_got_it">Got it</string>
 
     <string name="lastfm_about_title">About Last.fm</string>
     <string name="lastfm_about_subtitle">Scrobble what you listen to</string>
@@ -977,7 +976,7 @@
     <string name="discord_about_custom_desc">Turn on Advanced mode to change your status.</string>
     <string name="discord_about_risk_title">Use at your own risk</string>
     <string name="discord_about_risk_desc">Connecting your account this way may go against Discord’s terms of service.</string>
-    <string name="discord_got_it">Got it</string>
+    <string name="got_it">Got it</string>
     <string name="discord_activity_type">Activity type</string>
     <string name="discord_activity_playing">Playing</string>
     <string name="discord_activity_listening">Listening</string>
