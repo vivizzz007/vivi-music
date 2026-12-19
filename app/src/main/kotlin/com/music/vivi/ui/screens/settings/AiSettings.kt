@@ -203,7 +203,9 @@ fun AiSettings(
     if (showProviderHelpDialog) {
         ModalBottomSheet(
             onDismissRequest = { showProviderHelpDialog = false },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier
@@ -241,7 +243,9 @@ fun AiSettings(
     if (showTranslateModeHelpDialog) {
         ModalBottomSheet(
             onDismissRequest = { showTranslateModeHelpDialog = false },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier
