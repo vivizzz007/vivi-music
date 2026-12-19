@@ -123,6 +123,8 @@ val EnableYouLyPlusKey = booleanPreferencesKey("enableYouLyPlus")
 val EnablePaxsenixKey = booleanPreferencesKey("enablePaxsenix")
 val EnableUnisonKey = booleanPreferencesKey("enableUnison")
 val EnableBiniLyricsKey = booleanPreferencesKey("enableBiniLyrics")
+val EnableLyricsifyKey = booleanPreferencesKey("enableLyricsify")
+val LyricsifySessionKey = stringPreferencesKey("lyricsifySession")
 val HideExplicitKey = booleanPreferencesKey("hideExplicit")
 val HideVideoSongsKey = booleanPreferencesKey("hideVideoSongs")
 val HideYoutubeShortsKey = booleanPreferencesKey("hideYoutubeShorts")
@@ -523,6 +525,7 @@ enum class PreferredLyricsProvider {
     UNISON,
     SPOTIFY,
     BINI_LYRICS,
+    LYRICSIFY,
     LRC_RED,
     YOUTUBE_SUBTITLE,
     YOUTUBE_MUSIC

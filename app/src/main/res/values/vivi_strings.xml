@@ -1337,6 +1337,15 @@
     <string name="enable_unison_desc">Crowdsourced community lyrics with voting &amp; confidence scores</string>
     <string name="enable_bini_lyrics">Bini Lyrics</string>
     <string name="enable_bini_lyrics_desc">Binimum/KPoe LyricsPlus (Apple Music, Spotify &amp; more — word-synced)</string>
+    <string name="enable_lyricsify">Lyricsify</string>
+    <string name="enable_lyricsify_desc">Enhanced &amp; synced LRC lyrics (requires verification)</string>
+    <string name="lyricsify_verify_title">Lyricsify Verification</string>
+    <string name="lyricsify_verify_desc">Lyricsify uses Cloudflare and hCaptcha verification. Complete both checks if prompted so your session cookies can be saved.</string>
+    <string name="lyricsify_verify_expired_desc">Your saved Lyricsify cookies have expired or are missing. Please verify again to keep using Lyricsify.</string>
+    <string name="lyricsify_verify_verified_desc">Verification cookies are saved and active. You only need to verify again if they expire.</string>
+    <string name="lyricsify_verify_action">Verify</string>
+    <string name="lyricsify_verify_success">Lyricsify verification saved</string>
+    <string name="lyricsify_verify_hint">Complete both Cloudflare and hCaptcha checks if prompted, then tap OK once Lyricsify search results appear.</string>
 
     <!-- Misc Settings & About -->
     <string name="enable_settings_dropdown">Enable Settings Dropdown</string>
