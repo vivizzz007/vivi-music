@@ -1405,4 +1405,7 @@
     <string name="app_icon_ios">iOS</string>
     <string name="app_icon_xmas">Christmas</string>
     <string name="app_icon_xmas_colour">Christmas Color</string>
+
+    <string name="hide_old_player_volume_slider">Hide volume slider</string>
+    <string name="hide_old_player_volume_slider_desc">Hide the volume slider in the Apple Music player</string>
 </resources>

@@ -72,6 +72,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.frosted_miniplayer, R.string.appearance, "settings/appearance", R.drawable.palette, "blur"),
     SettingSearchItem(R.string.player_design, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_background_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.hide_old_player_volume_slider, R.string.appearance, "settings/appearance", R.drawable.palette, "volume slider apple music classic old player"),
     SettingSearchItem(R.string.hide_player_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.hide_player_status_bar, R.string.appearance, "settings/appearance", R.drawable.palette, "topbar system bar"),
     SettingSearchItem(R.string.show_player_thumbnail_shadow, R.string.appearance, "settings/appearance", R.drawable.palette),

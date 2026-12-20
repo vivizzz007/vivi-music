@@ -231,6 +231,7 @@ import com.music.vivi.constants.EnableLyricsThumbnailPlayPauseKey
 import com.music.vivi.constants.KeepScreenOn
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.AppleMusicFitImageKey
+import com.music.vivi.constants.HideOldPlayerVolumeSliderKey
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
 import com.music.vivi.constants.PlayerButtonsStyleKey
@@ -372,6 +373,7 @@ fun BottomSheetPlayer(
         defaultValue = PlayerBackgroundStyle.LIVE_MESH
     )
     val appleMusicFitImage by rememberPreference(AppleMusicFitImageKey, defaultValue = false)
+    val hideOldPlayerVolumeSlider by rememberPreference(HideOldPlayerVolumeSliderKey, defaultValue = false)
     val playerButtonsStyle by rememberEnumPreference(
         key = PlayerButtonsStyleKey,
         defaultValue = PlayerButtonsStyle.DEFAULT
@@ -2878,8 +2880,12 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Spacer(Modifier.height(36.dp))
-                        volumeBarContent()
+                        if (!hideOldPlayerVolumeSlider) {
+                            Spacer(Modifier.height(36.dp))
+                            volumeBarContent()
+                        } else {
+                            Spacer(Modifier.height(24.dp))
+                        }
                         Spacer(Modifier.height(bottomActionSpacer))
                         oldBottomActionsContent()
                     }
@@ -2904,8 +2910,10 @@ fun BottomSheetPlayer(
                         newPlaybackControlsContent()
                     } else {
                         oldPlaybackControlsContent()
-                        Spacer(modifier = Modifier.height(28.dp))
-                        volumeBarContent()
+                        if (!hideOldPlayerVolumeSlider) {
+                            Spacer(modifier = Modifier.height(28.dp))
+                            volumeBarContent()
+                        }
                         if (!isLandscape) {
                             Spacer(Modifier.height(42.dp))
                             oldBottomActionsContent()
