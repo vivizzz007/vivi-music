@@ -48,7 +48,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -221,7 +222,7 @@ fun DiscordSettings(
 
     // Dialogs / Sheets
     if (showTokenDialog) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
         var tokenInput by rememberSaveable { mutableStateOf("") }
         var isVerifying by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
@@ -373,7 +374,7 @@ fun DiscordSettings(
     }
 
     if (showInfoSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
         val items = listOf(
             stringResource(R.string.discord_about_what_title) to stringResource(R.string.discord_about_what_desc),
             stringResource(R.string.discord_about_login_title) to stringResource(R.string.discord_about_login_desc),
@@ -443,7 +444,7 @@ fun DiscordSettings(
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
-                                text = stringResource(R.string.discord_got_it),
+                                text = stringResource(R.string.got_it),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -551,12 +552,12 @@ fun DiscordSettings(
 
     Column(
         modifier = Modifier
+            .verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                 )
             )
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         Spacer(

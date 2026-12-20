@@ -86,11 +86,13 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.music.innertube.YouTube
+import com.music.innertube.SmartDns
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.pages.RadioChip
 import com.music.lastfm.LastFM
 import com.music.lastfm.models.PendingFavorite
+import com.music.listenbrainz.ListenBrainz
 import com.music.vivi.MainActivity
 import com.music.vivi.R
 import com.music.vivi.constants.AudioNormalizationKey
@@ -125,6 +127,7 @@ import com.music.vivi.constants.DiscordTokenKey
 import com.music.vivi.constants.DiscordUseDetailsKey
 import com.music.vivi.constants.EnableDiscordRPCKey
 import com.music.vivi.constants.EnableLastFMScrobblingKey
+import com.music.vivi.constants.EnableListenBrainzScrobblingKey
 import com.music.vivi.constants.HideExplicitKey
 import com.music.vivi.constants.HideVideoSongsKey
 import com.music.vivi.constants.HistoryDuration
@@ -581,7 +584,7 @@ class MusicService :
                     return when (this@MusicService.ipVersion) {
                         IpVersion.IPV4 -> addresses.filter { it is Inet4Address }.ifEmpty { addresses }
                         IpVersion.IPV6 -> addresses.filter { it is Inet6Address }.ifEmpty { addresses }
-                        IpVersion.AUTO -> addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
+                        IpVersion.AUTO -> SmartDns.resolveAuto(hostname, addresses)
                     }
                 }
             })
@@ -812,6 +815,9 @@ class MusicService :
         scope.launch {
             connectivityObserver.networkStatus.collect { isConnected ->
                 isNetworkConnected.value = isConnected
+                if (isConnected) {
+                    SmartDns.reset()
+                }
                 if (isConnected && waitingForNetworkConnection.value) {
                     triggerRetry()
                 }
@@ -850,6 +856,11 @@ class MusicService :
                                 FavoriteCache.remove(this@MusicService, successes)
                             }
                         }
+                    }
+                }
+                if (isConnected && ListenBrainz.token != null) {
+                    launch(Dispatchers.IO) {
+                        ListenBrainz.flushPending(this@MusicService.filesDir)
                     }
                 }
             }
@@ -1011,7 +1022,7 @@ class MusicService :
             currentMediaMetadata,
             dataStore.data.map { prefs ->
                 SponsorBlockConfig(
-                    enabled = prefs[EnableSponsorBlockKey] ?: true,
+                    enabled = prefs[EnableSponsorBlockKey] ?: false,
                     serverUrl = prefs[SponsorBlockServerUrlKey] ?: "https://sponsor.ajay.app",
                     skipNonMusic = prefs[SponsorBlockSkipNonMusicKey] ?: true,
                     skipSponsor = prefs[SponsorBlockSkipSponsorKey] ?: true,
@@ -1220,7 +1231,7 @@ class MusicService :
             }
 
         dataStore.data
-            .map { it[EnableLastFMScrobblingKey] ?: false }
+            .map { (it[EnableLastFMScrobblingKey] ?: false) || (it[EnableListenBrainzScrobblingKey] ?: false) }
             .debounce(300)
             .distinctUntilChanged()
             .collect(scope) { enabled ->
@@ -1233,7 +1244,8 @@ class MusicService :
                         scope = scope,
                         minSongDuration = minSongDuration,
                         scrobbleDelayPercent = delayPercent,
-                        scrobbleDelaySeconds = delaySeconds
+                        scrobbleDelaySeconds = delaySeconds,
+                        isSongLiked = { id -> database.song(id).first()?.song?.liked == true }
                     )
                     scrobbleManager?.useNowPlaying = dataStore.get(LastFMUseNowPlaying, false)
                 } else if (!enabled && scrobbleManager != null) {
@@ -3053,7 +3065,7 @@ class MusicService :
             } else {
                 stopWidgetUpdates()
             }
-            if (!player.isPlaying && !events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            if (!player.isPlaying && !isCrossfading && !events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 scope.launch {
                     try {
                         discordRpc?.close()
@@ -5048,6 +5060,13 @@ class MusicService :
         scrobbleManager?.onSongStop()
         if (player.playWhenReady && player.playbackState == Player.STATE_READY) {
             scrobbleManager?.onSongStart(player.currentMetadata, duration = player.duration)
+            incomingMeta?.id?.let { mediaId ->
+                scope.launch {
+                    database.song(mediaId).first()?.let { song ->
+                        updateDiscordRPC(song)
+                    }
+                }
+            }
         }
     }
 

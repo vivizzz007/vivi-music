@@ -166,6 +166,7 @@ object LyricsTranslationHelper {
         isCompositionActive = false
         translationJob?.cancel()
         translationJob = null
+        _status.value = TranslationStatus.Idle
     }
 
     /**
@@ -274,7 +275,7 @@ object LyricsTranslationHelper {
                         }
                     }
                     _hasActiveTranslations.value = true
-                    _status.value = TranslationStatus.Success
+                    _status.value = TranslationStatus.Idle
 
                     // Persist cached translations to DB so loadTranslationsFromDatabase can't
                     // overwrite them with a stale empty entity (e.g. after an untranslate race).
@@ -298,10 +299,6 @@ object LyricsTranslationHelper {
                         }
                     }
 
-                    delay(3000)
-                    if (_status.value is TranslationStatus.Success && isCompositionActive) {
-                        _status.value = TranslationStatus.Idle
-                    }
                     return@launch
                 }
 
@@ -460,7 +457,7 @@ object LyricsTranslationHelper {
 
                     // Auto-hide success message after 3 seconds
                     delay(3000)
-                    if (_status.value is TranslationStatus.Success && isCompositionActive) {
+                    if (_status.value is TranslationStatus.Success) {
                         _status.value = TranslationStatus.Idle
                     }
                 }.onFailure { error ->

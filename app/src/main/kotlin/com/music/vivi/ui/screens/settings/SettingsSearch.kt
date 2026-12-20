@@ -51,6 +51,9 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.enable_scrobbling, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
     SettingSearchItem(R.string.lastfm_now_playing, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
     SettingSearchItem(R.string.last_fm_send_likes, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
+    SettingSearchItem(R.string.listenbrainz_integration, R.string.integrations, "settings/integrations/listenbrainz", R.drawable.google, "listenbrainz scrobble"),
+    SettingSearchItem(R.string.enable_scrobbling, R.string.listenbrainz_integration, "settings/integrations/listenbrainz", R.drawable.google),
+    SettingSearchItem(R.string.lastfm_now_playing, R.string.listenbrainz_integration, "settings/integrations/listenbrainz", R.drawable.google),
     SettingSearchItem(R.string.spotify, R.string.integrations, "settings/integrations/spotify", R.drawable.google),
 
     // Appearance
@@ -69,6 +72,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.frosted_miniplayer, R.string.appearance, "settings/appearance", R.drawable.palette, "blur"),
     SettingSearchItem(R.string.player_design, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_background_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.hide_old_player_volume_slider, R.string.appearance, "settings/appearance", R.drawable.palette, "volume slider apple music classic old player"),
     SettingSearchItem(R.string.hide_player_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.hide_player_status_bar, R.string.appearance, "settings/appearance", R.drawable.palette, "topbar system bar"),
     SettingSearchItem(R.string.show_player_thumbnail_shadow, R.string.appearance, "settings/appearance", R.drawable.palette),

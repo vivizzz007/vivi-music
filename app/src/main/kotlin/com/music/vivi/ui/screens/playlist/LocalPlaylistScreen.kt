@@ -8,6 +8,7 @@ package com.music.vivi.ui.screens.playlist
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -20,26 +21,31 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -89,8 +95,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -123,6 +131,7 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.LocalSyncUtils
 import com.music.vivi.R
+import com.music.vivi.constants.AppBarHeight
 import com.music.vivi.constants.DarkModeKey
 import com.music.vivi.constants.PlaylistEditLockKey
 import com.music.vivi.constants.PlaylistSongSortDescendingKey
@@ -475,9 +484,241 @@ fun LocalPlaylistScreen(
         }
     }
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val currentPlaylist = playlist
+    val showLandscapeSplit = isLandscape && currentPlaylist != null &&
+        !(currentPlaylist.songCount == 0 && currentPlaylist.playlist.remoteSongCount == 0)
+
     Box(
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (showLandscapeSplit) {
+            val systemBarsInsets = WindowInsets.systemBars.asPaddingValues()
+            val playerInsets = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues()
+            val topOffset = systemBarsInsets.calculateTopPadding() + AppBarHeight
+            val layoutDirection = LocalLayoutDirection.current
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = playerInsets.calculateLeftPadding(layoutDirection),
+                        end = playerInsets.calculateRightPadding(layoutDirection),
+                    ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.45f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            top = topOffset,
+                            bottom = playerInsets.calculateBottomPadding(),
+                        ),
+                ) {
+                    LocalPlaylistHeader(
+                        playlist = currentPlaylist!!,
+                        songs = songs,
+                        onShowEditDialog = { showEditDialog = true },
+                        onShowRemoveDownloadDialog = { showRemoveDownloadDialog = true },
+                        onshowDeletePlaylistDialog = { showDeletePlaylistDialog = true },
+                        onStartSearch = { isSearching = true },
+                        snackbarHostState = snackbarHostState,
+                        modifier = Modifier,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(0.55f)
+                        .fillMaxHeight(),
+                ) {
+                    LazyColumn(
+                        state = lazyListState,
+                        contentPadding = PaddingValues(
+                            top = topOffset,
+                            bottom = playerInsets.calculateBottomPadding(),
+                        ),
+                    ) {
+                        item(key = "controls_row") {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .padding(start = 16.dp)
+                                    .animateItem(),
+                            ) {
+                                SortHeader(
+                                    sortType = sortType,
+                                    sortDescending = sortDescending,
+                                    onSortTypeChange = onSortTypeChange,
+                                    onSortDescendingChange = onSortDescendingChange,
+                                    sortTypeText = { sortType ->
+                                        when (sortType) {
+                                            PlaylistSongSortType.CUSTOM -> R.string.sort_by_custom
+                                            PlaylistSongSortType.CREATE_DATE -> R.string.sort_by_create_date
+                                            PlaylistSongSortType.NAME -> R.string.sort_by_name
+                                            PlaylistSongSortType.ARTIST -> R.string.sort_by_artist
+                                            PlaylistSongSortType.PLAY_TIME -> R.string.sort_by_play_time
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (editable) {
+                                    val description = if (locked) "Unlock playlist" else "Lock playlist"
+                                    TooltipBox(
+                                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                                        tooltip = { PlainTooltip { Text(description) } },
+                                        state = rememberTooltipState(),
+                                    ) {
+                                        FilledIconToggleButton(
+                                            checked = locked,
+                                            onCheckedChange = { locked = it },
+                                            modifier = Modifier.padding(horizontal = 6.dp),
+                                        ) {
+                                            if (locked) {
+                                                Icon(painter = painterResource(R.drawable.lock), contentDescription = description)
+                                            } else {
+                                                Icon(painter = painterResource(R.drawable.lock_open), contentDescription = description)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        itemsIndexed(
+                            items = if (isSearching) filteredSongs else mutableSongs,
+                            key = { _, song -> song.map.id },
+                        ) { index, song ->
+                            ReorderableItem(
+                                state = reorderableState,
+                                key = song.map.id,
+                            ) {
+                                val currentItem by rememberUpdatedState(song)
+                                fun deleteFromPlaylist() {
+                                    database.transaction {
+                                        coroutineScope.launch {
+                                            playlist?.playlist?.browseId?.let { browseId ->
+                                                val setVideoId = getSetVideoId(currentItem.map.songId)
+                                                setVideoId?.setVideoId?.let { setVideoIdValue ->
+                                                    YouTube.removeFromPlaylist(browseId, currentItem.map.songId, setVideoIdValue)
+                                                }
+                                            }
+                                        }
+                                        move(currentItem.map.playlistId, currentItem.map.position, Int.MAX_VALUE)
+                                        delete(currentItem.map.copy(position = Int.MAX_VALUE))
+                                    }
+                                }
+
+                                val swipeRemoveEnabled by rememberPreference(SwipeToRemoveSongKey, defaultValue = false)
+                                val dismissBoxState = rememberSwipeToDismissBoxState(positionalThreshold = { totalDistance -> totalDistance })
+                                var processedDismiss by remember { mutableStateOf(false) }
+                                LaunchedEffect(dismissBoxState.currentValue) {
+                                    val dv = dismissBoxState.currentValue
+                                    if (swipeRemoveEnabled && !processedDismiss && (dv == SwipeToDismissBoxValue.StartToEnd || dv == SwipeToDismissBoxValue.EndToStart)) {
+                                        processedDismiss = true
+                                        deleteFromPlaylist()
+                                    }
+                                    if (dv == SwipeToDismissBoxValue.Settled) processedDismiss = false
+                                }
+
+                                val onCheckedChange: (Boolean) -> Unit = {
+                                    if (it) selection.add(song.map.id) else selection.remove(Integer.valueOf(song.map.id))
+                                }
+
+                                val content: @Composable () -> Unit = {
+                                    SongListItem(
+                                        song = song.song,
+                                        isActive = song.song.id == mediaMetadata?.id,
+                                        isPlaying = isPlaying,
+                                        showInLibraryIcon = true,
+                                        shape = listItemShape(
+                                            index = index,
+                                            count = if (isSearching) filteredSongs.size else mutableSongs.size,
+                                        ),
+                                        trailingContent = {
+                                            if (inSelectMode) {
+                                                Checkbox(checked = selection.contains(song.map.id), onCheckedChange = onCheckedChange)
+                                            } else {
+                                                IconButton(onClick = {
+                                                    menuState.show {
+                                                        SongMenu(
+                                                            originalSong = song.song,
+                                                            playlistSong = song,
+                                                            playlistBrowseId = playlist?.playlist?.browseId,
+                                                            navController = navController,
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                }) {
+                                                    Icon(painter = painterResource(R.drawable.more_vert), contentDescription = null)
+                                                }
+                                                if (sortType == PlaylistSongSortType.CUSTOM && !locked && !inSelectMode && !isSearching && editable) {
+                                                    IconButton(onClick = { }, modifier = Modifier.draggableHandle()) {
+                                                        Icon(painter = painterResource(R.drawable.drag_handle), contentDescription = null)
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .combinedClickable(
+                                                onClick = {
+                                                    if (inSelectMode) {
+                                                        onCheckedChange(!selection.contains(song.map.id))
+                                                    } else if (song.song.id == mediaMetadata?.id) {
+                                                        playerConnection.togglePlayPause()
+                                                    } else {
+                                                        playerConnection.playQueue(
+                                                            ListQueue(
+                                                                title = playlist!!.playlist.name,
+                                                                items = songs.map { it.song.toMediaItem() },
+                                                                startIndex = songs.indexOfFirst { it.map.id == song.map.id },
+                                                            ),
+                                                        )
+                                                    }
+                                                },
+                                                onLongClick = {
+                                                    if (!inSelectMode) {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        inSelectMode = true
+                                                        onCheckedChange(true)
+                                                    }
+                                                },
+                                            ),
+                                    )
+                                }
+
+                                if (locked || inSelectMode || !swipeRemoveEnabled) {
+                                    Box(modifier = Modifier.animateItem()) { content() }
+                                } else {
+                                    SwipeToDismissBox(state = dismissBoxState, backgroundContent = {}, modifier = Modifier.animateItem()) {
+                                        content()
+                                    }
+                                }
+                            }
+                        }
+
+                        item(key = "bottom_spacer") {
+                            Spacer(Modifier.height(50.dp))
+                        }
+                    }
+
+                    DraggableScrollbar(
+                        modifier = Modifier
+                            .padding(
+                                PaddingValues(
+                                    top = topOffset,
+                                    bottom = playerInsets.calculateBottomPadding(),
+                                )
+                            )
+                            .align(Alignment.CenterEnd),
+                        scrollState = lazyListState,
+                        headerItems = 1,
+                    )
+                }
+            }
+        } else {
         LazyColumn(
             state = lazyListState,
             contentPadding = LocalPlayerAwareWindowInsets.current.union(WindowInsets.ime).asPaddingValues(),
@@ -732,6 +973,7 @@ fun LocalPlaylistScreen(
             scrollState = lazyListState,
             headerItems = 2
         )
+        }
 
         TopAppBar(
             title = {

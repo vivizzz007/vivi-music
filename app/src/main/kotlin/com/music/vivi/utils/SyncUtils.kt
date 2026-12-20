@@ -17,9 +17,12 @@ import com.music.innertube.utils.completed
 import com.music.innertube.utils.parseCookieString
 import com.music.lastfm.LastFM
 import com.music.lastfm.models.PendingFavorite
+import com.music.listenbrainz.ListenBrainz
 import com.music.vivi.constants.InnerTubeCookieKey
 import com.music.vivi.constants.LastFMUseSendLikes
 import com.music.vivi.constants.LastFullSyncKey
+import com.music.vivi.constants.ListenBrainzTokenKey
+import com.music.vivi.constants.ListenBrainzUseSendLikesKey
 import com.music.vivi.constants.SYNC_COOLDOWN
 import com.music.vivi.db.MusicDatabase
 import com.music.vivi.db.entities.ArtistEntity
@@ -467,6 +470,18 @@ class SyncUtils @Inject constructor(
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to update LastFM love status")
+            }
+        }
+
+        if (context.dataStore.get(ListenBrainzUseSendLikesKey, false)) {
+            try {
+                if (ListenBrainz.token == null) {
+                    ListenBrainz.token = context.dataStore.get(ListenBrainzTokenKey, "").ifEmpty { null }
+                }
+                val artist = database.song(s.id).firstOrNull()?.artists?.joinToString { a -> a.name } ?: ""
+                ListenBrainz.setLoveStatus(artist = artist, track = s.title, love = s.liked)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to update ListenBrainz love status")
             }
         }
     }

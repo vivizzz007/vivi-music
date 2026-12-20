@@ -248,6 +248,7 @@ fun AppleMiniPlayer(
                         Modifier.background(color = backgroundColor)
                     }
                 )
+                .border(1.dp, outlineColor.copy(alpha = 0.3f), CircleShape)
         ) {
             // Background Layers
             if (!isFrosted) {

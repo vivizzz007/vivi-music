@@ -20,20 +20,23 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,8 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
+import com.music.vivi.api.AiModelCatalog
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.AutoTranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.DeeplFormalityKey
 import com.music.vivi.constants.LanguageCodeToName
@@ -72,13 +77,17 @@ fun AiSettings(
     var aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
     var openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
     var openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
-    var openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
+    var openRouterModel by rememberPreference(OpenRouterModelKey, "qwen/qwen3.7-flash")
     var translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     var translateMode by rememberPreference(TranslateModeKey, "Literal")
     var deeplApiKey by rememberPreference(DeeplApiKey, "")
     var deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val (translateLyricsEnabled, onTranslateLyricsEnabledChange) = rememberPreference(
         TranslateLyricsKey,
+        defaultValue = false
+    )
+    val (autoTranslateLyrics, onAutoTranslateLyricsChange) = rememberPreference(
+        AutoTranslateLyricsKey,
         defaultValue = false
     )
 
@@ -110,35 +119,33 @@ fun AiSettings(
 
     val modelsByProvider = mapOf(
         "OpenRouter" to listOf(
+            "qwen/qwen3.7-flash",
+            "google/gemma-4-26b-a4b-it:free",
+            "google/gemma-4-31b-it:free",
             "google/gemini-2.5-flash-lite",
             "google/gemini-2.5-flash",
             "x-ai/grok-4.1-fast",
             "deepseek/deepseek-v3.1-terminus:exacto",
-            "openai/gpt-4o-mini",
-            "google/gemini-3-flash-preview"
         ),
         AimlApiPreset.NAME to AimlApiPreset.MODELS,
         "OpenAI" to listOf(
-            "gpt-4o-mini",
-            "gpt-4o",
-            "gpt-4-turbo"
+            "gpt-6-luna",
         ),
         "Claude" to listOf(
-            "claude-3-5-haiku-latest",
-            "claude-3-5-sonnet-latest",
-            "claude-3-opus-latest"
+            "claude-haiku-5-5",
+            "claude-sonnet-5-5",
+            "claude-opus-5-5",
         ),
         //fixed issue with gemni
         "Gemini" to listOf(
-            "gemini-2.5-flash-lite",
-            "gemini-2.5-flash",
-            "gemini-2.5-pro",
-            "gemini-2.0-flash",
-            "gemini-1.5-flash",
+            "gemini-flash-lite-latest",
             "gemini-3.5-flash",
             "gemini-3-flash",
             "gemini-3.1-flash-lite",
-            "gemini-3.1-pro"
+            "gemini-3.1-pro",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-2.5-pro",
         ),
         "Perplexity" to listOf(
             "sonar",
@@ -146,8 +153,8 @@ fun AiSettings(
             "sonar-reasoning"
         ),
         "XAi" to listOf(
+            "grok-build-0.1",
             "grok-4-1-fast",
-            "grok-vision-beta"
         ),
         "Mistral" to listOf(
             "mistral-large-latest",
@@ -172,67 +179,106 @@ fun AiSettings(
     var showBaseUrlDialog by rememberSaveable { mutableStateOf(false) }
     var showModelDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomModelInput by rememberSaveable { mutableStateOf(false) }
+    var dynamicModels by remember(aiProvider, openRouterApiKey, openRouterBaseUrl) {
+        mutableStateOf<List<String>?>(null)
+    }
+
+    LaunchedEffect(showModelDialog, aiProvider, openRouterApiKey, openRouterBaseUrl) {
+        if (showModelDialog && aiProvider != "Custom" && aiProvider != "DeepL") {
+            AiModelCatalog.fetchModels(
+                provider = aiProvider,
+                apiKey = openRouterApiKey,
+                baseUrl = openRouterBaseUrl,
+            ).onSuccess { fetched ->
+                dynamicModels = fetched
+            }
+        }
+    }
+
+    val availableModels = remember(commonModels, dynamicModels) {
+        val fetched = dynamicModels
+        if (fetched.isNullOrEmpty()) commonModels else (commonModels + fetched).distinct()
+    }
 
     if (showProviderHelpDialog) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { showProviderHelpDialog = false },
-            confirmButton = {
-                TextButton(onClick = { showProviderHelpDialog = false }) {
-                    Text(stringResource(android.R.string.ok))
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                ) {
+                    Icon(painterResource(R.drawable.info), contentDescription = null)
+                    Text(
+                        text = stringResource(R.string.ai_provider_help),
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
-            },
-            icon = { Icon(painterResource(R.drawable.info), null) },
-            title = { Text(stringResource(R.string.ai_provider_help)) },
-            text = { 
-                Column {
-                    providerHelpText.forEach { (provider, help) ->
-                        if (help.isNotEmpty()) {
-                            Text(
-                                text = "$provider: $help",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(vertical = 4.dp)
+                ExpressiveSettingGroup(
+                    items = providerHelpText.entries
+                        .filter { it.value.isNotEmpty() }
+                        .map { (provider, help) ->
+                            Material3SettingsItem(
+                                title = { Text(provider) },
+                                description = { Text(help) }
                             )
                         }
-                    }
-                }
+                )
+
             }
-        )
+        }
     }
 
     if (showTranslateModeHelpDialog) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { showTranslateModeHelpDialog = false },
-            confirmButton = {
-                TextButton(onClick = { showTranslateModeHelpDialog = false }) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            icon = { Icon(painterResource(R.drawable.info), null) },
-            title = { Text(stringResource(R.string.ai_translation_mode)) },
-            text = { 
-                Column {
+            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                ) {
+                    Icon(painterResource(R.drawable.info), contentDescription = null)
                     Text(
-                        text = "${stringResource(R.string.ai_translation_literal)}:",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_translation_literal_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                    
-                    Text(
-                        text = "${stringResource(R.string.ai_translation_transcribed)}:",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_translation_transcribed_desc),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(R.string.ai_translation_mode),
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }
+                ExpressiveSettingGroup(
+                    items = listOf(
+                        Material3SettingsItem(
+                            title = { Text(stringResource(R.string.ai_translation_literal)) },
+                            description = { Text(stringResource(R.string.ai_translation_literal_desc)) }
+                        ),
+                        Material3SettingsItem(
+                            title = { Text(stringResource(R.string.ai_translation_transcribed)) },
+                            description = { Text(stringResource(R.string.ai_translation_transcribed_desc)) }
+                        )
+                    )
+                )
+
             }
-        )
+        }
     }
 
     if (showProviderDialog) {
@@ -368,8 +414,8 @@ fun AiSettings(
                 }
             },
             title = stringResource(R.string.ai_model),
-            current = if (openRouterModel in commonModels) openRouterModel else "custom_input",
-            values = commonModels + "custom_input",
+            current = if (openRouterModel in availableModels) openRouterModel else "custom_input",
+            values = availableModels + "custom_input",
             valueText = { 
                 if (it == "custom_input") "Custom" else it
             }
@@ -391,12 +437,12 @@ fun AiSettings(
 
     Column(
         Modifier
+            .verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                 )
             )
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         Spacer(
@@ -614,6 +660,23 @@ fun AiSettings(
                         trailingContent = { Text(LanguageCodeToName[translateLanguage] ?: translateLanguage) },
                         enabled = translateLyricsEnabled,
                         onClick = { showLanguageDialog = true }
+                    )
+                )
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.translate),
+                        title = { Text(stringResource(R.string.ai_auto_translate_lyrics)) },
+                        searchKey = R.string.ai_auto_translate_lyrics,
+                        description = { Text(stringResource(R.string.ai_auto_translate_lyrics_desc)) },
+                        enabled = translateLyricsEnabled,
+                        onClick = { onAutoTranslateLyricsChange(!autoTranslateLyrics) },
+                        trailingContent = {
+                            ModernSwitch(
+                                checked = autoTranslateLyrics,
+                                onCheckedChange = onAutoTranslateLyricsChange,
+                                enabled = translateLyricsEnabled
+                            )
+                        }
                     )
                 )
             }

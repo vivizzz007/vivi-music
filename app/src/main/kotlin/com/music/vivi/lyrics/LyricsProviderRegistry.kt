@@ -21,6 +21,7 @@ object LyricsProviderRegistry {
         "Kugou"           to KuGouLyricsProvider,
         "Unison"          to UnisonLyricsProvider,
         "BiniLyrics"      to BiniLyricsProvider,
+        "Lyricsify"       to LyricsifyLyricsProvider,
         "Spotify"         to SpotifyLyricsProvider,
         "Paxsenix"        to PaxSenixLyricsProvider,
         "BetterLyricsPortato" to BetterLyricsPortatoLyricsProvider,
@@ -50,6 +51,7 @@ object LyricsProviderRegistry {
         "Kugou",
         "Unison",
         "BiniLyrics",
+        "Lyricsify",
         "Spotify",
         "Paxsenix",
         "BetterLyricsPortato",
@@ -72,6 +74,7 @@ object LyricsProviderRegistry {
         PreferredLyricsProvider.UNISON           -> "Unison"
         PreferredLyricsProvider.SPOTIFY          -> "Spotify"
         PreferredLyricsProvider.BINI_LYRICS      -> "BiniLyrics"
+        PreferredLyricsProvider.LYRICSIFY        -> "Lyricsify"
         PreferredLyricsProvider.LRC_RED          -> "LrcRed"
         PreferredLyricsProvider.YOUTUBE_SUBTITLE -> "YouTubeSubtitle"
         PreferredLyricsProvider.YOUTUBE_MUSIC    -> "YouTubeMusic"
@@ -86,6 +89,7 @@ object LyricsProviderRegistry {
         "Kugou"           -> "KuGou"
         "Unison"          -> "Unison"
         "BiniLyrics"      -> "Bini Lyrics"
+        "Lyricsify"       -> "Lyricsify"
         "Spotify"         -> "Spotify"
         "LrcRed"          -> "lrc.red"
         "LrcCx"           -> "LrcAPI"

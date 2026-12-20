@@ -28,6 +28,7 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.client.encoding)
+    implementation(libs.okhttp)
     implementation(libs.tubex)
     implementation(libs.newpipeextractor)
     testImplementation(libs.junit)

@@ -224,7 +224,7 @@ fun PlayerSettings(
     )
     val (sponsorBlockEnabled, _) = rememberPreference(
         EnableSponsorBlockKey,
-        defaultValue = true
+        defaultValue = false
     )
     val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) = rememberPreference(
         CanvasThumbnailAnimationKey,
@@ -276,12 +276,12 @@ fun PlayerSettings(
 
     Column(
         Modifier
+            .verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                 )
             )
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         var showCrossfadeBetaDialog by remember { mutableStateOf(false) }

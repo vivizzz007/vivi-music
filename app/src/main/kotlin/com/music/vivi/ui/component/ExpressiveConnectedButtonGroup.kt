@@ -5,11 +5,13 @@
 
 package com.music.vivi.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +59,7 @@ data class ExpressiveConnectedButtonItem(
     val onLongClick: (() -> Unit)? = null,
     val containerColor: Color? = null,
     val contentColor: Color? = null,
+    val border: BorderStroke? = null,
     val enabled: Boolean = true,
     val content: @Composable () -> Unit,
 )
@@ -66,10 +69,10 @@ data class ExpressiveConnectedButtonItem(
 fun ExpressiveConnectedButtonGroup(
     items: List<ExpressiveConnectedButtonItem>,
     modifier: Modifier = Modifier,
-    buttonHeight: Dp = 44.dp,
-    spacing: Dp = 3.dp,
-    outerRadius: Dp = 24.dp,
-    innerRadius: Dp = 6.dp,
+    buttonHeight: Dp = 36.dp,
+    spacing: Dp = 2.dp,
+    outerRadius: Dp = 18.dp,
+    innerRadius: Dp = 4.dp,
     accentLast: Boolean = true,
     hazeState: HazeState? = null,
 ) {
@@ -110,49 +113,33 @@ fun ExpressiveConnectedButtonGroup(
             } else {
                 null
             }
-            val buttonModifier = Modifier
-                .weight(1f)
-                .height(buttonHeight)
-                .let { base ->
-                    if (hazeState != null && blurStyle != null) {
-                        base
-                            .clip(shape)
-                            .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
-                    } else {
-                        base
-                    }
-                }
             val surfaceColor = if (hazeState != null) Color.Transparent else resolvedContainer
-
-            if (item.onLongClick != null) {
-                Surface(
-                    shape = shape,
-                    color = surfaceColor,
-                    contentColor = resolvedContent,
-                    modifier = buttonModifier
-                        .clip(shape)
-                        .combinedClickable(
-                            enabled = item.enabled,
-                            onClick = item.onClick,
-                            onLongClick = item.onLongClick,
-                        ),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        item.content()
-                    }
-                }
+            val innerBoxModifier = if (hazeState != null && blurStyle != null) {
+                Modifier
+                    .fillMaxSize()
+                    .clip(shape)
+                    .hazeBlur(input = HazeInput.Sources(hazeState), style = blurStyle)
             } else {
-                Surface(
-                    onClick = item.onClick,
-                    enabled = item.enabled,
-                    shape = shape,
-                    color = surfaceColor,
-                    contentColor = resolvedContent,
-                    modifier = buttonModifier,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        item.content()
-                    }
+                Modifier.fillMaxSize()
+            }
+
+            Surface(
+                shape = shape,
+                color = surfaceColor,
+                contentColor = resolvedContent,
+                border = item.border,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(buttonHeight)
+                    .clip(shape)
+                    .combinedClickable(
+                        enabled = item.enabled,
+                        onClick = item.onClick,
+                        onLongClick = item.onLongClick,
+                    ),
+            ) {
+                Box(modifier = innerBoxModifier, contentAlignment = Alignment.Center) {
+                    item.content()
                 }
             }
         }

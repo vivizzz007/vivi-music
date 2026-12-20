@@ -301,6 +301,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
+    implementation(libs.okhttp)
 
     // Protobuf for message serialization (lite version for Android)
     implementation(libs.protobuf.javalite)

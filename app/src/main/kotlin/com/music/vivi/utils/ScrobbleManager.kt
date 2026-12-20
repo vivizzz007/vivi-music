@@ -8,6 +8,14 @@ package com.music.vivi.utils
 import android.content.Context
 import com.music.lastfm.LastFM
 import com.music.lastfm.models.PendingScrobble
+import com.music.listenbrainz.ListenBrainz
+import com.music.vivi.constants.EnableLastFMScrobblingKey
+import com.music.vivi.constants.EnableListenBrainzScrobblingKey
+import com.music.vivi.constants.LastFMUseSendLikes
+import com.music.vivi.constants.ListenBrainzApiUrlKey
+import com.music.vivi.constants.ListenBrainzTokenKey
+import com.music.vivi.constants.ListenBrainzUseNowPlayingKey
+import com.music.vivi.constants.ListenBrainzUseSendLikesKey
 import com.music.vivi.models.MediaMetadata
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,16 +28,43 @@ class ScrobbleManager(
     private val scope: CoroutineScope,
     var minSongDuration: Int = 30,
     var scrobbleDelayPercent: Float = 0.5f,
-    var scrobbleDelaySeconds: Int = 50
+    var scrobbleDelaySeconds: Int = 50,
+    private val isSongLiked: suspend (String) -> Boolean = { false }
 ) {
     private var scrobbleJob: Job? = null
+    private var prefsJob: Job? = null
     private var scrobbleRemainingMillis: Long = 0L
     private var scrobbleTimerStartedAt: Long = 0L
     private var songStartedAt: Long = 0L
     private var songStarted = false
     var useNowPlaying = true
+    private var lastFmEnabled = false
+    private var lastFmSendLikes = false
+    private var listenBrainzEnabled = false
+    private var listenBrainzUseNowPlaying = false
+    private var listenBrainzSendLikes = false
+
+    init {
+        prefsJob = scope.launch {
+            var flushedOnStart = false
+            context.dataStore.data.collect { prefs ->
+                lastFmEnabled = prefs[EnableLastFMScrobblingKey] ?: false
+                lastFmSendLikes = prefs[LastFMUseSendLikes] ?: false
+                listenBrainzEnabled = prefs[EnableListenBrainzScrobblingKey] ?: false
+                listenBrainzUseNowPlaying = prefs[ListenBrainzUseNowPlayingKey] ?: false
+                listenBrainzSendLikes = prefs[ListenBrainzUseSendLikesKey] ?: false
+                ListenBrainz.token = (prefs[ListenBrainzTokenKey] ?: "").ifEmpty { null }
+                ListenBrainz.apiUrl = prefs[ListenBrainzApiUrlKey] ?: ""
+                if (!flushedOnStart && listenBrainzEnabled && ListenBrainz.token != null) {
+                    flushedOnStart = true
+                    ListenBrainz.flushPending(context.filesDir)
+                }
+            }
+        }
+    }
 
     fun destroy() {
+        prefsJob?.cancel()
         scrobbleJob?.cancel()
         scrobbleRemainingMillis = 0L
         scrobbleTimerStartedAt = 0L
@@ -42,7 +77,7 @@ class ScrobbleManager(
         songStartedAt = System.currentTimeMillis() / 1000
         songStarted = true
         startScrobbleTimer(metadata, duration)
-        if (useNowPlaying) {
+        if (useNowPlaying || listenBrainzUseNowPlaying) {
             updateNowPlaying(metadata)
         }
     }
@@ -110,31 +145,63 @@ class ScrobbleManager(
     }
 
     private fun scrobbleSong(metadata: MediaMetadata) {
-        scope.launch {
-            if (LastFM.sessionKey == null) return@launch
-            val pending = PendingScrobble(
-                artist = metadata.artists.joinToString { it.name },
-                track = metadata.title,
-                duration = metadata.duration,
-                timestamp = songStartedAt,
-                album = metadata.album?.title,
-            )
-            val result = LastFM.scrobble(listOf(pending))
-            if (result.isFailure) {
-                ScrobbleCache.save(context, pending)
+        if (lastFmEnabled) {
+            scope.launch {
+                if (LastFM.sessionKey == null) return@launch
+                val pending = PendingScrobble(
+                    artist = metadata.artists.joinToString { it.name },
+                    track = metadata.title,
+                    duration = metadata.duration,
+                    timestamp = songStartedAt,
+                    album = metadata.album?.title,
+                )
+                val result = LastFM.scrobble(listOf(pending))
+                if (result.isFailure) {
+                    ScrobbleCache.save(context, pending)
+                }
+                if (lastFmSendLikes && (metadata.liked || isSongLiked(metadata.id))) {
+                    LastFM.setLoveStatus(artist = pending.artist, track = pending.track, love = true)
+                }
+            }
+        }
+        if (listenBrainzEnabled) {
+            scope.launch {
+                val pending = PendingScrobble(
+                    artist = metadata.artists.joinToString { it.name },
+                    track = metadata.title,
+                    duration = metadata.duration,
+                    timestamp = songStartedAt,
+                    album = metadata.album?.title,
+                )
+                ListenBrainz.scrobbleOrSave(context.filesDir, pending)
+                if (listenBrainzSendLikes && (metadata.liked || isSongLiked(metadata.id))) {
+                    ListenBrainz.setLoveStatus(artist = pending.artist, track = pending.track, love = true)
+                }
             }
         }
     }
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
-        scope.launch {
-            if (LastFM.sessionKey == null) return@launch
-            LastFM.updateNowPlaying(
-                artist = metadata.artists.joinToString { it.name },
-                track = metadata.title,
-                album = metadata.album?.title,
-                duration = metadata.duration
-            )
+        if (lastFmEnabled && useNowPlaying) {
+            scope.launch {
+                if (LastFM.sessionKey == null) return@launch
+                LastFM.updateNowPlaying(
+                    artist = metadata.artists.joinToString { it.name },
+                    track = metadata.title,
+                    album = metadata.album?.title,
+                    duration = metadata.duration
+                )
+            }
+        }
+        if (listenBrainzEnabled && listenBrainzUseNowPlaying && ListenBrainz.token != null) {
+            scope.launch {
+                ListenBrainz.updateNowPlaying(
+                    artist = metadata.artists.joinToString { it.name },
+                    track = metadata.title,
+                    album = metadata.album?.title,
+                    duration = metadata.duration
+                )
+            }
         }
     }
 

@@ -231,6 +231,7 @@ import com.music.vivi.constants.EnableLyricsThumbnailPlayPauseKey
 import com.music.vivi.constants.KeepScreenOn
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.AppleMusicFitImageKey
+import com.music.vivi.constants.HideOldPlayerVolumeSliderKey
 import com.music.vivi.constants.PlayerBackgroundStyleKey
 import com.music.vivi.constants.PlayerButtonsStyle
 import com.music.vivi.constants.PlayerButtonsStyleKey
@@ -372,6 +373,7 @@ fun BottomSheetPlayer(
         defaultValue = PlayerBackgroundStyle.LIVE_MESH
     )
     val appleMusicFitImage by rememberPreference(AppleMusicFitImageKey, defaultValue = false)
+    val hideOldPlayerVolumeSlider by rememberPreference(HideOldPlayerVolumeSliderKey, defaultValue = false)
     val playerButtonsStyle by rememberEnumPreference(
         key = PlayerButtonsStyleKey,
         defaultValue = PlayerButtonsStyle.DEFAULT
@@ -1092,6 +1094,7 @@ fun BottomSheetPlayer(
         state = state,
         modifier = modifier,
         background = {
+            if (backgroundAlpha <= 0.01f) return@BottomSheet
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1405,7 +1408,7 @@ fun BottomSheetPlayer(
                                                     .crossfade(600)
                                                     .build(),
                                                 contentDescription = null,
-                                                contentScale = ContentScale.FillBounds,
+                                                contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()
                                             )
 
@@ -2877,8 +2880,12 @@ fun BottomSheetPlayer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Spacer(Modifier.height(36.dp))
-                        volumeBarContent()
+                        if (!hideOldPlayerVolumeSlider) {
+                            Spacer(Modifier.height(36.dp))
+                            volumeBarContent()
+                        } else {
+                            Spacer(Modifier.height(24.dp))
+                        }
                         Spacer(Modifier.height(bottomActionSpacer))
                         oldBottomActionsContent()
                     }
@@ -2903,8 +2910,10 @@ fun BottomSheetPlayer(
                         newPlaybackControlsContent()
                     } else {
                         oldPlaybackControlsContent()
-                        Spacer(modifier = Modifier.height(28.dp))
-                        volumeBarContent()
+                        if (!hideOldPlayerVolumeSlider) {
+                            Spacer(modifier = Modifier.height(28.dp))
+                            volumeBarContent()
+                        }
                         if (!isLandscape) {
                             Spacer(Modifier.height(42.dp))
                             oldBottomActionsContent()
@@ -2924,46 +2933,70 @@ fun BottomSheetPlayer(
                     WindowInsets.systemBars.getBottom(density)
                 )
                 val verticalPaddingDp = with(density) { verticalPadding.toDp() }
-                val verticalWindowInsets = WindowInsets(left = 0.dp, top = verticalPaddingDp, right = 0.dp, bottom = if (useNewPlayerDesign) 0.dp else verticalPaddingDp)
+                val verticalWindowInsets = WindowInsets(left = 0.dp, top = verticalPaddingDp, right = 0.dp, bottom = 0.dp)
 
                 val currentSliderPosition by rememberUpdatedState(sliderPosition)
                 val sliderPositionProvider = remember { { currentSliderPosition } }
                 val isExpandedProvider = remember(state) { { state.isExpanded } }
 
                 val landscapeBottomPadding by animateDpAsState(
-                    targetValue = if (isFullScreen) 0.dp else if (useNewPlayerDesign) queueSheetState.collapsedBound else 16.dp,
+                    targetValue = if (isFullScreen || !useNewPlayerDesign) 0.dp else queueSheetState.collapsedBound,
                     label = "landscapeBottomPadding"
                 )
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .windowInsetsPadding(
-                            WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).add(verticalWindowInsets)
-                        )
-                        .padding(bottom = landscapeBottomPadding, top = 8.dp)
-                        .fillMaxSize()
-                ) {
-                    // Left Column: Artwork Box + Action Buttons below it
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .weight(0.9f)
-                            .fillMaxHeight()
-                            .padding(bottom = 8.dp)
+                            .fillMaxSize()
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).add(verticalWindowInsets)
+                            )
+                            .padding(
+                                bottom = landscapeBottomPadding,
+                                top = if (!useNewPlayerDesign && !isFullScreen) 28.dp else 8.dp
+                            )
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
+                        // Left Column: Artwork Box
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                                .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                                .weight(0.9f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (!useNewPlayerDesign) {
+                                        Modifier
+                                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
+                                            .padding(bottom = if (isFullScreen) 8.dp else 68.dp)
+                                    } else {
+                                        Modifier.padding(bottom = 8.dp)
+                                    }
+                                )
                         ) {
-                            Box(
+                            BoxWithConstraints(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .fillMaxHeight()
-                                    .aspectRatio(1f)
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp)
+                                    .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .then(
+                                            if (useNewPlayerDesign) {
+                                                Modifier
+                                                    .fillMaxHeight()
+                                                    .aspectRatio(1f)
+                                            } else {
+                                                Modifier.size(
+                                                    minOf(
+                                                        maxWidth - (PlayerHorizontalPadding * 2),
+                                                        maxHeight
+                                                    ).coerceIn(120.dp, 400.dp)
+                                                )
+                                            }
+                                        )
                                     .customSoftShadow(
                                         elevation = playerThumbnailShadowElevation.dp,
                                         cornerRadius = thumbnailCornerRadius.dp,
@@ -3027,16 +3060,168 @@ fun BottomSheetPlayer(
                                 }
                             }
                         }
+                    }
 
-                        if (!useNewPlayerDesign) {
-                            Spacer(Modifier.height(12.dp))
+                    // Right Column: Dynamic Pane (Controls / Lyrics / Queue)
+                    Crossfade(
+                        targetState = showInlineLyrics to showInlineQueue,
+                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                        label = "landscapeRightPane",
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(
+                                if (!useNewPlayerDesign) {
+                                    Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(vertical = 8.dp, horizontal = 12.dp)
+                    ) { (showLyrics, showQueue) ->
+                        when {
+                            showLyrics -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                                ) {
+                                    InlineLyricsView(
+                                        mediaMetadata = mediaMetadata,
+                                        showLyrics = true,
+                                        positionProvider = { sliderPosition ?: effectivePosition }
+                                    )
 
-                            // Action buttons below the image showing box
+                                    val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+                                    val metaForLyrics = mediaMetadata
+                                    if (useNewPlayerDesign && metaForLyrics != null) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(bottom = 12.dp, end = 12.dp)
+                                                .size(30.dp)
+                                                .clip(CircleShape)
+                                                .background(TextBackgroundColor.copy(alpha = 0.14f))
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null,
+                                                    onClick = {
+                                                        menuState.show {
+                                                            LyricsMenu(
+                                                                lyricsProvider = { currentLyrics },
+                                                                songProvider = { currentSong?.song },
+                                                                mediaMetadataProvider = { metaForLyrics },
+                                                                onDismiss = menuState::dismiss,
+                                                                onShowOffsetDialog = {
+                                                                    bottomSheetPageState.show {
+                                                                        ShowOffsetDialog(
+                                                                            songProvider = { currentSong?.song }
+                                                                        )
+                                                                    }
+                                                                }
+                                                            )
+                                                        }
+                                                    }
+                                                )
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.more_vert),
+                                                contentDescription = stringResource(R.string.lyrics),
+                                                tint = TextBackgroundColor,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            showQueue -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(state.preUpPostDownNestedScrollConnection)
+                                ) {
+                                    InlineQueueView(
+                                        playerConnection = playerConnection,
+                                        navController = navController,
+                                        playerBottomSheetState = state,
+                                        primaryColor = TextBackgroundColor,
+                                        onDraggingChange = {},
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                            else -> {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility.only(WindowInsetsSides.Top))
+                                ) {
+                                    Spacer(Modifier.weight(1f))
+
+                                    mediaMetadata?.let {
+                                        controlsContent(it)
+                                    }
+
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                    // Apple Music Top Drag Handle / Grabber Pill
+                    AnimatedVisibility(
+                        visible = !useNewPlayerDesign && !isFullScreen,
+                        enter = fadeIn(tween(200)),
+                        exit = fadeOut(tween(200)),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues().calculateTopPadding() + 4.dp)
+                            .zIndex(2f)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(width = 64.dp, height = 20.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { state.collapseSoft() }
+                                )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 36.dp, height = 5.dp)
+                                    .clip(CircleShape)
+                                    .background(TextBackgroundColor.copy(alpha = 0.45f))
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !useNewPlayerDesign && !isFullScreen,
+                        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                        exit = shrinkVertically(shrinkTowards = Alignment.Top) + slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.systemBars.only(
+                                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                                    )
+                                )
+                                .padding(bottom = 4.dp)
+                        ) {
                             Row(
                                 horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.Top,
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .weight(0.9f)
                                     .padding(horizontal = 24.dp)
                             ) {
                                 // Left: Lyrics
@@ -3148,105 +3333,51 @@ fun BottomSheetPlayer(
                                     )
                                 }
                             }
-                        }
-                    }
 
-                    // Right Column: Dynamic Pane (Controls / Lyrics / Queue)
-                    Crossfade(
-                        targetState = showInlineLyrics to showInlineQueue,
-                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-                        label = "landscapeRightPane",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(vertical = 8.dp, horizontal = 12.dp)
-                    ) { (showLyrics, showQueue) ->
-                        when {
-                            showLyrics -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .nestedScroll(state.preUpPostDownNestedScrollConnection)
-                                ) {
-                                    InlineLyricsView(
-                                        mediaMetadata = mediaMetadata,
-                                        showLyrics = true,
-                                        positionProvider = { sliderPosition ?: effectivePosition }
-                                    )
-
-                                    val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
-                                    val metaForLyrics = mediaMetadata
-                                    if (metaForLyrics != null) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .align(Alignment.BottomEnd)
-                                                .padding(bottom = 12.dp, end = 12.dp)
-                                                .size(30.dp)
-                                                .clip(CircleShape)
-                                                .background(TextBackgroundColor.copy(alpha = 0.14f))
-                                                .clickable(
-                                                    interactionSource = remember { MutableInteractionSource() },
-                                                    indication = null,
-                                                    onClick = {
-                                                        menuState.show {
-                                                            LyricsMenu(
-                                                                lyricsProvider = { currentLyrics },
-                                                                songProvider = { currentSong?.song },
-                                                                mediaMetadataProvider = { metaForLyrics },
-                                                                onDismiss = menuState::dismiss,
-                                                                onShowOffsetDialog = {
-                                                                    bottomSheetPageState.show {
-                                                                        ShowOffsetDialog(
-                                                                            songProvider = { currentSong?.song }
-                                                                        )
-                                                                    }
+                            Box(
+                                contentAlignment = Alignment.CenterEnd,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 24.dp)
+                            ) {
+                                val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+                                val metaForLyrics = mediaMetadata
+                                if (showInlineLyrics && metaForLyrics != null) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(TextBackgroundColor.copy(alpha = 0.14f))
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                                onClick = {
+                                                    menuState.show {
+                                                        LyricsMenu(
+                                                            lyricsProvider = { currentLyrics },
+                                                            songProvider = { currentSong?.song },
+                                                            mediaMetadataProvider = { metaForLyrics },
+                                                            onDismiss = menuState::dismiss,
+                                                            onShowOffsetDialog = {
+                                                                bottomSheetPageState.show {
+                                                                    ShowOffsetDialog(
+                                                                        songProvider = { currentSong?.song }
+                                                                    )
                                                                 }
-                                                            )
-                                                        }
+                                                            }
+                                                        )
                                                     }
-                                                )
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.more_vert),
-                                                contentDescription = stringResource(R.string.lyrics),
-                                                tint = TextBackgroundColor,
-                                                modifier = Modifier.size(16.dp)
+                                                }
                                             )
-                                        }
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.more_vert),
+                                            contentDescription = stringResource(R.string.lyrics),
+                                            tint = TextBackgroundColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     }
-                                }
-                            }
-                            showQueue -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .nestedScroll(state.preUpPostDownNestedScrollConnection)
-                                ) {
-                                    InlineQueueView(
-                                        playerConnection = playerConnection,
-                                        navController = navController,
-                                        playerBottomSheetState = state,
-                                        primaryColor = TextBackgroundColor,
-                                        onDraggingChange = {},
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
-                            else -> {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility.only(WindowInsetsSides.Top))
-                                ) {
-                                    Spacer(Modifier.weight(1f))
-
-                                    mediaMetadata?.let {
-                                        controlsContent(it)
-                                    }
-
-                                    Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
@@ -4584,6 +4715,7 @@ fun InlineQueueView(
                                         isActive = isActive,
                                         isPlaying = isPlaying && isActive,
                                         backgroundColor = Color.Transparent,
+                                        titleColor = activePrimaryColor,
                                         subtitleColor = activeSecondaryColor,
                                         trailingContent = {
                                             if (inSelectMode) {
@@ -4717,6 +4849,7 @@ fun InlineQueueView(
                                 MediaMetadataListItem(
                                     mediaMetadata = item.metadata!!,
                                     backgroundColor = Color.Transparent,
+                                    titleColor = activePrimaryColor,
                                     subtitleColor = activeSecondaryColor,
                                     trailingContent = {
                                         if (!isListenTogetherGuest) {

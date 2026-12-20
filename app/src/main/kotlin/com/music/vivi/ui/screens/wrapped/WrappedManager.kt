@@ -15,6 +15,7 @@ import com.music.vivi.db.DatabaseDao
 import com.music.vivi.db.entities.Artist
 import com.music.vivi.db.entities.PlaylistEntity
 import com.music.vivi.db.entities.SongWithStats
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -179,6 +180,19 @@ class WrappedManager(
         }
     }
 
+    private suspend inline fun <T> safeQuery(
+        label: String,
+        default: T,
+        crossinline block: suspend () -> T,
+    ): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.tag("WrappedManager").e(e, "Error loading $label for Wrapped")
+        default
+    }
+
     suspend fun prepare() {
         if (_state.value.isDataReady) return
         Timber.tag("WrappedManager").d("Starting Wrapped data preparation")
@@ -191,49 +205,56 @@ class WrappedManager(
             set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
         }.timeInMillis
 
-        withContext(Dispatchers.IO) {
-            val accountInfoDeferred = async { YouTube.accountInfo().getOrNull() }
-            val topSongsDeferred = async { databaseDao.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = 30).first() }
-            val topArtistsDeferred = async { databaseDao.mostPlayedArtists(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() }
-            val topAlbumsDeferred = async { databaseDao.mostPlayedAlbums(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() }
-            val uniqueSongCountDeferred = async { databaseDao.getUniqueSongCountInRange(fromTimestamp, toTimestamp).first() }
-            val uniqueArtistCountDeferred = async { databaseDao.getUniqueArtistCountInRange(fromTimestamp, toTimestamp).first() }
-            val uniqueAlbumCountDeferred = async { databaseDao.getUniqueAlbumCountInRange(fromTimestamp, toTimestamp).first() }
-            val totalPlayTimeMsDeferred = async { databaseDao.getTotalPlayTimeInRange(fromTimestamp, toTimestamp).first() ?: 0L }
+        try {
+            withContext(Dispatchers.IO) {
+                val accountInfoDeferred = async { safeQuery("accountInfo", null) { YouTube.accountInfo().getOrNull() } }
+                val topSongsDeferred = async { safeQuery("topSongs", emptyList()) { databaseDao.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = 30).first() } }
+                val topArtistsDeferred = async { safeQuery("topArtists", emptyList()) { databaseDao.mostPlayedArtists(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() } }
+                val topAlbumsDeferred = async { safeQuery("topAlbums", emptyList()) { databaseDao.mostPlayedAlbums(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() } }
+                val uniqueSongCountDeferred = async { safeQuery("uniqueSongCount", 0) { databaseDao.getUniqueSongCountInRange(fromTimestamp, toTimestamp).first() } }
+                val uniqueArtistCountDeferred = async { safeQuery("uniqueArtistCount", 0) { databaseDao.getUniqueArtistCountInRange(fromTimestamp, toTimestamp).first() } }
+                val uniqueAlbumCountDeferred = async { safeQuery("uniqueAlbumCount", 0) { databaseDao.getUniqueAlbumCountInRange(fromTimestamp, toTimestamp).first() } }
+                val totalPlayTimeMsDeferred = async { safeQuery("totalPlayTime", 0L) { databaseDao.getTotalPlayTimeInRange(fromTimestamp, toTimestamp).first() ?: 0L } }
 
-            val results = awaitAll(
-                accountInfoDeferred,
-                topSongsDeferred,
-                topArtistsDeferred,
-                topAlbumsDeferred,
-                uniqueSongCountDeferred,
-                uniqueArtistCountDeferred,
-                uniqueAlbumCountDeferred,
-                totalPlayTimeMsDeferred
-            )
-
-            @Suppress("UNCHECKED_CAST")
-            val topSongsResult = results[1] as List<SongWithStats>
-            @Suppress("UNCHECKED_CAST")
-            val topAlbumsResult = results[3] as List<com.music.vivi.db.entities.Album>
-            @Suppress("UNCHECKED_CAST")
-            val topArtistsResult = results[2] as List<Artist>
-            _state.update {
-                it.copy(
-                    accountInfo = results[0] as AccountInfo?,
-                    topSongs = topSongsResult,
-                    topArtists = topArtistsResult,
-                    top5Albums = topAlbumsResult,
-                    topAlbum = topAlbumsResult.firstOrNull(),
-                    uniqueSongCount = results[4] as Int,
-                    uniqueArtistCount = results[5] as Int,
-                    totalAlbums = results[6] as Int,
-                    totalMinutes = (results[7] as Long) / 1000 / 60
+                val results = awaitAll(
+                    accountInfoDeferred,
+                    topSongsDeferred,
+                    topArtistsDeferred,
+                    topAlbumsDeferred,
+                    uniqueSongCountDeferred,
+                    uniqueArtistCountDeferred,
+                    uniqueAlbumCountDeferred,
+                    totalPlayTimeMsDeferred
                 )
+
+                @Suppress("UNCHECKED_CAST")
+                val topSongsResult = results[1] as List<SongWithStats>
+                @Suppress("UNCHECKED_CAST")
+                val topAlbumsResult = results[3] as List<com.music.vivi.db.entities.Album>
+                @Suppress("UNCHECKED_CAST")
+                val topArtistsResult = results[2] as List<Artist>
+                _state.update {
+                    it.copy(
+                        accountInfo = results[0] as AccountInfo?,
+                        topSongs = topSongsResult,
+                        topArtists = topArtistsResult,
+                        top5Albums = topAlbumsResult,
+                        topAlbum = topAlbumsResult.firstOrNull(),
+                        uniqueSongCount = results[4] as Int,
+                        uniqueArtistCount = results[5] as Int,
+                        totalAlbums = results[6] as Int,
+                        totalMinutes = (results[7] as Long) / 1000 / 60
+                    )
+                }
             }
+
+            generatePlaylistMap()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("WrappedManager").e(e, "Error preparing wrapped data")
         }
 
-        generatePlaylistMap()
         _state.update { it.copy(isDataReady = true) }
         Timber.tag("WrappedManager").d("Wrapped data preparation finished")
     }

@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -42,6 +45,7 @@ import com.music.vivi.db.entities.Song
 import com.music.vivi.ui.utils.resize
 import kotlinx.coroutines.flow.firstOrNull
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SpeedDialGridItem(
     item: YTItem,
@@ -73,7 +77,7 @@ fun SpeedDialGridItem(
             thumbnailUrl = item.thumbnail?.resize(200, 200),
             isActive = isActive,
             isPlaying = isPlaying,
-            shape = if (item is ArtistItem) CircleShape else tileShape,
+            shape = if (item is ArtistItem) MaterialShapes.Cookie9Sided.toShape() else tileShape,
             modifier = Modifier.fillMaxSize(),
             forceCrop = true,
         )

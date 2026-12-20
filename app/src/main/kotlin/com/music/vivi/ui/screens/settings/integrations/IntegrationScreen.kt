@@ -36,8 +36,8 @@ fun IntegrationScreen(
 ) {
     Column(
         Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
     ) {
         ExpressiveSettingGroup(
@@ -57,6 +57,14 @@ fun IntegrationScreen(
                     searchKey = R.string.lastfm_integration,
                     onClick = {
                         navController.navigate("settings/integrations/lastfm")
+                    }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.listenbrainz),
+                    title = { Text(stringResource(R.string.listenbrainz_integration)) },
+                    searchKey = R.string.listenbrainz_integration,
+                    onClick = {
+                        navController.navigate("settings/integrations/listenbrainz")
                     }
                 ),
                 Material3SettingsItem(

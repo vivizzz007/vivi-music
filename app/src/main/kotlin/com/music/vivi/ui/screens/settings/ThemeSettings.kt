@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -67,6 +68,9 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.launch
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
 import androidx.compose.ui.Modifier
@@ -77,6 +81,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -88,6 +93,8 @@ import androidx.navigation.NavController
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
 import com.music.vivi.R
+import com.music.vivi.constants.AppIcon
+import com.music.vivi.constants.AppIconKey
 import com.music.vivi.constants.DarkModeKey
 import com.music.vivi.constants.DynamicThemeKey
 import com.music.vivi.constants.PureBlackKey
@@ -95,8 +102,11 @@ import com.music.vivi.constants.PureBlackMiniPlayerKey
 import com.music.vivi.constants.SelectedThemeColorKey
 import com.music.vivi.ui.theme.DefaultThemeColor
 import com.music.vivi.ui.theme.vivimusicTheme
+import com.music.vivi.utils.applyAppIcon
+import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
+import com.music.vivi.utils.restartApp
 import androidx.compose.material3.Scaffold
 
 data class ThemePalette(
@@ -311,6 +321,9 @@ fun ThemeControls(
     onSelectedThemeColorChange: (Color) -> Unit
 ) {
     val (dynamicTheme, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = true)
+    val (selectedAppIcon, _) = rememberEnumPreference(AppIconKey, AppIcon.DEFAULT)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val isUsingCustomColor = selectedThemeColor != DefaultThemeColor
     val isSystemDark = isSystemInDarkTheme()
     val isDarkTheme = when (darkMode) {
@@ -327,6 +340,40 @@ fun ThemeControls(
     ) {
         ExpressiveSettingGroup(
             items = buildList {
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.image),
+                        title = { Text(stringResource(R.string.app_icon)) },
+                        searchKey = R.string.app_icon,
+                        descriptionBelow = true,
+                        description = {
+                            LazyRow(
+                                modifier = Modifier
+                                    .padding(top = 8.dp, bottom = 4.dp)
+                                    .height(72.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                                contentPadding = PaddingValues(horizontal = 4.dp)
+                            ) {
+                                items(AppIcon.entries) { icon ->
+                                    AppIconItem(
+                                        icon = icon,
+                                        isSelected = selectedAppIcon == icon,
+                                        onClick = {
+                                            if (selectedAppIcon != icon) {
+                                                scope.launch {
+                                                    context.dataStore.edit { it[AppIconKey] = icon.name }
+                                                    applyAppIcon(context, icon)
+                                                    restartApp(context)
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    )
+                )
+
                 add(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.routine_theme),
@@ -459,6 +506,89 @@ fun ThemeControls(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun AppIconItem(
+    icon: AppIcon,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val label = stringResource(icon.labelRes)
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.06f else 1.0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "appIconScale"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = Modifier
+            .size(72.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (isSelected) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                }
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = onClick
+            )
+            .semantics {
+                contentDescription = label
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(icon.previewRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+        )
+
+        AnimatedVisibility(
+            visible = isSelected,
+            enter = fadeIn() + scaleIn(
+                initialScale = 0.4f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            ),
+            exit = fadeOut() + scaleOut(
+                targetScale = 0.4f,
+                animationSpec = tween(150)
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
     }
 }
 

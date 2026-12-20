@@ -425,17 +425,6 @@ fun ListenTogetherScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(SectionGap)
     ) {
-        if (!shouldShowTopBar) {
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    TitlePill()
-                }
-            }
-        }
-
         if (showRoomUi && room != null) {
             val connectedUsers = room.users.filter { it.isConnected }.ifEmpty { room.users }
             val connectedGuestsCount = room.users.count { it.isConnected && it.userId != room.hostId }
@@ -805,7 +794,7 @@ private fun BoxScope.TileText(
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             letterSpacing = letterSpacing.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -832,8 +821,8 @@ private fun ActionTile(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -1485,8 +1474,8 @@ private fun RoomStatusSection(
                 val displayCount = if (isHost) listenerCount else maxOf(listenerCount, 1)
                 Text(
                     text = displayCount.toString(),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.SemiBold,
                     color = scheme.onSurface
                 )
                 Text(
@@ -1507,8 +1496,8 @@ private fun RoomStatusSection(
         ) {
             StatusTile(
                 shape = verticalShape(isTop = true, isBottom = false),
-                containerColor = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onCopyCode,
                 modifier = Modifier
                     .weight(1f)
@@ -1522,8 +1511,8 @@ private fun RoomStatusSection(
             }
             StatusTile(
                 shape = verticalShape(isTop = false, isBottom = false),
-                containerColor = scheme.tertiaryContainer,
-                contentColor = scheme.onTertiaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onOpenChat,
                 modifier = Modifier
                     .weight(1f)
@@ -1536,8 +1525,8 @@ private fun RoomStatusSection(
             }
             StatusTile(
                 shape = verticalShape(isTop = false, isBottom = true),
-                containerColor = scheme.secondaryContainer,
-                contentColor = scheme.onSecondaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onCopyLink,
                 modifier = Modifier
                     .weight(1f)
@@ -1571,8 +1560,8 @@ private fun ConnectionActionGroup(
             ActionTile(
                 text = stringResource(R.string.reconnect),
                 shape = corners(topStart = true, topEnd = false, bottomStart = false, bottomEnd = false),
-                containerColor = scheme.secondaryContainer,
-                contentColor = scheme.onSecondaryContainer,
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
                 onClick = onReconnect,
                 modifier = Modifier
                     .weight(1f)
@@ -1581,7 +1570,7 @@ private fun ConnectionActionGroup(
             ActionTile(
                 text = stringResource(R.string.disconnect),
                 shape = corners(topStart = false, topEnd = true, bottomStart = false, bottomEnd = false),
-                containerColor = scheme.surfaceContainerHighest,
+                containerColor = scheme.surfaceContainerHigh,
                 contentColor = scheme.onSurface,
                 onClick = onDisconnect,
                 modifier = Modifier
@@ -1592,8 +1581,8 @@ private fun ConnectionActionGroup(
         ActionTile(
             text = stringResource(R.string.leave_room),
             shape = verticalShape(isTop = false, isBottom = true),
-            containerColor = scheme.errorContainer,
-            contentColor = scheme.onErrorContainer,
+            containerColor = scheme.surfaceContainerHigh,
+            contentColor = scheme.error,
             onClick = onLeaveRoom,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1637,7 +1626,7 @@ private fun WaitingForYouSection(
                 Text(
                     text = stringResource(R.string.waiting_for_you),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
                 Surface(shape = CircleShape, color = scheme.surface) {
@@ -1813,7 +1802,7 @@ private fun ConnectedUsersSection(
                 Text(
                     text = stringResource(R.string.connected_users),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = scheme.primary,
                     modifier = Modifier.weight(1f)
                 )

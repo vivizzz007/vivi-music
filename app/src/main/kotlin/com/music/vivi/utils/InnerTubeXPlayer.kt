@@ -25,6 +25,8 @@ import com.vivimusic.tubex.extraction.TokenProviderCapabilities
 import com.vivimusic.tubex.extraction.YtConfigParserImpl
 import com.vivimusic.tubex.extraction.generateClientPlaybackNonce
 import com.vivimusic.tubex.extraction.strategy.PoTokenProviderKind
+import com.music.innertube.SmartDns
+import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
 import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 import com.music.vivi.constants.AudioQuality
@@ -86,10 +88,10 @@ object InnerTubeXPlayer {
                 dns(object : Dns {
                     override fun lookup(hostname: String): List<InetAddress> {
                         val addresses = Dns.SYSTEM.lookup(hostname)
-                        return when (com.music.innertube.YouTube.ipVersion) {
+                        return when (YouTube.ipVersion) {
                             IpVersion.IPV4 -> addresses.filterIsInstance<Inet4Address>().ifEmpty { addresses }
                             IpVersion.IPV6 -> addresses.filterIsInstance<Inet6Address>().ifEmpty { addresses }
-                            IpVersion.AUTO -> addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
+                            IpVersion.AUTO -> SmartDns.resolveAuto(hostname, addresses)
                         }
                     }
                 })

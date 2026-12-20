@@ -65,8 +65,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.URL
+import java.io.IOException
 import java.time.LocalDateTime
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.time.format.DateTimeFormatter
 import java.util.regex.Pattern
 import com.music.vivi.ui.component.IconButton
@@ -781,6 +783,16 @@ fun isNewerVersion(latestVersion: String, currentVersion: String): Boolean {
     return false
 }
 
+private val updaterHttpClient by lazy { OkHttpClient() }
+
+private fun fetchText(url: String): String {
+    val request = Request.Builder().url(url).build()
+    updaterHttpClient.newCall(request).execute().use { response ->
+        if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+        return response.body.string()
+    }
+}
+
 // Fetches ALL releases, finds the latest version > current, and returns its info
 suspend fun checkForUpdate(
     context: Context,
@@ -789,8 +801,7 @@ suspend fun checkForUpdate(
 ) {
     withContext(Dispatchers.IO) {
         try {
-            val url = URL("https://api.github.com/repos/vivizzz007/vivi-music/releases")
-            val json = url.openStream().bufferedReader().use { it.readText() }
+            val json = fetchText("https://api.github.com/repos/vivizzz007/vivi-music/releases")
             val releases = JSONArray(json)
             
             val currentVersion = BuildConfig.VERSION_NAME
@@ -860,9 +871,9 @@ suspend fun checkForUpdate(
                     var description: String? = null
                     var imageUrl: String? = null
                     try {
-                        val changelogUrl =
-                            URL("https://github.com/vivizzz007/vivi-music/releases/download/$tagWithPrefix/changelog.json?t=${System.currentTimeMillis()}")
-                        val changelogJson = changelogUrl.openStream().bufferedReader().use { it.readText() }
+                        val changelogJson = fetchText(
+                            "https://github.com/vivizzz007/vivi-music/releases/download/$tagWithPrefix/changelog.json?t=${System.currentTimeMillis()}"
+                        )
                         val changelogData = JSONObject(changelogJson)
 
                         description = changelogData.optString("description").takeIf { it.isNotEmpty() }

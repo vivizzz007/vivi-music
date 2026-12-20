@@ -22,6 +22,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -182,6 +183,7 @@ import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedBarsKey
 import com.music.vivi.constants.FrostedMiniPlayerKey
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -811,15 +813,26 @@ class MainActivity : ComponentActivity() {
                     navigationItems.map { it.route }.toSet()
                 }
 
-                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes) {
-                    currentRoute == null ||
-                        navigationItemRoutes.contains(currentRoute) ||
-                        currentRoute!!.startsWith("search/")
-                }
-
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
-                val showRail = isLandscape && !inSearchScreen
+                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes, isLandscape) {
+                    (currentRoute == null ||
+                        navigationItemRoutes.contains(currentRoute) ||
+                        currentRoute!!.startsWith("search/")) &&
+                        !(isLandscape && inSearchScreen)
+                }
+
+                val hideRailRoutes = currentRoute?.let { route ->
+                    route.startsWith("album/") ||
+                        route.startsWith("artist/") ||
+                        route.startsWith("online_playlist/") ||
+                        route.startsWith("local_playlist/") ||
+                        route.startsWith("auto_playlist/") ||
+                        route.startsWith("cache_playlist/") ||
+                        route.startsWith("top_playlist/")
+                } == true
+
+                val showRail = isLandscape && !hideRailRoutes
                 val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
@@ -1220,30 +1233,54 @@ class MainActivity : ComponentActivity() {
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
-                                    if (floatingNav || useNewMiniPlayerDesign || useAppleMiniPlayer) {
-                                        val scrimSurface = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-                                        val scrimHeight = bottomInset +
-                                            (if (shouldShowNavigationBar) navPadding else 0.dp) +
-                                            (if (!playerBottomSheetState.isDismissed) MiniPlayerHeight + MiniPlayerBottomSpacing else 0.dp) +
-                                            16.dp
+                                    // start: floating nav frosted blur backdrop
+                                    if (floatingNav && barsHazeState != null) {
+                                        val backdropBlurRadius = remember(density) { with(density) { 60f.toDp() } }
+                                        val rampEndFraction = remember(bottomInset) {
+                                            (78f / (bottomInset.value + 78f)).coerceIn(0.4f, 1f)
+                                        }
+                                        val backdropBlurStyle = remember(backdropBlurRadius, rampEndFraction) {
+                                            HazeBlurStyle {
+                                                blurRadius(backdropBlurRadius)
+                                                backgroundColor(Color.Transparent)
+                                                progressive(
+                                                    HazeProgressive.verticalGradient(
+                                                        startIntensity = 0f,
+                                                        endIntensity = 1f,
+                                                        easing = Easing { fraction -> (fraction / rampEndFraction).coerceIn(0f, 1f) }
+                                                    )
+                                                )
+                                            }
+                                        }
                                         Box(
                                             modifier = Modifier
-                                                .fillMaxWidth()
                                                 .align(Alignment.BottomCenter)
-                                                .height(scrimHeight)
+                                                .fillMaxWidth()
+                                                .height(bottomInset + 78.dp)
                                                 .graphicsLayer {
-                                                    alpha = (1f - playerBottomSheetState.progress * 3f).coerceIn(0f, 1f)
+                                                    val navBarHeightPx = navigationBarHeight.toPx()
+                                                    val totalHeightPx = navBarTotalHeight.toPx()
+
+                                                    translationY = if (navBarHeightPx == 0f) {
+                                                        totalHeightPx
+                                                    } else {
+                                                        val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                                        val slideOffset = totalHeightPx * progress
+                                                        val hideOffset = totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
+                                                        slideOffset + hideOffset
+                                                    }
                                                 }
+                                                .hazeBlur(input = HazeInput.Sources(barsHazeState), style = backdropBlurStyle)
                                                 .background(
                                                     Brush.verticalGradient(
-                                                        0.0f to Color.Transparent,
-                                                        0.38f to scrimSurface.copy(alpha = 0.62f),
-                                                        0.72f to scrimSurface.copy(alpha = 0.92f),
-                                                        1.0f to scrimSurface,
+                                                        0f to Color.Transparent,
+                                                        rampEndFraction to baseBg.copy(alpha = 0.65f),
+                                                        1f to baseBg.copy(alpha = 0.65f)
                                                     )
                                                 )
                                         )
                                     }
+                                    // end: floating nav frosted blur backdrop
 
                                     BottomSheetPlayer(
                                         state = playerBottomSheetState,
@@ -1309,7 +1346,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                     )
 
-                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav
+                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav && !floatingNav
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1320,7 +1357,7 @@ class MainActivity : ComponentActivity() {
                                                 val progress = playerBottomSheetState.progress
                                                 alpha = if (showBottomInsetBlur) {
                                                     if (progress > 0f || (shouldShowNavigationBar && !floatingNav)) 0f else 1f
-                                                } else if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav || frostedNavBar) {
+                                                } else if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed)) || floatingNav || frostedNavBar) {
                                                     0f
                                                 } else {
                                                     1f
@@ -1362,7 +1399,7 @@ class MainActivity : ComponentActivity() {
                                         // Use graphicsLayer for background color changes
                                         .graphicsLayer {
                                             val progress = playerBottomSheetState.progress
-                                            alpha = if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar)) 0f else 1f
+                                            alpha = if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed))) 0f else 1f
                                         }
                                         .background(baseBg)
                                 )
