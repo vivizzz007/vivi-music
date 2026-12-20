@@ -1092,6 +1092,7 @@ fun BottomSheetPlayer(
         state = state,
         modifier = modifier,
         background = {
+            if (backgroundAlpha <= 0.01f) return@BottomSheet
             Box(
                 modifier = Modifier
                     .fillMaxSize()

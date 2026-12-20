@@ -115,7 +115,7 @@ fun BottomSheet(
         }
 
         // main content
-        if (!state.isCollapsed) {
+        if (!state.isCollapsed && !state.isDismissed) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
