@@ -22,7 +22,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -1236,7 +1236,10 @@ class MainActivity : ComponentActivity() {
                                     // start: floating nav frosted blur backdrop
                                     if (floatingNav && barsHazeState != null) {
                                         val backdropBlurRadius = remember(density) { with(density) { 60f.toDp() } }
-                                        val backdropBlurStyle = remember(backdropBlurRadius) {
+                                        val rampEndFraction = remember(bottomInset) {
+                                            (78f / (bottomInset.value + 78f)).coerceIn(0.4f, 1f)
+                                        }
+                                        val backdropBlurStyle = remember(backdropBlurRadius, rampEndFraction) {
                                             HazeBlurStyle {
                                                 blurRadius(backdropBlurRadius)
                                                 backgroundColor(Color.Transparent)
@@ -1244,7 +1247,7 @@ class MainActivity : ComponentActivity() {
                                                     HazeProgressive.verticalGradient(
                                                         startIntensity = 0f,
                                                         endIntensity = 1f,
-                                                        easing = LinearEasing
+                                                        easing = Easing { fraction -> (fraction / rampEndFraction).coerceIn(0f, 1f) }
                                                     )
                                                 )
                                             }
@@ -1270,10 +1273,9 @@ class MainActivity : ComponentActivity() {
                                                 .hazeBlur(input = HazeInput.Sources(barsHazeState), style = backdropBlurStyle)
                                                 .background(
                                                     Brush.verticalGradient(
-                                                        colors = listOf(
-                                                            Color.Transparent,
-                                                            baseBg.copy(alpha = 0.65f)
-                                                        )
+                                                        0f to Color.Transparent,
+                                                        rampEndFraction to baseBg.copy(alpha = 0.65f),
+                                                        1f to baseBg.copy(alpha = 0.65f)
                                                     )
                                                 )
                                         )
@@ -1344,7 +1346,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                     )
 
-                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav
+                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav && !floatingNav
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
