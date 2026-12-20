@@ -35,7 +35,7 @@ val AlbumThumbnailSize = 144.dp
 
 val ThumbnailCornerRadius = 6.dp //from 3 to 6
 
-val PlayerHorizontalPadding = 32.dp
+val PlayerHorizontalPadding = 24.dp // was 32
 
 val NavigationBarAnimationSpec = spring<Dp>(
     dampingRatio = Spring.DampingRatioNoBouncy,
