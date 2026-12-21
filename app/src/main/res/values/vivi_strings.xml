@@ -133,6 +133,10 @@
     <string name="max_motion_artwork_cache_size">Max Motion Artwork Cache Size</string>
     <string name="clear_motion_artwork_cache">Clear Motion Artwork Cache</string>
     <string name="clear_motion_artwork_cache_dialog">Are you sure you want to delete all cached Motion Artwork videos from internal storage?</string>
+    <string name="music_video_cache">Music video cache</string>
+    <string name="max_music_video_cache_size">Maximum music video cache size</string>
+    <string name="clear_music_video_cache">Clear music video cache</string>
+    <string name="clear_music_video_cache_dialog">Are you sure you want to clear all cached music videos?</string>
     <string name="show_album_canvas">Show Album Motion Artwork</string>
     <string name="show_album_canvas_desc">Display animated motion artwork in album</string>
     <string name="canvas_load_only_wifi">Load only on Wi-Fi</string>
@@ -1408,4 +1412,13 @@
 
     <string name="hide_old_player_volume_slider">Hide volume slider</string>
     <string name="hide_old_player_volume_slider_desc">Hide the volume slider in the Apple Music player</string>
+    <string name="convert_to_video">Convert to video</string>
+    <string name="convert_to_audio">Convert to audio</string>
+    <string name="video_quality_settings">Video mode</string>
+    <string name="enable_video_streaming">Video mode</string>
+    <string name="enable_video_streaming_desc">Video mode &amp; quality</string>
+    <string name="video_quality">Video quality</string>
+    <string name="video_streaming_disabled">Disabled</string>
+    <string name="video_quality_auto_desc">Adjusts automatically based on your network</string>
+    <string name="video_streaming_beta_info">Video streaming is in beta. Some tracks may fall back to the song stream or show unavailable if YouTube does not provide a matching video.</string>
 </resources>

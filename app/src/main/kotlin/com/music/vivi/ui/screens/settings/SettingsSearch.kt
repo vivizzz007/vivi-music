@@ -112,6 +112,8 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.player_and_audio, null, "settings/player", R.drawable.earbud_case),
     SettingSearchItem(R.string.audio_quality, R.string.player_and_audio, "settings/player", R.drawable.earbud_case),
     SettingSearchItem(R.string.jiosaavn_settings, R.string.player_and_audio, "settings/player/jio", R.drawable.earbud_case),
+    SettingSearchItem(R.string.video_quality_settings, R.string.player_and_audio, "settings/player/video", R.drawable.earbud_case, "video streaming quality resolution"),
+    SettingSearchItem(R.string.enable_video_streaming, R.string.video_quality_settings, "settings/player/video", R.drawable.earbud_case, "video streaming mode"),
     SettingSearchItem(R.string.sponsorblock, R.string.player_and_audio, "settings/player/sponsorblock", R.drawable.earbud_case),
     SettingSearchItem(R.string.sponsorblock_skip_non_music, R.string.sponsorblock, "settings/player/sponsorblock", R.drawable.earbud_case),
     SettingSearchItem(R.string.sponsorblock_skip_sponsor, R.string.sponsorblock, "settings/player/sponsorblock", R.drawable.earbud_case),

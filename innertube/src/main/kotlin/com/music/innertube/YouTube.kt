@@ -78,6 +78,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -1580,6 +1583,51 @@ object YouTube {
 
     suspend fun player(videoId: String, playlistId: String? = null, client: YouTubeClient, signatureTimestamp: Int? = null, poToken: String? = null): Result<PlayerResponse> = runCatching {
         innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken).body<PlayerResponse>()
+    }
+
+    /** Looks up YouTube Music's authoritative Song ↔ Video counterpart via /next. */
+    suspend fun musicVideoCounterpart(videoId: String): Result<String?> = runCatching {
+        val response = innerTube.next(
+            client = WEB_REMIX,
+            videoId = videoId,
+            playlistId = "RDAMVM$videoId",
+            playlistSetVideoId = null,
+            index = null,
+            params = null,
+        ).body<JsonObject>()
+
+        fun findCounterpart(element: JsonElement): String? = when (element) {
+            is JsonObject -> {
+                val wrapper = element["playlistPanelVideoWrapperRenderer"] as? JsonObject
+                if (wrapper != null) {
+                    val primaryId = ((wrapper["primaryRenderer"] as? JsonObject)
+                        ?.get("playlistPanelVideoRenderer") as? JsonObject)
+                        ?.get("videoId")?.let { it as? JsonPrimitive }?.contentOrNull
+                    val counterparts = wrapper["counterpart"] as? JsonArray
+                    if (counterparts != null) {
+                        for (entry in counterparts) {
+                            val counterpartId = (((entry as? JsonObject)
+                                ?.get("counterpartRenderer") as? JsonObject)
+                                ?.get("playlistPanelVideoRenderer") as? JsonObject)
+                                ?.get("videoId")?.let { it as? JsonPrimitive }?.contentOrNull
+                            if (!counterpartId.isNullOrBlank()) {
+                                val targetId = when (videoId) {
+                                    primaryId -> counterpartId
+                                    counterpartId -> primaryId
+                                    else -> null
+                                }
+                                if (!targetId.isNullOrBlank() && targetId != videoId) return targetId
+                            }
+                        }
+                    }
+                }
+                element.values.firstNotNullOfOrNull(::findCounterpart)
+            }
+            is JsonArray -> element.firstNotNullOfOrNull(::findCounterpart)
+            else -> null
+        }
+
+        findCounterpart(response)
     }
 
 
