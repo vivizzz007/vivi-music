@@ -133,6 +133,10 @@
     <string name="max_motion_artwork_cache_size">Max Motion Artwork Cache Size</string>
     <string name="clear_motion_artwork_cache">Clear Motion Artwork Cache</string>
     <string name="clear_motion_artwork_cache_dialog">Are you sure you want to delete all cached Motion Artwork videos from internal storage?</string>
+    <string name="music_video_cache">Music video cache</string>
+    <string name="max_music_video_cache_size">Maximum music video cache size</string>
+    <string name="clear_music_video_cache">Clear music video cache</string>
+    <string name="clear_music_video_cache_dialog">Are you sure you want to clear all cached music videos?</string>
     <string name="show_album_canvas">Show Album Motion Artwork</string>
     <string name="show_album_canvas_desc">Display animated motion artwork in album</string>
     <string name="canvas_load_only_wifi">Load only on Wi-Fi</string>
@@ -207,7 +211,6 @@
     <string name="density_restart_message">The display density change will take effect after restarting the app. Do you want to restart now?</string>
     <string name="enable_wavy_slider">Enable wavy slider</string>
     <string name="wavy">Wavy</string>
-    <string name="expressive_wavy">Expressive Wavy</string>
     <string name="enable_swipe_thumbnail">Enable swipe to change song</string>
     <string name="swipe_song_to_add">Swipe song to the left to add it to the queue or to the right to play it next</string>
     <string name="swipe_song_to_remove">Swipe song to remove it from the playlist</string>
@@ -470,14 +473,13 @@
     <string name="lastfm_enable_scrobbling_desc">Send what you play to Last.fm</string>
     <string name="lastfm_now_playing">Send Now Playing</string>
     <string name="lastfm_now_playing_desc">Show your current song on Last.fm</string>
-    <string name="last_fm_send_likes">Send Likes/Unlikes</string>
-    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Unliked in vivimusic</string>
+    <string name="last_fm_send_likes">Send Likes/Dislikes</string>
+    <string name="last_fm_send_likes_description">Love/Unlove songs in Last.fm when they are Liked/Disliked in vivimusic</string>
     <string name="logging_in">Logging in…</string>
     <string name="view_listening_history">View listening history</string>
     <string name="lastfm_scrobbles_count">%1$s scrobbles</string>
 
     <string name="lastfm_open">Open</string>
-    <string name="lastfm_got_it">Got it</string>
 
     <string name="lastfm_about_title">About Last.fm</string>
     <string name="lastfm_about_subtitle">Scrobble what you listen to</string>
@@ -499,6 +501,20 @@
     <string name="lastfm_delay_percent_desc">How much of a song must play first</string>
     <string name="scrobble_delay_minutes">Scrobble delay minutes</string>
     <string name="lastfm_delay_time_desc">Longest wait before a song is scrobbled</string>
+
+    <string name="listenbrainz_integration">ListenBrainz</string>
+    <string name="listenbrainz_subtitle">Scrobble what you listen to with ListenBrainz</string>
+    <string name="listenbrainz_enable_scrobbling_desc">Send what you play to ListenBrainz</string>
+    <string name="listenbrainz_now_playing_desc">Show your current song on ListenBrainz</string>
+    <string name="listenbrainz_send_likes_desc">Love/Unlove songs in ListenBrainz when they are Liked/Disliked in vivimusic</string>
+    <string name="listenbrainz_user_token">User token</string>
+    <string name="listenbrainz_server_url">Server URL (optional)</string>
+    <string name="listenbrainz_server_url_desc">Leave blank for official ListenBrainz</string>
+    <string name="listenbrainz_login_info">Paste your ListenBrainz user token. Your token is only stored on this device.</string>
+    <string name="listenbrainz_get_token">Get user token</string>
+    <string name="listenbrainz_create_account">Create account</string>
+    <string name="listenbrainz_invalid_server_url">Invalid server URL (must start with http:// or https://)</string>
+    <string name="listenbrainz_connect_failed">Could not verify token. Check your token and server URL.</string>
     <string name="hide_video_songs">Hide video songs</string>
     <string name="hide_youtube_shorts">Hide YouTube Shorts</string>
 
@@ -536,6 +552,8 @@
     <string name="vivimusic_1">ViviMusic</string>
     <string name="apple_music_lyrics_blur">Apple Music Lyrics Blur</string>
     <string name="apple_music_lyrics_blur_desc">Apply blur to inactive lyrics lines for a premium focus effect</string>
+    <string name="apple_music_fit_image">Keep image intact</string>
+    <string name="apple_music_fit_image_desc">Fit the full image inside the display width without cropping the sides</string>
     <string name="lyrics_v2_fluid">Lyrics V2 (Fluid)</string>
     <string name="lyrics_animation_metro">MetroLyrics</string>
     <string name="lyrics_text_size">Lyrics text size</string>
@@ -822,6 +840,8 @@
     <!-- AI Lyrics Translation -->
     <string name="ai_lyrics_translation">AI Lyrics Translation</string>
     <string name="ai_lyrics_translation_desc">Translate lyrics into your preferred language using an AI provider or DeepL.</string>
+    <string name="ai_auto_translate_lyrics">Auto-translate lyrics</string>
+    <string name="ai_auto_translate_lyrics_desc">Automatically translate lyrics when switching songs</string>
     <string name="ai_translating_lyrics">Translating lyrics...</string>
     <string name="ai_lyrics_translated">Lyrics translated</string>
     <string name="ai_provider">Provider</string>
@@ -961,7 +981,7 @@
     <string name="discord_about_custom_desc">Turn on Advanced mode to change your status.</string>
     <string name="discord_about_risk_title">Use at your own risk</string>
     <string name="discord_about_risk_desc">Connecting your account this way may go against Discord’s terms of service.</string>
-    <string name="discord_got_it">Got it</string>
+    <string name="got_it">Got it</string>
     <string name="discord_activity_type">Activity type</string>
     <string name="discord_activity_playing">Playing</string>
     <string name="discord_activity_listening">Listening</string>
@@ -1029,6 +1049,7 @@
     <string name="version_title">Version</string>
 
     <string name="suggestions">Suggestions</string>
+    <string name="suggestion_country">Suggestions country</string>
     <string name="comments">Chat</string>
     <string name="comments_header">Comments</string>
     <string name="no_comments">No comments found</string>
@@ -1269,6 +1290,7 @@
     <string name="setup_permission_install_title">Install unknown apps</string>
     <string name="setup_permission_install_desc">So updates can install directly.</string>
     <string name="setup_privacy_title">Privacy &amp; Terms</string>
+    <string name="setup_btn_scroll_to_bottom">Scroll to bottom</string>
     <string name="setup_btn_agree_continue">Agree &amp; continue</string>
     <string name="setup_community_title">Join our community</string>
     <string name="setup_community_desc">Connect with us, discuss releases, get announcements, or explore the open source code.</string>
@@ -1319,6 +1341,15 @@
     <string name="enable_unison_desc">Crowdsourced community lyrics with voting &amp; confidence scores</string>
     <string name="enable_bini_lyrics">Bini Lyrics</string>
     <string name="enable_bini_lyrics_desc">Binimum/KPoe LyricsPlus (Apple Music, Spotify &amp; more — word-synced)</string>
+    <string name="enable_lyricsify">Lyricsify</string>
+    <string name="enable_lyricsify_desc">Enhanced &amp; synced LRC lyrics (requires verification)</string>
+    <string name="lyricsify_verify_title">Lyricsify Verification</string>
+    <string name="lyricsify_verify_desc">Lyricsify uses Cloudflare and hCaptcha verification. Complete both checks if prompted so your session cookies can be saved.</string>
+    <string name="lyricsify_verify_expired_desc">Your saved Lyricsify cookies have expired or are missing. Please verify again to keep using Lyricsify.</string>
+    <string name="lyricsify_verify_verified_desc">Verification cookies are saved and active. You only need to verify again if they expire.</string>
+    <string name="lyricsify_verify_action">Verify</string>
+    <string name="lyricsify_verify_success">Lyricsify verification saved</string>
+    <string name="lyricsify_verify_hint">Complete both Cloudflare and hCaptcha checks if prompted, then tap OK once Lyricsify search results appear.</string>
 
     <!-- Misc Settings & About -->
     <string name="enable_settings_dropdown">Enable Settings Dropdown</string>
@@ -1354,4 +1385,41 @@
     <string name="voice_search_no_match">Didn\'t catch that. Try again.</string>
     <string name="voice_search_permission_denied">Microphone permission is required for voice search</string>
     <string name="voice_search_not_available">Voice search is not available on this device</string>
+
+    <!-- Adaptive Network Streaming -->
+    <string name="adaptive_network_streaming">Adaptive network streaming</string>
+    <string name="adaptive_network_streaming_desc">Automatically tune buffering, prefetching, and Auto quality for slow or fast networks</string>
+
+    <!-- Update Preferences -->
+    <string name="update_preferences_title">Update preferences</string>
+    <string name="update_preferences_desc">Auto Update</string>
+    <string name="update_channel">Update channel</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_beta">Beta</string>
+    <string name="update_channel_beta_info">Stable releases are tested for everyday use. Beta releases give early access to new features, though they may contain bugs or unfinished changes.</string>
+    <string name="update_preferences_manual">Manual</string>
+    <string name="update_preferences_automatic">Automatic</string>
+
+    <!-- History Search -->
+    <string name="search_history_online">Search history online</string>
+    <string name="search_history_offline">Search history offline</string>
+
+    <!-- App Icon -->
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_default">Default</string>
+    <string name="app_icon_ios">iOS</string>
+    <string name="app_icon_xmas">Christmas</string>
+    <string name="app_icon_xmas_colour">Christmas Color</string>
+
+    <string name="hide_old_player_volume_slider">Hide volume slider</string>
+    <string name="hide_old_player_volume_slider_desc">Hide the volume slider in the Apple Music player</string>
+    <string name="convert_to_video">Convert to video</string>
+    <string name="convert_to_audio">Convert to audio</string>
+    <string name="video_quality_settings">Video mode</string>
+    <string name="enable_video_streaming">Video mode</string>
+    <string name="enable_video_streaming_desc">Video mode &amp; quality</string>
+    <string name="video_quality">Video quality</string>
+    <string name="video_streaming_disabled">Disabled</string>
+    <string name="video_quality_auto_desc">Adjusts automatically based on your network</string>
+    <string name="video_streaming_beta_info">Video streaming is in beta. Some tracks may fall back to the song stream or show unavailable if YouTube does not provide a matching video.</string>
 </resources>

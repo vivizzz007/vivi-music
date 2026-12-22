@@ -187,12 +187,7 @@ class InnerTube {
                         return when (this@InnerTube.ipVersion) {
                             IpVersion.IPV4 -> addresses.filter { it is Inet4Address }.ifEmpty { addresses }
                             IpVersion.IPV6 -> addresses.filter { it is Inet6Address }.ifEmpty { addresses }
-                            IpVersion.AUTO -> {
-                                // Prioritize IPv4 to fix prevalent home Wi-Fi IPv6 routing blackholes
-                                val ipv4 = addresses.filterIsInstance<Inet4Address>()
-                                val ipv6 = addresses.filterIsInstance<Inet6Address>()
-                                ipv4 + ipv6 
-                            }
+                            IpVersion.AUTO -> SmartDns.resolveAuto(hostname, addresses)
                         }
                     }
                 })
@@ -396,6 +391,7 @@ class InnerTube {
         params: String? = null,
         continuation: String? = null,
         setLogin: Boolean = false,
+        formData: BrowseBody.FormData? = null,
     ) = withRetry {
         httpClient.post("browse") {
             ytClient(client, setLogin = setLogin || useLoginForBrowse)
@@ -408,7 +404,8 @@ class InnerTube {
                     ),
                     browseId = browseId,
                     params = params,
-                    continuation = continuation
+                    continuation = continuation,
+                    formData = formData,
                 )
             )
         }

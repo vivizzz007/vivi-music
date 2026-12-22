@@ -233,7 +233,7 @@ fun AppleMiniPlayer(
                 .then(if (isTabletLandscape) Modifier.width(500.dp).align(Alignment.BottomCenter) else Modifier.fillMaxWidth().align(Alignment.BottomCenter))
                 .height(56.dp)
                 .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
-                .clip(RoundedCornerShape(8.dp)) // Apple rectangular shape with slightly rounded corners
+                .clip(CircleShape) // Apple Music pill curve matching floating navigation
                 .then(
                     if (isFrosted) {
                         val blurStyle = remember(backgroundColor) {
@@ -248,6 +248,7 @@ fun AppleMiniPlayer(
                         Modifier.background(color = backgroundColor)
                     }
                 )
+                .border(1.dp, outlineColor.copy(alpha = 0.3f), CircleShape)
         ) {
             // Background Layers
             if (!isFrosted) {
@@ -277,7 +278,7 @@ fun AppleMiniPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 // Rounded square thumbnail
                 Box(

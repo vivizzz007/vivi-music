@@ -5,6 +5,7 @@
 package com.music.innertube
 
 import com.music.innertube.models.AccountInfo
+import com.music.innertube.models.body.BrowseBody.FormData
 import com.music.innertube.models.YTItem
 import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.Artist
@@ -72,13 +73,20 @@ import com.music.innertube.pages.SearchSummary
 import com.music.innertube.pages.SearchSummaryPage
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.Proxy
+import java.util.Locale
 import kotlin.random.Random
 
 /**
@@ -1228,33 +1236,47 @@ object YouTube {
         )
     }
 
-    suspend fun getChartsPage(continuation: String? = null): Result<ChartsPage> = runCatching {
+    suspend fun getChartsPage(
+        continuation: String? = null,
+        countryCode: String? = null,
+        resolveAudioArt: Boolean = true,
+    ): Result<ChartsPage> = runCatching {
         val response = innerTube.browse(
             client = WEB_REMIX,
             browseId = "FEmusic_charts",
-            params = "ggMGCgQIgAQ%3D",
-            continuation = continuation
+            params = null,
+            continuation = continuation,
+            formData = countryCode?.takeIf { it.isNotBlank() }?.let {
+                FormData(selectedValues = listOf(it.uppercase()))
+            },
         ).body<BrowseResponse>()
 
         val sections = mutableListOf<ChartsPage.ChartSection>()
-    
+        val chartPlaylists = mutableListOf<Pair<String, String>>()
+
         response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
             ?.tabRenderer?.content?.sectionListRenderer?.contents?.forEach { content ->
-            
                 content.musicCarouselShelfRenderer?.let { renderer ->
                     val title = renderer.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()?.text
-                        ?: return@forEach
-                
+                        ?: return@let
+
                     val items = renderer.contents.mapNotNull { item ->
+                        item.musicTwoRowItemRenderer?.let { twoRow ->
+                            val bid = twoRow.navigationEndpoint.browseEndpoint?.browseId
+                            if (bid != null && bid.startsWith("VL")) {
+                                val itemTitle = twoRow.title.runs?.firstOrNull()?.text ?: title
+                                chartPlaylists.add(itemTitle to bid.removePrefix("VL"))
+                            }
+                        }
                         when {
-                            item.musicResponsiveListItemRenderer != null -> 
+                            item.musicResponsiveListItemRenderer != null ->
                                 convertToChartItem(item.musicResponsiveListItemRenderer)
-                            item.musicTwoRowItemRenderer != null -> 
+                            item.musicTwoRowItemRenderer != null ->
                                 convertMusicTwoRowItem(item.musicTwoRowItemRenderer)
                             else -> null
                         }
-                    }.filterNotNull()
-                
+                    }
+
                     if (items.isNotEmpty()) {
                         sections.add(
                             ChartsPage.ChartSection(
@@ -1265,17 +1287,33 @@ object YouTube {
                         )
                     }
                 }
-            
+
+                content.musicShelfRenderer?.let { renderer ->
+                    val title = renderer.title?.runs?.firstOrNull()?.text ?: "Charts"
+                    val items = renderer.contents?.mapNotNull { item ->
+                        item.musicResponsiveListItemRenderer?.let { convertToChartItem(it) }
+                    }.orEmpty()
+                    if (items.isNotEmpty()) {
+                        sections.add(
+                            ChartsPage.ChartSection(
+                                title = title,
+                                items = items,
+                                chartType = determineChartType(title)
+                            )
+                        )
+                    }
+                }
+
                 content.gridRenderer?.let { renderer ->
                     val title = renderer.header?.gridHeaderRenderer?.title?.runs?.firstOrNull()?.text
                         ?: return@let
-                
+
                     val items = renderer.items.mapNotNull { item ->
-                        item.musicTwoRowItemRenderer?.let { renderer ->
-                            convertMusicTwoRowItem(renderer)
+                        item.musicTwoRowItemRenderer?.let { twoRow ->
+                            convertMusicTwoRowItem(twoRow)
                         }
-                    }.filterNotNull()
-                
+                    }
+
                     if (items.isNotEmpty()) {
                         sections.add(
                             ChartsPage.ChartSection(
@@ -1288,10 +1326,65 @@ object YouTube {
                 }
             }
 
+        // FEmusic_charts returns chart playlists (e.g., "Top 100 Music Videos"); load the top playlist's songs for Suggestions.
+        if (continuation == null && sections.none { it.items.any { item -> item is SongItem } }) {
+            val selectedChart = chartPlaylists.firstOrNull { it.first.contains("Top 100", ignoreCase = true) }
+                ?: chartPlaylists.firstOrNull { it.first.contains("Top", ignoreCase = true) }
+                ?: chartPlaylists.firstOrNull()
+
+            selectedChart?.let { (chartTitle, playlistId) ->
+                val rawSongs = playlist(playlistId).getOrNull()?.songs.orEmpty()
+                if (rawSongs.isNotEmpty()) {
+                    val songs = if (resolveAudioArt) {
+                        resolveChartAudioArt(rawSongs)
+                    } else {
+                        rawSongs
+                    }
+                    sections.add(
+                        0,
+                        ChartsPage.ChartSection(
+                            title = chartTitle,
+                            items = songs,
+                            chartType = ChartsPage.ChartType.TOP
+                        )
+                    )
+                }
+            }
+        }
+
         ChartsPage(
             sections = sections,
             continuation = response.continuationContents?.sectionListContinuation?.continuations?.getContinuation()
         )
+    }
+
+    /**
+     * Resolves the top 50 chart songs to official ATV audio tracks so they use square album art.
+     */
+    suspend fun resolveChartAudioArt(rawSongs: List<SongItem>): List<SongItem> {
+        val resolvedTop = coroutineScope {
+            rawSongs.take(50).map { song ->
+                async {
+                    val query = "${song.title} ${song.artists.firstOrNull()?.name.orEmpty()}".trim()
+                    val match = search(query, SearchFilter.FILTER_SONG)
+                        .getOrNull()
+                        ?.items
+                        ?.filterIsInstance<SongItem>()
+                        ?.firstOrNull()
+                    if (match != null) {
+                        song.copy(
+                            id = match.id,
+                            thumbnail = match.thumbnail,
+                            album = match.album ?: song.album,
+                            explicit = song.explicit || match.explicit,
+                        )
+                    } else {
+                        song
+                    }
+                }
+            }.awaitAll()
+        }
+        return resolvedTop + rawSongs.drop(50)
     }
 
     private fun determineChartType(title: String): ChartsPage.ChartType {
@@ -1305,7 +1398,7 @@ object YouTube {
     private fun convertToChartItem(renderer: MusicResponsiveListItemRenderer): YTItem? {
         return try {
             when {
-                renderer.flexColumns.size >= 3 && renderer.playlistItemData?.videoId != null -> {
+                renderer.flexColumns.size >= 2 && renderer.playlistItemData?.videoId != null -> {
                     val firstColumn = renderer.flexColumns.getOrNull(0)
                         ?.musicResponsiveListItemFlexColumnRenderer
                         ?.text ?: return null
@@ -1390,6 +1483,7 @@ object YouTube {
                         } == true
                     )
                 }
+                renderer.isPlaylist -> RelatedPage.fromMusicTwoRowItemRenderer(renderer)
                 else -> null
             }
         } catch (e: Exception) {
@@ -1489,6 +1583,51 @@ object YouTube {
 
     suspend fun player(videoId: String, playlistId: String? = null, client: YouTubeClient, signatureTimestamp: Int? = null, poToken: String? = null): Result<PlayerResponse> = runCatching {
         innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken).body<PlayerResponse>()
+    }
+
+    /** Looks up YouTube Music's authoritative Song ↔ Video counterpart via /next. */
+    suspend fun musicVideoCounterpart(videoId: String): Result<String?> = runCatching {
+        val response = innerTube.next(
+            client = WEB_REMIX,
+            videoId = videoId,
+            playlistId = "RDAMVM$videoId",
+            playlistSetVideoId = null,
+            index = null,
+            params = null,
+        ).body<JsonObject>()
+
+        fun findCounterpart(element: JsonElement): String? = when (element) {
+            is JsonObject -> {
+                val wrapper = element["playlistPanelVideoWrapperRenderer"] as? JsonObject
+                if (wrapper != null) {
+                    val primaryId = ((wrapper["primaryRenderer"] as? JsonObject)
+                        ?.get("playlistPanelVideoRenderer") as? JsonObject)
+                        ?.get("videoId")?.let { it as? JsonPrimitive }?.contentOrNull
+                    val counterparts = wrapper["counterpart"] as? JsonArray
+                    if (counterparts != null) {
+                        for (entry in counterparts) {
+                            val counterpartId = (((entry as? JsonObject)
+                                ?.get("counterpartRenderer") as? JsonObject)
+                                ?.get("playlistPanelVideoRenderer") as? JsonObject)
+                                ?.get("videoId")?.let { it as? JsonPrimitive }?.contentOrNull
+                            if (!counterpartId.isNullOrBlank()) {
+                                val targetId = when (videoId) {
+                                    primaryId -> counterpartId
+                                    counterpartId -> primaryId
+                                    else -> null
+                                }
+                                if (!targetId.isNullOrBlank() && targetId != videoId) return targetId
+                            }
+                        }
+                    }
+                }
+                element.values.firstNotNullOfOrNull(::findCounterpart)
+            }
+            is JsonArray -> element.firstNotNullOfOrNull(::findCounterpart)
+            else -> null
+        }
+
+        findCounterpart(response)
     }
 
 

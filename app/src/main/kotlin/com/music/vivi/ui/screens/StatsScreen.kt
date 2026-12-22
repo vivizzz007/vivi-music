@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,7 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.music.innertube.models.WatchEndpoint
@@ -49,6 +52,8 @@ import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.ui.component.ChoiceChipsRow
+import com.music.vivi.ui.component.ExpressiveConnectedButtonGroup
+import com.music.vivi.ui.component.ExpressiveConnectedButtonItem
 import com.music.vivi.ui.component.HideOnScrollFAB
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.LocalAlbumsGrid
@@ -431,22 +436,31 @@ fun StatsScreen(
                 }
             },
             actions = {
-                IconButton(
-                    onClick = { navController.navigate("settings/listening_summary") }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.history),
-                        contentDescription = null,
-                    )
-                }
-                IconButton(
-                    onClick = { navController.navigate("wrapped") }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.sparks),
-                        contentDescription = null,
-                    )
-                }
+                ExpressiveConnectedButtonGroup(
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .width(88.dp),
+                    items = listOf(
+                        ExpressiveConnectedButtonItem(
+                            onClick = { navController.navigate("settings/listening_summary") },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.history),
+                                contentDescription = stringResource(R.string.listening_summary),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        ExpressiveConnectedButtonItem(
+                            onClick = { navController.navigate("wrapped") },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.sparks),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                    ),
+                )
             }
         )
     }

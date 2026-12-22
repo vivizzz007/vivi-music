@@ -25,6 +25,7 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import com.music.innertube.SmartDns
 import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
 import com.music.innertube.models.YouTubeLocale
@@ -36,6 +37,7 @@ import com.music.vivi.extensions.toEnum
 import com.music.vivi.extensions.toInetSocketAddress
 import com.music.vivi.utils.CrashHandler
 import com.music.vivi.utils.InnerTubeXPlayer
+import com.music.vivi.utils.applyAppIcon
 import com.music.vivi.utils.cipher.CipherDeobfuscator
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.normalizeDataSyncId
@@ -173,8 +175,14 @@ Configuration.Provider {
         }
 
         YouTube.useLoginForBrowse = settings[UseLoginForBrowse] ?: true
-        YouTube.ipVersion = settings[IpVersionKey]?.toEnum(defaultValue = IpVersion.IPV4) ?: IpVersion.IPV4
+        YouTube.ipVersion = settings[IpVersionKey]?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
+        if (YouTube.ipVersion == IpVersion.AUTO) {
+            SmartDns.prewarm("music.youtube.com")
+        }
         isDataSaverEnabled = settings[DataSaverKey] ?: false
+
+        val selectedAppIcon = settings[AppIconKey].toEnum(defaultValue = AppIcon.DEFAULT)
+        runCatching { applyAppIcon(this, selectedAppIcon) }
 
         val channel = NotificationChannel(
             "updates",
@@ -338,7 +346,7 @@ Configuration.Provider {
                 .map { it[IpVersionKey] }
                 .distinctUntilChanged()
                 .collect { ipVersion ->
-                    YouTube.ipVersion = ipVersion?.toEnum(defaultValue = IpVersion.IPV4) ?: IpVersion.IPV4
+                    YouTube.ipVersion = ipVersion?.toEnum(defaultValue = IpVersion.AUTO) ?: IpVersion.AUTO
                 }
         }
 

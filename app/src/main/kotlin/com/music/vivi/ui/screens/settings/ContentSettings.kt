@@ -5,22 +5,38 @@
 
 package com.music.vivi.ui.screens.settings
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -33,6 +49,7 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -41,7 +58,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -56,6 +75,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,6 +84,7 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.constants.AppLanguageKey
 import com.music.vivi.constants.ContentCountryKey
+import com.music.vivi.constants.SuggestionCountryKey
 import com.music.vivi.constants.ContentLanguageKey
 import com.music.vivi.constants.CountryCodeToName
 import com.music.vivi.constants.EnableBetterLyricsKey
@@ -77,7 +98,12 @@ import com.music.vivi.constants.EnableLrcCxKey
 import com.music.vivi.constants.EnableYouLyPlusKey
 import com.music.vivi.constants.EnablePaxsenixKey
 import com.music.vivi.constants.EnableUnisonKey
+import com.music.lyricsify.Lyricsify
 import com.music.vivi.constants.EnableBiniLyricsKey
+import com.music.vivi.constants.EnableLyricsifyKey
+import com.music.vivi.constants.LyricsifySessionKey
+import com.music.vivi.lyrics.LyricsifyLyricsProvider
+import com.music.vivi.lyrics.LyricsifySession
 import com.music.vivi.constants.EnableSpotifyLyricsKey
 import com.music.vivi.constants.SpotifySessionKey
 import com.music.vivi.constants.HideExplicitKey
@@ -104,6 +130,7 @@ import com.music.vivi.constants.TopSize
 import com.music.vivi.ui.component.EnumDialog
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
+import com.music.vivi.ui.component.VerificationDialog
 import com.music.vivi.ui.component.Material3SettingsItem
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.rememberEnumPreference
@@ -112,6 +139,7 @@ import androidx.compose.ui.text.font.FontWeight
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.music.innertube.models.IpVersion
 import com.music.vivi.constants.IpVersionKey
+import com.music.vivi.constants.AdaptiveNetworkStreamingKey
 
 import com.music.vivi.constants.LyricsPrioritizeSyncAccuracyKey
 import com.music.vivi.lyrics.LyricsProviderRegistry
@@ -128,6 +156,7 @@ import com.music.vivi.constants.DataSaverBackupArtistBgVideoKey
 import com.music.vivi.constants.DataSaverBackupAlbumCanvasKey
 import com.music.vivi.constants.CanvasThumbnailAnimationKey
 
+@SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContentSettings(
@@ -169,6 +198,7 @@ fun ContentSettings(
 
     val (contentLanguage, onContentLanguageChange) = rememberPreference(key = ContentLanguageKey, defaultValue = SYSTEM_DEFAULT)
     val (contentCountry, onContentCountryChange) = rememberPreference(key = ContentCountryKey, defaultValue = SYSTEM_DEFAULT)
+    val (suggestionCountry, onSuggestionCountryChange) = rememberPreference(key = SuggestionCountryKey, defaultValue = SYSTEM_DEFAULT)
     val (hideExplicit, onHideExplicitChange) = rememberPreference(key = HideExplicitKey, defaultValue = false)
     val (hideVideoSongs, onHideVideoSongsChange) = rememberPreference(key = HideVideoSongsKey, defaultValue = false)
 
@@ -194,6 +224,10 @@ fun ContentSettings(
     val (enablePaxsenix, onEnablePaxsenixChange) = rememberPreference(key = EnablePaxsenixKey, defaultValue = true)
     val (enableUnison, onEnableUnisonChange) = rememberPreference(key = EnableUnisonKey, defaultValue = true)
     val (enableBiniLyrics, onEnableBiniLyricsChange) = rememberPreference(key = EnableBiniLyricsKey, defaultValue = true)
+    val (enableLyricsify, onEnableLyricsifyChange) = rememberPreference(key = EnableLyricsifyKey, defaultValue = false)
+    val (lyricsifySessionJson, onLyricsifySessionJsonChange) = rememberPreference(key = LyricsifySessionKey, defaultValue = "")
+    val lyricsifySession = remember(lyricsifySessionJson) { LyricsifyLyricsProvider.parseSession(lyricsifySessionJson) }
+    val needsLyricsifyVerification = lyricsifySession.expired || lyricsifySession.cookie.isBlank()
     val (enableSpotifyLyrics, onEnableSpotifyLyricsChange) = rememberPreference(key = EnableSpotifyLyricsKey, defaultValue = false)
     val (spotifySessionJson, _) = rememberPreference(key = SpotifySessionKey, defaultValue = "")
     val isSpotifySignedIn = spotifySessionJson.isNotBlank()
@@ -212,6 +246,10 @@ fun ContentSettings(
     val (ipVersion, onIpVersionChange) = rememberEnumPreference(
         IpVersionKey,
         defaultValue = IpVersion.AUTO
+    )
+    val (adaptiveNetworkStreaming, onAdaptiveNetworkStreamingChange) = rememberPreference(
+        AdaptiveNetworkStreamingKey,
+        defaultValue = true
     )
     val (albumCanvasEnabled, onAlbumCanvasEnabledChange) = rememberPreference(key = AlbumCanvasEnabledKey, defaultValue = false)
 
@@ -380,6 +418,27 @@ fun ContentSettings(
         )
     }
 
+    var showSuggestionCountryDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    if (showSuggestionCountryDialog) {
+        EnumDialog(
+            onDismiss = { showSuggestionCountryDialog = false },
+            onSelect = {
+                onSuggestionCountryChange(it)
+                showSuggestionCountryDialog = false
+            },
+            title = stringResource(R.string.suggestion_country),
+            current = suggestionCountry,
+            values = (listOf(SYSTEM_DEFAULT) + CountryCodeToName.keys.toList()),
+            valueText = {
+                if (it == SYSTEM_DEFAULT) stringResource(R.string.system_default)
+                else CountryCodeToName.getOrElse(it) { stringResource(R.string.system_default) }
+            }
+        )
+    }
+
     var showAppLanguageDialog by rememberSaveable {
         mutableStateOf(false)
     }
@@ -401,11 +460,177 @@ fun ContentSettings(
     }
 
     var showProviderPriorityDialog by rememberSaveable { mutableStateOf(false) }
+    var showLyricsifyInfoDialog by rememberSaveable { mutableStateOf(false) }
+    var showLyricsifyVerifyDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Start: Lyricsify verification status dialog (Seal-style VerificationDialog)
+    if (showLyricsifyInfoDialog) {
+        val statusText = when {
+            needsLyricsifyVerification ->
+                stringResource(R.string.lyricsify_verify_expired_desc)
+            lyricsifySession.cookie.isNotBlank() ->
+                stringResource(R.string.lyricsify_verify_verified_desc)
+            else ->
+                stringResource(R.string.lyricsify_verify_desc)
+        }
+        VerificationDialog(
+            icon = painterResource(R.drawable.info),
+            iconTint = if (needsLyricsifyVerification) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            title = stringResource(R.string.lyricsify_verify_title),
+            text = statusText,
+            confirmText = stringResource(R.string.lyricsify_verify_action),
+            dismissText = stringResource(R.string.close),
+            onConfirm = {
+                showLyricsifyInfoDialog = false
+                showLyricsifyVerifyDialog = true
+            },
+            onDismiss = { showLyricsifyInfoDialog = false },
+        )
+    }
+    // End: Lyricsify verification status dialog
+
+    if (showLyricsifyVerifyDialog) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var webViewRef by remember { mutableStateOf<WebView?>(null) }
+        var verified by remember { mutableStateOf(false) }
+
+        fun saveSession(view: WebView, reason: String) {
+            if (verified) return
+            val cookieManager = CookieManager.getInstance()
+            val baseCookie = cookieManager.getCookie(Lyricsify.BASE_URL).orEmpty()
+            val pageCookie = view.url?.let { cookieManager.getCookie(it) }.orEmpty()
+            val cookie = if (pageCookie.length > baseCookie.length) pageCookie else baseCookie
+            val cookieKeys = cookie
+                .split(";")
+                .mapNotNull { it.trim().substringBefore("=", missingDelimiterValue = "").takeIf(String::isNotBlank) }
+                .joinToString(",")
+            timber.log.Timber.tag("Lyricsify").d(
+                "saveSession(%s) title='%s' url='%s' cookies=[%s]",
+                reason,
+                view.title.orEmpty(),
+                view.url.orEmpty(),
+                cookieKeys,
+            )
+            verified = true
+            cookieManager.flush()
+            onLyricsifySessionJsonChange(
+                LyricsifyLyricsProvider.encodeSession(
+                    LyricsifySession(
+                        cookie = cookie,
+                        userAgent = view.settings.userAgentString,
+                        expired = false,
+                    )
+                )
+            )
+            showLyricsifyVerifyDialog = false
+            Toast.makeText(
+                context,
+                context.getString(R.string.lyricsify_verify_success),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+
+        DisposableEffect(Unit) {
+            onDispose {
+                webViewRef?.stopLoading()
+                webViewRef?.loadUrl("about:blank")
+                webViewRef?.destroy()
+                webViewRef = null
+            }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { showLyricsifyVerifyDialog = false },
+            sheetState = sheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(540.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.lyricsify_verify_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { webViewRef?.let { saveSession(it, "manual") } },
+                        ) {
+                            Text(stringResource(android.R.string.ok))
+                        }
+                        androidx.compose.material3.IconButton(onClick = { showLyricsifyVerifyDialog = false }) {
+                            Icon(
+                                painter = painterResource(R.drawable.close),
+                                contentDescription = stringResource(R.string.close),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.lyricsify_verify_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    factory = { ctx ->
+                        val cookieManager = CookieManager.getInstance()
+                        cookieManager.setAcceptCookie(true)
+                        WebView(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.databaseEnabled = true
+                            settings.loadWithOverviewMode = true
+                            settings.useWideViewPort = true
+                            settings.setSupportZoom(true)
+                            settings.builtInZoomControls = true
+                            settings.displayZoomControls = false
+                            cookieManager.setAcceptThirdPartyCookies(this, true)
+                            webChromeClient = android.webkit.WebChromeClient()
+                            setOnTouchListener { v, event ->
+                                when (event.action) {
+                                    android.view.MotionEvent.ACTION_DOWN,
+                                    android.view.MotionEvent.ACTION_MOVE ->
+                                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                                    android.view.MotionEvent.ACTION_UP,
+                                    android.view.MotionEvent.ACTION_CANCEL ->
+                                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                                }
+                                false
+                            }
+                            webViewClient = WebViewClient()
+                            loadUrl(Lyricsify.VERIFY_URL)
+                            webViewRef = this
+                        }
+                    },
+                )
+            }
+        }
+    }
 
     if (showProviderPriorityDialog) {
         val defaultOrder = LyricsProviderRegistry.getDefaultProviderOrder()
         // User-toggleable provider names
-        val userToggleable = setOf("YouTubeMusic", "YouLyPlus", "Paxsenix", "BetterLyrics", "BetterLyricsPortato", "LrcLib", "LrcRed", "LrcCx", "Kugou", "Unison", "BiniLyrics", "Spotify", "Genius")
+        val userToggleable = setOf("YouTubeMusic", "YouLyPlus", "Paxsenix", "BetterLyrics", "BetterLyricsPortato", "LrcLib", "LrcRed", "LrcCx", "Kugou", "Unison", "BiniLyrics", "Lyricsify", "Spotify", "Genius")
         val enabledProviders = setOfNotNull(
             "YouTubeMusic".takeIf { enableYouTubeLyrics },
             "LrcLib".takeIf { enableLrclib },
@@ -418,6 +643,7 @@ fun ContentSettings(
             "Paxsenix".takeIf { enablePaxsenix },
             "Unison".takeIf { enableUnison },
             "BiniLyrics".takeIf { enableBiniLyrics },
+            "Lyricsify".takeIf { enableLyricsify },
             "Spotify".takeIf { enableSpotifyLyrics },
             "Genius".takeIf { enableGenius },
         )
@@ -637,8 +863,8 @@ fun ContentSettings(
 
     Column(
         Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
     ) {
         ExpressiveSettingGroup(
@@ -667,6 +893,18 @@ fun ContentSettings(
                         )
                     },
                     onClick = { showContentCountryDialog = true }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.globe_search),
+                    title = { Text(stringResource(R.string.suggestion_country)) },
+                    searchKey = R.string.suggestion_country,
+                    description = {
+                        Text(
+                            if (suggestionCountry == SYSTEM_DEFAULT) stringResource(R.string.system_default)
+                            else CountryCodeToName.getOrElse(suggestionCountry) { stringResource(R.string.system_default) }
+                        )
+                    },
+                    onClick = { showSuggestionCountryDialog = true }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.explicit),
@@ -933,6 +1171,30 @@ fun ContentSettings(
                     },
                     onClick = { showIpVersionDialog = true }
                 ))
+                add(
+                    Material3SettingsItem(
+                        icon = painterResource(R.drawable.network_node),
+                        title = { Text(stringResource(R.string.adaptive_network_streaming)) },
+                        description = { Text(stringResource(R.string.adaptive_network_streaming_desc)) },
+                        searchKey = R.string.adaptive_network_streaming,
+                        trailingContent = {
+                            Switch(
+                                checked = adaptiveNetworkStreaming,
+                                onCheckedChange = onAdaptiveNetworkStreamingChange,
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (adaptiveNetworkStreaming) R.drawable.check else R.drawable.close
+                                        ),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        },
+                        onClick = { onAdaptiveNetworkStreamingChange(!adaptiveNetworkStreaming) }
+                    )
+                )
                 add(
                     Material3SettingsItem(
                         icon = painterResource(R.drawable.wifi_proxy),
@@ -1226,6 +1488,67 @@ fun ContentSettings(
                         )
                     },
                     onClick = { onEnableBiniLyricsChange(!enableBiniLyrics) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.enable_lyricsify)) },
+                    searchKey = R.string.enable_lyricsify,
+                    description = { Text(stringResource(R.string.enable_lyricsify_desc)) },
+                    trailingContent = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            androidx.compose.material3.IconButton(
+                                onClick = { showLyricsifyInfoDialog = true },
+                            ) {
+                                Box {
+                                    Icon(
+                                        painter = painterResource(R.drawable.info),
+                                        contentDescription = stringResource(R.string.lyricsify_verify_title),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    if (needsLyricsifyVerification) {
+                                        val dotTransition = rememberInfiniteTransition(label = "lyricsifyDot")
+                                        val dotAlpha by dotTransition.animateFloat(
+                                            initialValue = 0.25f,
+                                            targetValue = 1f,
+                                            animationSpec = infiniteRepeatable(
+                                                animation = tween(durationMillis = 700),
+                                                repeatMode = RepeatMode.Reverse,
+                                            ),
+                                            label = "lyricsifyDotAlpha",
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = 2.dp, y = (-2).dp)
+                                                .size(8.dp)
+                                                .alpha(dotAlpha)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    shape = CircleShape,
+                                                ),
+                                        )
+                                    }
+                                }
+                            }
+                            Switch(
+                                checked = enableLyricsify,
+                                onCheckedChange = onEnableLyricsifyChange,
+                                thumbContent = {
+                                    Icon(
+                                        painter = painterResource(
+                                            id = if (enableLyricsify) R.drawable.check else R.drawable.close
+                                        ),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        }
+                    },
+                    onClick = { onEnableLyricsifyChange(!enableLyricsify) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.lyrics),

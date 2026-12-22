@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -45,7 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.music.vivi.constants.NavigationBarAnimationSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.pow
@@ -116,7 +114,7 @@ fun BottomSheet(
         }
 
         // main content
-        if (!state.isCollapsed) {
+        if (!state.isCollapsed && !state.isDismissed) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -137,8 +135,7 @@ fun BottomSheet(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = { if (isExpandable) state.expandSoft() },
-                    ).fillMaxWidth()
-                    .height(state.collapsedBound),
+                    ).fillMaxWidth(),
                 content = collapsedContent,
             )
         }
@@ -328,11 +325,19 @@ fun rememberBottomSheetState(
         mutableIntStateOf(initialAnchor)
     }
     val animatable = remember {
-        Animatable(0.dp, Dp.VectorConverter)
+        val initialValue = when (previousAnchor) {
+            expandedAnchor -> expandedBound
+            collapsedAnchor -> collapsedBound
+            dismissedAnchor -> dismissedBound
+            else -> error("Unknown BottomSheet anchor")
+        }
+        Animatable(initialValue, Dp.VectorConverter).apply {
+            updateBounds(dismissedBound.coerceAtMost(expandedBound), expandedBound)
+        }
     }
 
     return remember(dismissedBound, expandedBound, collapsedBound, coroutineScope) {
-        val initialValue = when (previousAnchor) {
+        val targetValue = when (previousAnchor) {
             expandedAnchor -> expandedBound
             collapsedAnchor -> collapsedBound
             dismissedAnchor -> dismissedBound
@@ -340,8 +345,10 @@ fun rememberBottomSheetState(
         }
 
         animatable.updateBounds(dismissedBound.coerceAtMost(expandedBound), expandedBound)
-        coroutineScope.launch {
-            animatable.animateTo(initialValue, NavigationBarAnimationSpec)
+        if (animatable.value != targetValue) {
+            coroutineScope.launch {
+                animatable.snapTo(targetValue)
+            }
         }
 
         BottomSheetState(

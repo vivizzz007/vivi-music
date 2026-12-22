@@ -345,6 +345,7 @@ fun Thumbnail(
     val queueTitle by playerConnection.queueTitle.collectAsState()
     val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
+    val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsState()
 
     // Preferences - computed once
     // Disable swipe for Listen Together guests
@@ -368,7 +369,7 @@ fun Thumbnail(
     // Calculate media items data - memoized
     val mediaItemsData by remember(
         playerConnection.player.currentMediaItemIndex,
-        playerConnection.player.shuffleModeEnabled,
+        shuffleModeEnabled,
         swipeThumbnail,
         mediaMetadata
     ) {
@@ -948,9 +949,10 @@ private fun ThumbnailItem(
  * Placeholder shown when thumbnail is hidden.
  */
 @Composable
-private fun HiddenThumbnailPlaceholder(
+internal fun HiddenThumbnailPlaceholder(
     textBackgroundColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 120.dp
 ) {
     Box(
         modifier = modifier
@@ -962,7 +964,7 @@ private fun HiddenThumbnailPlaceholder(
             painter = painterResource(R.drawable.vivi_music_small_icon),
             contentDescription = stringResource(R.string.hide_player_thumbnail),
             tint = textBackgroundColor.copy(alpha = 0.7f),
-            modifier = Modifier.size(120.dp)
+            modifier = Modifier.size(iconSize)
         )
     }
 }

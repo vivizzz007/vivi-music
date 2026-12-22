@@ -50,6 +50,7 @@ import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.MaxImageCacheSizeKey
 import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
+import com.music.vivi.constants.MaxMusicVideoCacheSizeKey
 import com.music.vivi.constants.MaxSongCacheSizeKey
 import com.music.vivi.constants.MaxSpotifyCanvasCacheSizeKey
 import com.music.vivi.extensions.tryOrNull
@@ -101,9 +102,15 @@ fun StorageSettings(
         key = MaxMotionArtworkCacheSizeKey,
         defaultValue = 512
     )
+    val (maxMusicVideoCacheSize, onMaxMusicVideoCacheSizeChange) = rememberPreference(
+        key = MaxMusicVideoCacheSizeKey,
+        defaultValue = -1
+    )
+    val musicVideoCacheString = stringResource(R.string.music_video_cache).lowercase()
     
     val spotifyCanvasCache = LocalPlayerConnection.current?.service?.spotifyCanvasCache
     val motionArtworkCache = LocalPlayerConnection.current?.service?.motionArtworkCache
+    val musicVideoCache = LocalPlayerConnection.current?.service?.musicVideoCache
 
     var clearDownloads by remember { mutableStateOf(false) }
     var clearCacheDialog by remember { mutableStateOf(false) }
@@ -177,6 +184,15 @@ fun StorageSettings(
             }
         }
     }
+    LaunchedEffect(maxMusicVideoCacheSize) {
+        if (maxMusicVideoCacheSize == 0 && musicVideoCache != null) {
+            coroutineScope.launch(Dispatchers.IO) {
+                musicVideoCache.keys.forEach { key ->
+                    musicVideoCache.removeResource(key)
+                }
+            }
+        }
+    }
 
     LaunchedEffect(imageDiskCache) {
         while (isActive) {
@@ -196,6 +212,9 @@ fun StorageSettings(
     var motionArtworkCacheSize by remember {
         mutableLongStateOf(tryOrNull { motionArtworkCache?.cacheSpace } ?: 0L)
     }
+    var musicVideoCacheSize by remember {
+        mutableLongStateOf(tryOrNull { musicVideoCache?.cacheSpace } ?: 0L)
+    }
 
     LaunchedEffect(downloadCache) {
         while (isActive) {
@@ -203,6 +222,7 @@ fun StorageSettings(
             downloadCacheSize = tryOrNull { downloadCache.cacheSpace } ?: 0
             spotifyCanvasCacheSize = tryOrNull { spotifyCanvasCache?.cacheSpace } ?: 0
             motionArtworkCacheSize = tryOrNull { motionArtworkCache?.cacheSpace } ?: 0
+            musicVideoCacheSize = tryOrNull { musicVideoCache?.cacheSpace } ?: 0
         }
     }
 
@@ -226,6 +246,7 @@ fun StorageSettings(
     }
     var clearSpotifyCanvasCacheDialog by remember { mutableStateOf(false) }
     var clearMotionArtworkCacheDialog by remember { mutableStateOf(false) }
+    var clearMusicVideoCacheDialog by remember { mutableStateOf(false) }
 
     if (clearCacheDialog) {
         ActionPromptDialog(
@@ -283,6 +304,24 @@ fun StorageSettings(
             onCancel = { clearMotionArtworkCacheDialog = false },
             content = {
                 Text(text = stringResource(R.string.clear_motion_artwork_cache_dialog))
+            }
+        )
+    }
+    if (clearMusicVideoCacheDialog) {
+        ActionPromptDialog(
+            title = stringResource(R.string.clear_music_video_cache),
+            onDismiss = { clearMusicVideoCacheDialog = false },
+            onConfirm = {
+                coroutineScope.launch(Dispatchers.IO) {
+                    musicVideoCache?.keys?.forEach { key ->
+                        musicVideoCache.removeResource(key)
+                    }
+                }
+                clearMusicVideoCacheDialog = false
+            },
+            onCancel = { clearMusicVideoCacheDialog = false },
+            content = {
+                Text(text = stringResource(R.string.clear_music_video_cache_dialog))
             }
         )
     }
@@ -361,12 +400,12 @@ fun StorageSettings(
 
     Column(
         Modifier
+            .verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                 )
             )
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         Spacer(
@@ -575,6 +614,75 @@ fun StorageSettings(
                     title = { Text(stringResource(R.string.clear_motion_artwork_cache)) },
                     searchKey = R.string.clear_motion_artwork_cache,
                     onClick = { clearMotionArtworkCacheDialog = true }
+                )
+            )
+        )
+
+        ExpressiveSettingGroup(
+            title = stringResource(R.string.music_video_cache),
+            items = listOf(
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.cached),
+                    title = { Text(stringResource(R.string.max_music_video_cache_size)) },
+                    searchKey = R.string.max_music_video_cache_size,
+                    description = {
+                        val musicVideoCacheValues = remember { listOf(0, 512, 1024, 2048, 4096, 8192, -1) }
+                        Column {
+                            Text(
+                                text = when (maxMusicVideoCacheSize) {
+                                    0 -> stringResource(R.string.disable)
+                                    -1 -> stringResource(R.string.unlimited)
+                                    else -> formatFileSize(maxMusicVideoCacheSize * 1024 * 1024L)
+                                }
+                            )
+                            Slider(
+                                value = musicVideoCacheValues.indexOf(maxMusicVideoCacheSize).coerceAtLeast(0).toFloat(),
+                                onValueChange = {
+                                    val newValue = musicVideoCacheValues[it.roundToInt()]
+                                    val newLimitInBytes = if (newValue == -1) {
+                                        Long.MAX_VALUE
+                                    } else {
+                                        newValue * 1024 * 1024L
+                                    }
+                                    if (newLimitInBytes < musicVideoCacheSize) {
+                                        cacheUsage = musicVideoCacheSize
+                                        cacheType = musicVideoCacheString
+                                        onConfirmAction = { onMaxMusicVideoCacheSizeChange(newValue) }
+                                        showCacheWarningDialog = true
+                                    } else {
+                                        onMaxMusicVideoCacheSizeChange(newValue)
+                                    }
+                                },
+                                steps = musicVideoCacheValues.size - 2,
+                                valueRange = 0f..(musicVideoCacheValues.size - 1).toFloat()
+                            )
+                            val musicVideoCacheProgress = if (maxMusicVideoCacheSize > 0) {
+                                (musicVideoCacheSize.toFloat() / (maxMusicVideoCacheSize * 1024 * 1024L)).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            LinearProgressIndicator(
+                                progress = { musicVideoCacheProgress },
+                                modifier = Modifier.fillMaxWidth(),
+                                strokeCap = StrokeCap.Round
+                            )
+                            Spacer(modifier = Modifier.padding(2.dp))
+                            Text(
+                                text = if (maxMusicVideoCacheSize == -1) {
+                                    formatFileSize(musicVideoCacheSize)
+                                } else {
+                                    "${formatFileSize(musicVideoCacheSize)} / ${formatFileSize(maxMusicVideoCacheSize * 1024 * 1024L)}"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.clear_all),
+                    title = { Text(stringResource(R.string.clear_music_video_cache)) },
+                    searchKey = R.string.clear_music_video_cache,
+                    onClick = { clearMusicVideoCacheDialog = true }
                 )
             )
         )

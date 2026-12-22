@@ -45,8 +45,11 @@ import com.music.vivi.constants.AudioTrackPlaybackParamsKey
 import com.music.vivi.constants.AudioQuality
 import com.music.vivi.constants.AudioQualityKey
 import com.music.vivi.constants.EnableSaavnStreamingKey
+import com.music.vivi.constants.EnableVideoStreamingKey
 import com.music.vivi.constants.SaavnAudioQuality
 import com.music.vivi.constants.SaavnAudioQualityKey
+import com.music.vivi.constants.VideoQuality
+import com.music.vivi.constants.VideoQualityKey
 import com.music.vivi.constants.AutoDownloadOnLikeKey
 import com.music.vivi.constants.CrossfadeCurve
 import com.music.vivi.constants.CrossfadeCurveKey
@@ -222,9 +225,17 @@ fun PlayerSettings(
         SaavnAudioQualityKey,
         defaultValue = SaavnAudioQuality.QUALITY_320
     )
+    val (videoStreamingEnabled, _) = rememberPreference(
+        EnableVideoStreamingKey,
+        defaultValue = true
+    )
+    val (videoQuality, _) = rememberEnumPreference(
+        VideoQualityKey,
+        defaultValue = VideoQuality.AUTO
+    )
     val (sponsorBlockEnabled, _) = rememberPreference(
         EnableSponsorBlockKey,
-        defaultValue = true
+        defaultValue = false
     )
     val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) = rememberPreference(
         CanvasThumbnailAnimationKey,
@@ -276,12 +287,12 @@ fun PlayerSettings(
 
     Column(
         Modifier
+            .verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 LocalPlayerAwareWindowInsets.current.only(
                     WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
                 )
             )
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         var showCrossfadeBetaDialog by remember { mutableStateOf(false) }
@@ -364,6 +375,22 @@ fun PlayerSettings(
                         )
                     },
                     onClick = { navController.navigate("settings/player/jio") }
+                ))
+                // Video quality settings navigation
+                add(Material3SettingsItem(
+                    icon = painterResource(R.drawable.slow_motion_video),
+                    title = { Text(stringResource(R.string.video_quality_settings)) },
+                    searchKey = R.string.video_quality_settings,
+                    description = {
+                        Text(
+                            if (videoStreamingEnabled) {
+                                videoQuality.label
+                            } else {
+                                stringResource(R.string.video_streaming_disabled)
+                            }
+                        )
+                    },
+                    onClick = { navController.navigate("settings/player/video") }
                 ))
                 // SponsorBlock settings navigation
                 add(Material3SettingsItem(

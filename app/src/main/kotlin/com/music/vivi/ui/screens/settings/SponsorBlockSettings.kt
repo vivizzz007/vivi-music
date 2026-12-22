@@ -58,7 +58,7 @@ fun SponsorBlockSettings(
 ) {
     val (sponsorBlockEnabled, onSponsorBlockEnabledChange) = rememberPreference(
         EnableSponsorBlockKey,
-        defaultValue = true
+        defaultValue = false
     )
     val (skipNonMusic, onSkipNonMusicChange) = rememberPreference(
         SponsorBlockSkipNonMusicKey,
@@ -91,8 +91,8 @@ fun SponsorBlockSettings(
 
     Column(
         Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp)
     ) {
         Text(

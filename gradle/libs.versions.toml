@@ -1,7 +1,7 @@
 [versions]
 vico = "3.1.0-alpha.3"
 androidGradlePlugin = "9.1.1"
-kotlin = "2.3.10"
+kotlin = "2.4.21"
 compose = "1.11.4"
 lifecycle = "2.10.0"
 material3 = "1.5.0-alpha27"
@@ -12,8 +12,9 @@ mediarouter = "1.8.1"
 castFramework = "22.2.0"
 room = "2.8.4"
 hilt = "2.60.1"
-ktor = "3.4.0"
-ksp = "2.3.6"
+ktor = "3.6.2"
+okhttp = "5.5.1"
+ksp = "2.3.14"
 coil = "3.3.0"
 ucrop = "2.2.11"
 guava = "33.5.0-android"
@@ -36,8 +37,7 @@ protobufPlugin = "0.9.6"
 smoothCorner = "v1.0.0"
 work = "2.12.0"
 coreSplashscreen = "1.2.0"
-innertubex = "v0.11.6"
-expressivelab = "v1.0.0"
+tubex = "v1.0.1-beta.1"
 haze = "2.1.0"
 
 [libraries]
@@ -107,6 +107,7 @@ ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negoti
 vico-compose-m3 = { group = "com.patrykandpatrick.vico", name = "compose-m3", version.ref = "vico" }
 ktor-client-encoding = { module = "io.ktor:ktor-client-encoding", version.ref = "ktor" }
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 desugaring = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugaring" }
 
@@ -123,8 +124,7 @@ protobuf-kotlin-lite = { module = "com.google.protobuf:protobuf-kotlin-lite", ve
 smoothCorner = { module = "com.github.racra:smooth-corner-rect-android-compose", version.ref = "smoothCorner" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
-innertubex = { module = "com.github.MetrolistGroup.innertubex:innertubex-android", version.ref = "innertubex" }
-expressivelab = { module = "com.github.mohdamaan1:JustForPixel-ExpressiveLab", version.ref = "expressivelab" }
+tubex = { module = "com.github.ViviMusicGroup:tubex", version.ref = "tubex" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 

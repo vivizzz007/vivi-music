@@ -50,15 +50,15 @@ fun RandomizeGridItem(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(ThumbnailCornerRadius))
+            .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         // Die Dots (5-pattern)
         val dotColor = MaterialTheme.colorScheme.onSecondaryContainer
-        val dotSize = 14.dp
-        val padding = 24.dp
+        val dotSize = 12.dp
+        val padding = 22.dp
 
         // Using a single Center alignment and offsetting FROM center ensures they
         // collapse TO center correctly.

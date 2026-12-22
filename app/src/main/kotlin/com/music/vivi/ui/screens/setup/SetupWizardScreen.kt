@@ -53,7 +53,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -62,7 +61,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -73,7 +71,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +86,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -480,7 +478,7 @@ fun SetupWizardScreen(
                                 Spacer(Modifier.height(24.dp))
 
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     FilledTonalButton(
@@ -488,22 +486,26 @@ fun SetupWizardScreen(
                                             selectedLanguage = language
                                             showLanguage = true
                                         },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.primary
+                                        ),
                                         shapes = ButtonDefaults.shapes(
                                             shape = RoundedCornerShape(
-                                                topStart = 26.dp,
-                                                bottomStart = 26.dp,
-                                                topEnd = 6.dp,
-                                                bottomEnd = 6.dp
+                                                topStart = 20.dp,
+                                                bottomStart = 20.dp,
+                                                topEnd = 4.dp,
+                                                bottomEnd = 4.dp
                                             ),
                                             pressedShape = RoundedCornerShape(
-                                                topStart = 18.dp,
-                                                bottomStart = 18.dp,
+                                                topStart = 12.dp,
+                                                bottomStart = 12.dp,
                                                 topEnd = 4.dp,
                                                 bottomEnd = 4.dp
                                             )
                                         ),
-                                        modifier = Modifier.height(52.dp),
-                                        contentPadding = PaddingValues(horizontal = 18.dp)
+                                        modifier = Modifier.height(48.dp),
+                                        contentPadding = PaddingValues(horizontal = 16.dp)
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.globe),
@@ -517,55 +519,75 @@ fun SetupWizardScreen(
                                             selectedLanguage = language
                                             showLanguage = true
                                         },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.onSurface
+                                        ),
                                         shapes = ButtonDefaults.shapes(
                                             shape = RoundedCornerShape(
-                                                topStart = 6.dp,
-                                                bottomStart = 6.dp,
-                                                topEnd = 26.dp,
-                                                bottomEnd = 26.dp
+                                                topStart = 4.dp,
+                                                bottomStart = 4.dp,
+                                                topEnd = 20.dp,
+                                                bottomEnd = 20.dp
                                             ),
                                             pressedShape = RoundedCornerShape(
                                                 topStart = 4.dp,
                                                 bottomStart = 4.dp,
-                                                topEnd = 18.dp,
-                                                bottomEnd = 18.dp
+                                                topEnd = 12.dp,
+                                                bottomEnd = 12.dp
                                             )
                                         ),
-                                        modifier = Modifier.height(52.dp),
-                                        contentPadding = PaddingValues(horizontal = 20.dp)
+                                        modifier = Modifier.height(48.dp),
+                                        contentPadding = PaddingValues(horizontal = 18.dp)
                                     ) {
                                         Text(
                                             text = currentLanguageName,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = GoogleSansFlex
                                         )
                                     }
                                 }
 
-                                Spacer(Modifier.height(24.dp))
+                                Spacer(Modifier.height(16.dp))
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer
+                                        shape = RoundedCornerShape(
+                                            topStart = 20.dp,
+                                            bottomStart = 20.dp,
+                                            topEnd = 4.dp,
+                                            bottomEnd = 4.dp
+                                        ),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
                                     ) {
                                         Text(
                                             text = editionLabel,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = GoogleSansFlex,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(
+                                            topStart = 4.dp,
+                                            bottomStart = 4.dp,
+                                            topEnd = 20.dp,
+                                            bottomEnd = 20.dp
+                                        ),
                                         color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
                                             text = "By Vividh P Ashokan",
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = GoogleSansFlex,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     }
@@ -573,36 +595,43 @@ fun SetupWizardScreen(
 
                                 Spacer(Modifier.height(24.dp))
 
-                                Button(
-                                    onClick = { currentStep = 1 },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(96.dp),
-                                    shapes = ButtonDefaults.shapes(
-                                        shape = RoundedCornerShape(48.dp),
-                                        pressedShape = RoundedCornerShape(24.dp)
-                                    ),
-                                    contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.setup_btn_get_started),
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = GoogleSansFlex,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .clip(MaterialShapes.Cookie9Sided.toShape())
-                                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                    FilledTonalButton(
+                                        onClick = { currentStep = 1 },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(56.dp),
+                                        shapes = ButtonDefaults.shapes(
+                                            shape = RoundedCornerShape(28.dp),
+                                            pressedShape = RoundedCornerShape(16.dp)
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 24.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.setup_btn_get_started),
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = GoogleSansFlex,
+                                            maxLines = 1
                                         )
+                                    }
+                                    Button(
+                                        onClick = { currentStep = 1 },
+                                        modifier = Modifier.size(56.dp),
+                                        shapes = ButtonDefaults.shapes(
+                                            shape = RoundedCornerShape(20.dp),
+                                            pressedShape = RoundedCornerShape(14.dp)
+                                        ),
+                                        contentPadding = PaddingValues(0.dp)
+                                    ) {
                                         Icon(
                                             painter = painterResource(R.drawable.arrow_forward),
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(30.dp)
+                                            modifier = Modifier.size(24.dp)
                                         )
                                     }
                                 }
@@ -800,36 +829,43 @@ fun SetupWizardScreen(
                         }
 
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { currentStep = 2 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.continue_action),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlex,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                FilledTonalButton(
+                                    onClick = { currentStep = 2 },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(28.dp),
+                                        pressedShape = RoundedCornerShape(16.dp)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 24.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.continue_action),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = GoogleSansFlex,
+                                        maxLines = 1
                                     )
+                                }
+                                Button(
+                                    onClick = { currentStep = 2 },
+                                    modifier = Modifier.size(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(20.dp),
+                                        pressedShape = RoundedCornerShape(14.dp)
+                                    ),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
                                     Icon(
                                         painter = painterResource(R.drawable.arrow_forward),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
                             }
@@ -1089,47 +1125,66 @@ fun SetupWizardScreen(
                         }
 
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { currentStep = 3 },
-                                enabled = hasScrolledToBottom,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
+                            val arrowRotation by animateFloatAsState(
+                                targetValue = if (hasScrolledToBottom) 0f else 90f,
+                                label = "PrivacyArrowRotation"
+                            )
+                            val onPrivacyAction: () -> Unit = {
+                                if (hasScrolledToBottom) {
+                                    currentStep = 3
+                                } else {
+                                    scope.launch {
+                                        privacyScrollState.animateScrollTo(privacyScrollState.maxValue)
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.setup_btn_agree_continue),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlex,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(
-                                                if (hasScrolledToBottom) {
-                                                    MaterialTheme.colorScheme.primaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                                }
-                                            )
+                                FilledTonalButton(
+                                    onClick = onPrivacyAction,
+                                    enabled = privacyText != null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(28.dp),
+                                        pressedShape = RoundedCornerShape(16.dp)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 24.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (hasScrolledToBottom) {
+                                                R.string.setup_btn_agree_continue
+                                            } else {
+                                                R.string.setup_btn_scroll_to_bottom
+                                            }
+                                        ),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = GoogleSansFlex,
+                                        maxLines = 1
                                     )
+                                }
+                                Button(
+                                    onClick = onPrivacyAction,
+                                    enabled = privacyText != null,
+                                    modifier = Modifier.size(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(20.dp),
+                                        pressedShape = RoundedCornerShape(14.dp)
+                                    ),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
                                     Icon(
                                         painter = painterResource(R.drawable.arrow_forward),
                                         contentDescription = null,
-                                        tint = if (hasScrolledToBottom) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                                        },
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .rotate(arrowRotation)
                                     )
                                 }
                             }
@@ -1239,36 +1294,43 @@ fun SetupWizardScreen(
                         }
 
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { currentStep = 4 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(96.dp),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = RoundedCornerShape(48.dp),
-                                    pressedShape = RoundedCornerShape(24.dp)
-                                ),
-                                contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.continue_action),
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = GoogleSansFlex,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                FilledTonalButton(
+                                    onClick = { currentStep = 4 },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(28.dp),
+                                        pressedShape = RoundedCornerShape(16.dp)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 24.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.continue_action),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = GoogleSansFlex,
+                                        maxLines = 1
                                     )
+                                }
+                                Button(
+                                    onClick = { currentStep = 4 },
+                                    modifier = Modifier.size(56.dp),
+                                    shapes = ButtonDefaults.shapes(
+                                        shape = RoundedCornerShape(20.dp),
+                                        pressedShape = RoundedCornerShape(14.dp)
+                                    ),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
                                     Icon(
                                         painter = painterResource(R.drawable.arrow_forward),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
                             }
@@ -1366,36 +1428,43 @@ fun SetupWizardScreen(
                     }
 
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = onFinished,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(96.dp),
-                            shapes = ButtonDefaults.shapes(
-                                shape = RoundedCornerShape(48.dp),
-                                pressedShape = RoundedCornerShape(24.dp)
-                            ),
-                            contentPadding = PaddingValues(start = 36.dp, end = 16.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.setup_btn_start_listening),
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = GoogleSansFlex,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                            FilledTonalButton(
+                                onClick = onFinished,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp),
+                                shapes = ButtonDefaults.shapes(
+                                    shape = RoundedCornerShape(28.dp),
+                                    pressedShape = RoundedCornerShape(16.dp)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 24.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.setup_btn_start_listening),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = GoogleSansFlex,
+                                    maxLines = 1
                                 )
+                            }
+                            Button(
+                                onClick = onFinished,
+                                modifier = Modifier.size(56.dp),
+                                shapes = ButtonDefaults.shapes(
+                                    shape = RoundedCornerShape(20.dp),
+                                    pressedShape = RoundedCornerShape(14.dp)
+                                ),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
                                 Icon(
                                     painter = painterResource(R.drawable.arrow_forward),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }

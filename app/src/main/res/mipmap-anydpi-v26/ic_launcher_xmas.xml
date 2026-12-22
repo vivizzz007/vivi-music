@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_xmas_background" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/appicon_xmas"
+            android:inset="16.7%" />
+    </foreground>
+</adaptive-icon>
+

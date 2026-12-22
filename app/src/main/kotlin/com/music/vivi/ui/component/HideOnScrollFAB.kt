@@ -7,6 +7,8 @@ package com.music.vivi.ui.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
@@ -14,13 +16,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +38,7 @@ import com.music.vivi.LocalPlayerAwareWindowInsets
 import com.music.vivi.R
 import com.music.vivi.ui.utils.isScrollingUp
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
@@ -45,14 +49,19 @@ fun BoxScope.HideOnScrollFAB(
 ) {
     AnimatedVisibility(
         visible = visible && lazyListState.isScrollingUp(),
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it },
+        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier =
         Modifier
             .align(Alignment.BottomEnd)
-            .windowInsetsPadding(
+            // Use .padding(...asPaddingValues()) instead of .windowInsetsPadding so Scaffold's
+            // consumed systemBars bottom inset is not subtracted above MiniPlayer.
+            .padding(
                 LocalPlayerAwareWindowInsets.current
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    .asPaddingValues(),
             ),
     ) {
         Column(
@@ -86,6 +95,7 @@ fun BoxScope.HideOnScrollFAB(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
@@ -96,14 +106,17 @@ fun BoxScope.HideOnScrollFAB(
 ) {
     AnimatedVisibility(
         visible = visible && lazyListState.isScrollingUp(),
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it },
+        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier =
         Modifier
             .align(Alignment.BottomEnd)
-            .windowInsetsPadding(
+            .padding(
                 LocalPlayerAwareWindowInsets.current
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    .asPaddingValues(),
             ),
     ) {
         Column(
@@ -137,6 +150,7 @@ fun BoxScope.HideOnScrollFAB(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.HideOnScrollFAB(
     visible: Boolean = true,
@@ -147,14 +161,17 @@ fun BoxScope.HideOnScrollFAB(
 ) {
     AnimatedVisibility(
         visible = visible && scrollState.isScrollingUp(),
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it },
+        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         modifier =
         Modifier
             .align(Alignment.BottomEnd)
-            .windowInsetsPadding(
+            .padding(
                 LocalPlayerAwareWindowInsets.current
-                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    .asPaddingValues(),
             ),
     ) {
         Column(

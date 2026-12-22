@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
@@ -41,8 +41,9 @@ class ListeningSummaryViewModel @Inject constructor(
 
     val weekOffset = MutableStateFlow(0)
 
-    private fun dayStartMs(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Long =
-        date.atStartOfDay(zone).toInstant().toEpochMilli()
+    // Event.timestamp is LocalDateTime.now() stored via Converters as UTC epoch millis
+    private fun dayStartMs(date: LocalDate): Long =
+        date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
     private fun weekStartMs(offset: Int): Long {
         val monday = LocalDate.now()
@@ -98,7 +99,7 @@ class ListeningSummaryViewModel @Inject constructor(
     fun goToNextWeek() { if (weekOffset.value > 0) weekOffset.value-- }
     fun isCurrentWeek(): Boolean = weekOffset.value == 0
     fun setWeekFromEpoch(epochMilli: Long) {
-        val selectedDate = Instant.ofEpochMilli(epochMilli).atZone(ZoneId.systemDefault()).toLocalDate()
+        val selectedDate = Instant.ofEpochMilli(epochMilli).atZone(ZoneOffset.UTC).toLocalDate()
         val currentMonday = LocalDate.now().with(DayOfWeek.MONDAY)
         val selectedMonday = selectedDate.with(DayOfWeek.MONDAY)
         val weeksDiff = ChronoUnit.WEEKS.between(selectedMonday, currentMonday).toInt()

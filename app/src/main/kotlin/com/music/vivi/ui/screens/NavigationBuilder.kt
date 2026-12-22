@@ -53,13 +53,12 @@ import com.music.vivi.ui.screens.settings.DarkMode
 import com.music.vivi.ui.screens.settings.DiscordLoginScreen
 import com.music.vivi.ui.screens.settings.PlayerSettings
 import com.music.vivi.ui.screens.settings.JioSettings
+import com.music.vivi.ui.screens.settings.VideoSettings
 import com.music.vivi.ui.screens.settings.SponsorBlockSettings
 import com.music.vivi.ui.screens.settings.PrivacySettings
 import com.music.vivi.ui.screens.settings.RomanizationSettings
 import com.music.vivi.ui.screens.settings.SettingsScreen
 import com.music.vivi.ui.screens.settings.AccountSettingsScreen
-import com.music.vivi.ui.screens.ListeningSummaryScreen
-import com.music.vivi.ui.screens.DetailedListeningHistoryScreen
 import com.music.vivi.ui.screens.settings.RepairScreen
 import com.music.vivi.ui.screens.settings.StorageSettings
 import com.music.vivi.ui.screens.settings.ThemeSettings
@@ -67,10 +66,12 @@ import com.music.vivi.ui.screens.settings.AiSettings
 import com.music.vivi.ui.screens.settings.integrations.DiscordSettings
 import com.music.vivi.ui.screens.settings.integrations.IntegrationScreen
 import com.music.vivi.ui.screens.settings.integrations.LastFMSettings
+import com.music.vivi.ui.screens.settings.integrations.ListenBrainzSettings
 import com.music.vivi.ui.screens.settings.integrations.ListenTogetherSettings
 import com.music.vivi.ui.screens.recognition.RecognitionScreen
 import com.music.vivi.ui.screens.recognition.RecognitionHistoryScreen
 import com.music.vivi.ui.screens.settings.UpdateSettings
+import com.music.vivi.ui.screens.settings.UpdatePreferenceSetting
 import com.music.vivi.ui.screens.settings.NotificationPermission
 import com.music.vivi.ui.screens.wrapped.WrappedScreen
 import com.music.vivi.vivimusic.updater.UpdateScreen
@@ -345,6 +346,10 @@ fun NavGraphBuilder.navigationBuilder(
        UpdateSettings(navController, scrollBehavior)
     }
 
+    composable("settings/update/preferences") {
+        UpdatePreferenceSetting(navController, scrollBehavior)
+    }
+
     composable("settings/update/notification_permission") {
         NotificationPermission(navController, scrollBehavior)
     }
@@ -403,6 +408,10 @@ fun NavGraphBuilder.navigationBuilder(
         JioSettings(navController, scrollBehavior)
     }
 
+    composable("settings/player/video") {
+        VideoSettings(navController, scrollBehavior)
+    }
+
     composable("settings/player/sponsorblock") {
         SponsorBlockSettings(navController, scrollBehavior)
     }
@@ -447,6 +456,10 @@ fun NavGraphBuilder.navigationBuilder(
 
     composable("settings/integrations/lastfm") {
         LastFMSettings(navController, scrollBehavior)
+    }
+
+    composable("settings/integrations/listenbrainz") {
+        ListenBrainzSettings(navController, scrollBehavior)
     }
 
     composable("settings/integrations/spotify") {

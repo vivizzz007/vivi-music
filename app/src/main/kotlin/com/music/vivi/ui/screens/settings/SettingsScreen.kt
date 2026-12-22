@@ -54,7 +54,6 @@ import com.music.vivi.constants.InnerTubeCookieKey
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.ExpressiveSettingGroup
 import com.music.vivi.ui.component.Material3SettingsItem
-import com.music.vivi.ui.screens.Screens
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.viewmodels.HomeViewModel
@@ -111,8 +110,8 @@ fun SettingsScreen(
 
     Column(
         Modifier
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .verticalScroll(rememberScrollState())
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -273,7 +272,7 @@ fun SettingsScreen(
             items = buildList {
                 add(
                     Material3SettingsItem(
-                        icon = painterResource(R.drawable.palette),
+                        icon = painterResource(R.drawable.rounded_mobile_layout_24),
                         title = { Text(stringResource(R.string.appearance)) },
                         description = { Text(stringResource(R.string.setting_appearance_desc)) },
                         onClick = { navController.navigate("settings/appearance") }
@@ -292,7 +291,7 @@ fun SettingsScreen(
                         icon = painterResource(R.drawable.group),
                         title = { Text(stringResource(R.string.listen_together)) },
                         description = { Text(stringResource(R.string.setting_listen_together_desc)) },
-                        onClick = { navController.navigate(Screens.ListenTogether.route) }
+                        onClick = { navController.navigate("listen_together_from_topbar") }
                     )
                 )
                 add(

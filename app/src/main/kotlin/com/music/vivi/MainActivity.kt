@@ -22,6 +22,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -94,6 +95,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -181,6 +183,7 @@ import com.music.vivi.constants.FloatingNavBarKey
 import com.music.vivi.constants.FrostedBarsKey
 import com.music.vivi.constants.FrostedMiniPlayerKey
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -228,7 +231,9 @@ import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.reportException
 import com.music.vivi.utils.setAppLocale
 import com.music.vivi.viewmodels.HistoryViewModel
+import com.music.vivi.viewmodels.ChartsViewModel
 import com.music.vivi.viewmodels.HomeViewModel
+import com.music.vivi.viewmodels.NewReleaseViewModel
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -732,23 +737,26 @@ class MainActivity : ComponentActivity() {
 
                 val navController = rememberNavController()
                 val homeViewModel: HomeViewModel = hiltViewModel()
-                // Pre-warm HistoryViewModel at Activity scope so history data loads
-                // in background immediately — zero lag when user taps the history icon
+                // Pre-warm HistoryViewModel and ChartsViewModel at Activity scope so data loads
+                // in background immediately — zero lag when user opens History or Search
                 hiltViewModel<HistoryViewModel>()
+                hiltViewModel<ChartsViewModel>()
+                hiltViewModel<NewReleaseViewModel>()
                 val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
 
-                val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
-                val navigationItems = remember(listenTogetherInTopBar) { 
+                val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
+                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
+                val (listenTogetherInTopBarPref) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
+                val listenTogetherInTopBar = listenTogetherInTopBarPref && !floatingNav
+                val navigationItems = remember(listenTogetherInTopBar) {
                     if (listenTogetherInTopBar) {
                         Screens.MainScreens.filter { it != Screens.ListenTogether }
                     } else {
                         Screens.MainScreens
                     }
                 }
-                val (slimNav) = rememberPreference(SlimNavBarKey, defaultValue = false)
-                val (floatingNav) = rememberPreference(FloatingNavBarKey, defaultValue = false)
                 val (frostedNavBar) = rememberPreference(FrostedBarsKey, defaultValue = true)
                 val (frostedMiniPlayer) = rememberPreference(FrostedMiniPlayerKey, defaultValue = false)
                 val (useNewMiniPlayerDesign) = rememberPreference(UseNewMiniPlayerDesignKey, defaultValue = true)
@@ -805,15 +813,26 @@ class MainActivity : ComponentActivity() {
                     navigationItems.map { it.route }.toSet()
                 }
 
-                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes) {
-                    currentRoute == null ||
-                        navigationItemRoutes.contains(currentRoute) ||
-                        currentRoute!!.startsWith("search/")
-                }
-
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
 
-                val showRail = isLandscape && !inSearchScreen
+                val shouldShowNavigationBar = remember(currentRoute, navigationItemRoutes, isLandscape) {
+                    (currentRoute == null ||
+                        navigationItemRoutes.contains(currentRoute) ||
+                        currentRoute!!.startsWith("search/")) &&
+                        !(isLandscape && inSearchScreen)
+                }
+
+                val hideRailRoutes = currentRoute?.let { route ->
+                    route.startsWith("album/") ||
+                        route.startsWith("artist/") ||
+                        route.startsWith("online_playlist/") ||
+                        route.startsWith("local_playlist/") ||
+                        route.startsWith("auto_playlist/") ||
+                        route.startsWith("cache_playlist/") ||
+                        route.startsWith("top_playlist/")
+                } == true
+
+                val showRail = isLandscape && !hideRailRoutes
                 val navHazeState = if ((frostedNavBar && !isLandscape) || frostedMiniPlayer) rememberHazeState() else null
                 val barsHazeState = if (frostedNavBar && !isLandscape) navHazeState else null
 
@@ -845,18 +864,26 @@ class MainActivity : ComponentActivity() {
                     expandedBound = maxHeight,
                 )
 
+                val miniPlayerBottomGap =
+                    if (!playerBottomSheetState.isDismissed && (useNewMiniPlayerDesign || useAppleMiniPlayer)) {
+                        MiniPlayerBottomSpacing
+                    } else {
+                        0.dp
+                    }
                 val playerAwareWindowInsets = remember(
                     bottomInset,
+                    navPadding,
                     shouldShowNavigationBar,
                     playerBottomSheetState.isDismissed,
                     showRail,
-                    extraSnackbarHeight
+                    extraSnackbarHeight,
+                    miniPlayerBottomGap
                 ) {
                     var bottom = bottomInset
                     if (shouldShowNavigationBar && !showRail) {
-                        bottom += NavigationBarHeight
+                        bottom += navPadding
                     }
-                    bottom += extraSnackbarHeight
+                    bottom += extraSnackbarHeight + miniPlayerBottomGap
                     if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
                     windowsInsets
                         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -880,10 +907,10 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(navBackStackEntry) {
                     if (inSearchScreen) {
                         val searchQuery = withContext(Dispatchers.IO) {
-                            val rawQuery = navBackStackEntry?.arguments?.getString("query")!!
+                            val rawQuery = navBackStackEntry?.arguments?.getString("query").orEmpty()
                             try {
                                 URLDecoder.decode(rawQuery, "UTF-8")
-                            } catch (e: IllegalArgumentException) {
+                            } catch (_: Exception) {
                                 rawQuery
                             }
                         }
@@ -1048,7 +1075,7 @@ class MainActivity : ComponentActivity() {
                                 Row {
                                     TopAppBar(
                                         navigationIcon = {
-                                            Box(modifier = Modifier.padding(start = 12.dp)) {
+                                            Box(modifier = Modifier.padding(start = 16.dp)) {
                                                 Image(
                                                     painter = painterResource(R.drawable.icon),
                                                     contentDescription = null,
@@ -1206,6 +1233,55 @@ class MainActivity : ComponentActivity() {
 
                             if (!showRail && currentRoute != "wrapped" && currentRoute != "update" && currentRoute != "listen_together/chat") {
                                 Box {
+                                    // start: floating nav frosted blur backdrop
+                                    if (floatingNav && barsHazeState != null) {
+                                        val backdropBlurRadius = remember(density) { with(density) { 60f.toDp() } }
+                                        val rampEndFraction = remember(bottomInset) {
+                                            (78f / (bottomInset.value + 78f)).coerceIn(0.4f, 1f)
+                                        }
+                                        val backdropBlurStyle = remember(backdropBlurRadius, rampEndFraction) {
+                                            HazeBlurStyle {
+                                                blurRadius(backdropBlurRadius)
+                                                backgroundColor(Color.Transparent)
+                                                progressive(
+                                                    HazeProgressive.verticalGradient(
+                                                        startIntensity = 0f,
+                                                        endIntensity = 1f,
+                                                        easing = Easing { fraction -> (fraction / rampEndFraction).coerceIn(0f, 1f) }
+                                                    )
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .fillMaxWidth()
+                                                .height(bottomInset + 78.dp)
+                                                .graphicsLayer {
+                                                    val navBarHeightPx = navigationBarHeight.toPx()
+                                                    val totalHeightPx = navBarTotalHeight.toPx()
+
+                                                    translationY = if (navBarHeightPx == 0f) {
+                                                        totalHeightPx
+                                                    } else {
+                                                        val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                                        val slideOffset = totalHeightPx * progress
+                                                        val hideOffset = totalHeightPx * (1 - navBarHeightPx / NavigationBarHeight.toPx())
+                                                        slideOffset + hideOffset
+                                                    }
+                                                }
+                                                .hazeBlur(input = HazeInput.Sources(barsHazeState), style = backdropBlurStyle)
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        0f to Color.Transparent,
+                                                        rampEndFraction to baseBg.copy(alpha = 0.65f),
+                                                        1f to baseBg.copy(alpha = 0.65f)
+                                                    )
+                                                )
+                                        )
+                                    }
+                                    // end: floating nav frosted blur backdrop
+
                                     BottomSheetPlayer(
                                         state = playerBottomSheetState,
                                         navController = navController,
@@ -1270,7 +1346,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                     )
 
-                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav
+                                    val showBottomInsetBlur = barsHazeState != null && isThreeButtonNav && !floatingNav
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1281,7 +1357,7 @@ class MainActivity : ComponentActivity() {
                                                 val progress = playerBottomSheetState.progress
                                                 alpha = if (showBottomInsetBlur) {
                                                     if (progress > 0f || (shouldShowNavigationBar && !floatingNav)) 0f else 1f
-                                                } else if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar) || floatingNav || frostedNavBar) {
+                                                } else if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed)) || floatingNav || frostedNavBar) {
                                                     0f
                                                 } else {
                                                     1f
@@ -1323,7 +1399,7 @@ class MainActivity : ComponentActivity() {
                                         // Use graphicsLayer for background color changes
                                         .graphicsLayer {
                                             val progress = playerBottomSheetState.progress
-                                            alpha = if (progress > 0f || (useNewMiniPlayerDesign && !shouldShowNavigationBar)) 0f else 1f
+                                            alpha = if (progress > 0f || (!shouldShowNavigationBar && (useNewMiniPlayerDesign || useAppleMiniPlayer || playerBottomSheetState.isDismissed))) 0f else 1f
                                         }
                                         .background(baseBg)
                                 )

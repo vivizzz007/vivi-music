@@ -206,6 +206,7 @@ import com.music.vivi.constants.LyricsTextPositionKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.OpenRouterApiKey
+import com.music.vivi.constants.AutoTranslateLyricsKey
 import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
@@ -327,11 +328,13 @@ fun Lyrics(
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
     val aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
-    val openRouterModel by rememberPreference(OpenRouterModelKey, "google/gemini-2.5-flash-lite")
+    val openRouterModel by rememberPreference(OpenRouterModelKey, "qwen/qwen3.7-flash")
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
+    val autoTranslateLyrics by rememberPreference(AutoTranslateLyricsKey, defaultValue = false)
+    var lastAutoTranslatedSongId by rememberSaveable { mutableStateOf<String?>(null) }
     
     val scope = rememberCoroutineScope()
 
@@ -433,8 +436,8 @@ fun Lyrics(
         }
     }
     
-    // Load translations from database on initial display
-    LaunchedEffect(lines, lyricsEntity, translateLanguage, translateMode, translateLyricsEnabled) {
+    // Load translations from database on initial display, and auto-translate new songs if enabled
+    LaunchedEffect(lines, lyricsEntity, translateLanguage, translateMode, translateLyricsEnabled, autoTranslateLyrics) {
         if (!translateLyricsEnabled) {
             if (LyricsTranslationHelper.hasActiveTranslations.value) {
                 LyricsTranslationHelper.triggerClearTranslations()
@@ -446,6 +449,29 @@ fun Lyrics(
                 targetLanguage = translateLanguage,
                 mode = translateMode
             )
+            if (autoTranslateLyrics && showLyrics && !LyricsTranslationHelper.hasActiveTranslations.value) {
+                val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
+                val songId = currentSong?.id.orEmpty()
+                if (effectiveApiKey.isNotBlank() && songId.isNotBlank() && songId != lastAutoTranslatedSongId) {
+                    lastAutoTranslatedSongId = songId
+                    LyricsTranslationHelper.translateLyrics(
+                        lyrics = lines,
+                        targetLanguage = translateLanguage,
+                        apiKey = openRouterApiKey,
+                        baseUrl = openRouterBaseUrl,
+                        model = openRouterModel,
+                        mode = translateMode,
+                        scope = scope,
+                        context = context,
+                        provider = aiProvider,
+                        deeplApiKey = deeplApiKey,
+                        deeplFormality = deeplFormality,
+                        useStreaming = true,
+                        songId = songId,
+                        database = database
+                    )
+                }
+            }
         }
     }
     

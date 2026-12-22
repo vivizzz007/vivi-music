@@ -6,10 +6,12 @@
 package com.music.vivi.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,6 +46,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -75,6 +80,8 @@ import com.music.vivi.models.toMediaMetadata
 import com.music.vivi.playback.queues.ListQueue
 import com.music.vivi.playback.queues.YouTubeQueue
 import com.music.vivi.ui.component.ChipsRow
+import com.music.vivi.ui.component.ExpressiveConnectedButtonGroup
+import com.music.vivi.ui.component.ExpressiveConnectedButtonItem
 import com.music.vivi.ui.component.HideOnScrollFAB
 import com.music.vivi.ui.component.IconButton
 import com.music.vivi.ui.component.LocalMenuState
@@ -432,7 +439,13 @@ fun HistoryScreen(
                     onValueChange = { query = it },
                     placeholder = {
                         Text(
-                            text = stringResource(R.string.search_history),
+                            text = stringResource(
+                                if (historySource == HistorySource.REMOTE && isLoggedIn) {
+                                    R.string.search_history_online
+                                } else {
+                                    R.string.search_history_offline
+                                }
+                            ),
                             style = MaterialTheme.typography.bodyLarge
                         )
                     },
@@ -478,8 +491,9 @@ fun HistoryScreen(
                         }
                     },
                     trailingIcon = {
-                        androidx.compose.foundation.layout.Row(
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 6.dp),
                         ) {
                             if (query.text.isNotEmpty()) {
                                 IconButton(onClick = { query = TextFieldValue("") }) {
@@ -489,20 +503,68 @@ fun HistoryScreen(
                                     )
                                 }
                             }
-                            IconButton(onClick = {
-                                val newSource = if (historySource == HistorySource.LOCAL) HistorySource.REMOTE else HistorySource.LOCAL
-                                viewModel.historySource.value = newSource
-                                if (newSource == HistorySource.REMOTE) {
-                                    viewModel.fetchRemoteHistory()
-                                }
-                            }) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (historySource == HistorySource.LOCAL) R.drawable.cloud_off_listentogether else R.drawable.globe_search
-                                    ),
-                                    contentDescription = null
-                                )
-                            }
+                            ExpressiveConnectedButtonGroup(
+                                modifier = Modifier.width(88.dp),
+                                accentLast = false,
+                                items = listOf(
+                                    ExpressiveConnectedButtonItem(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.historySource.value = HistorySource.LOCAL
+                                        },
+                                        containerColor = if (historySource != HistorySource.REMOTE || !isLoggedIn) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        contentColor = if (historySource != HistorySource.REMOTE || !isLoggedIn) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        border = if (historySource != HistorySource.REMOTE || !isLoggedIn) {
+                                            null
+                                        } else {
+                                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.cloud_off_listentogether),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    ExpressiveConnectedButtonItem(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.historySource.value = HistorySource.REMOTE
+                                            viewModel.fetchRemoteHistory()
+                                        },
+                                        enabled = isLoggedIn,
+                                        containerColor = if (historySource == HistorySource.REMOTE && isLoggedIn) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        contentColor = when {
+                                            historySource == HistorySource.REMOTE && isLoggedIn -> MaterialTheme.colorScheme.onPrimary
+                                            isLoggedIn -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                        },
+                                        border = when {
+                                            historySource == HistorySource.REMOTE && isLoggedIn -> null
+                                            isLoggedIn -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                                            else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.38f))
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.globe_search),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                ),
+                            )
                         }
                     }
                 )

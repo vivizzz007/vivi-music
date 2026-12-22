@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.music.vivi.R
-import com.music.vivi.ui.screens.Screens
 
 internal var pendingSettingHighlightRes: Int? by mutableStateOf(null)
 
@@ -27,8 +26,9 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     // Update & Account
     SettingSearchItem(R.string.system_update, null, "settings/update", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.repair_mode_title, R.string.system_update, "settings/repair", R.drawable.system_update_uptodate),
-    SettingSearchItem(R.string.auto_update_check, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
-    SettingSearchItem(R.string.beta_updates, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.update_preferences_title, R.string.system_update, "settings/update/preferences", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.auto_update_check, R.string.update_preferences_title, "settings/update/preferences", R.drawable.system_update_uptodate),
+    SettingSearchItem(R.string.beta_updates, R.string.update_preferences_title, "settings/update/preferences", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.notification_settings, R.string.system_update, "settings/update/notification_permission", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.clear_downloaded_updates, R.string.system_update, "settings/update", R.drawable.system_update_uptodate),
     SettingSearchItem(R.string.changelog, R.string.system_update, "settings/changelog", R.drawable.system_update_uptodate),
@@ -51,6 +51,9 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.enable_scrobbling, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
     SettingSearchItem(R.string.lastfm_now_playing, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
     SettingSearchItem(R.string.last_fm_send_likes, R.string.lastfm_integration, "settings/integrations/lastfm", R.drawable.google),
+    SettingSearchItem(R.string.listenbrainz_integration, R.string.integrations, "settings/integrations/listenbrainz", R.drawable.google, "listenbrainz scrobble"),
+    SettingSearchItem(R.string.enable_scrobbling, R.string.listenbrainz_integration, "settings/integrations/listenbrainz", R.drawable.google),
+    SettingSearchItem(R.string.lastfm_now_playing, R.string.listenbrainz_integration, "settings/integrations/listenbrainz", R.drawable.google),
     SettingSearchItem(R.string.spotify, R.string.integrations, "settings/integrations/spotify", R.drawable.google),
 
     // Appearance
@@ -69,6 +72,7 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.frosted_miniplayer, R.string.appearance, "settings/appearance", R.drawable.palette, "blur"),
     SettingSearchItem(R.string.player_design, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.player_background_style, R.string.appearance, "settings/appearance", R.drawable.palette),
+    SettingSearchItem(R.string.hide_old_player_volume_slider, R.string.appearance, "settings/appearance", R.drawable.palette, "volume slider apple music classic old player"),
     SettingSearchItem(R.string.hide_player_thumbnail, R.string.appearance, "settings/appearance", R.drawable.palette),
     SettingSearchItem(R.string.hide_player_status_bar, R.string.appearance, "settings/appearance", R.drawable.palette, "topbar system bar"),
     SettingSearchItem(R.string.show_player_thumbnail_shadow, R.string.appearance, "settings/appearance", R.drawable.palette),
@@ -108,6 +112,8 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.player_and_audio, null, "settings/player", R.drawable.earbud_case),
     SettingSearchItem(R.string.audio_quality, R.string.player_and_audio, "settings/player", R.drawable.earbud_case),
     SettingSearchItem(R.string.jiosaavn_settings, R.string.player_and_audio, "settings/player/jio", R.drawable.earbud_case),
+    SettingSearchItem(R.string.video_quality_settings, R.string.player_and_audio, "settings/player/video", R.drawable.earbud_case, "video streaming quality resolution"),
+    SettingSearchItem(R.string.enable_video_streaming, R.string.video_quality_settings, "settings/player/video", R.drawable.earbud_case, "video streaming mode"),
     SettingSearchItem(R.string.sponsorblock, R.string.player_and_audio, "settings/player/sponsorblock", R.drawable.earbud_case),
     SettingSearchItem(R.string.sponsorblock_skip_non_music, R.string.sponsorblock, "settings/player/sponsorblock", R.drawable.earbud_case),
     SettingSearchItem(R.string.sponsorblock_skip_sponsor, R.string.sponsorblock, "settings/player/sponsorblock", R.drawable.earbud_case),
@@ -153,14 +159,14 @@ internal val settingsSearchItems: List<SettingSearchItem> = listOf(
     SettingSearchItem(R.string.keep_screen_on_when_player_is_expanded, R.string.player_and_audio, "settings/player", R.drawable.earbud_case),
 
     // Listen Together
-    SettingSearchItem(R.string.listen_together, null, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
-    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, Screens.ListenTogether.route, R.drawable.group),
+    SettingSearchItem(R.string.listen_together, null, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_username, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_server_url, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_blocked_users, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_auto_approval, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_sync_volume, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_smart_resync, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
+    SettingSearchItem(R.string.listen_together_view_logs, R.string.listen_together, "listen_together_from_topbar", R.drawable.group),
 
     // Content
     SettingSearchItem(R.string.content, null, "settings/content", R.drawable.language),

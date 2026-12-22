@@ -47,6 +47,9 @@ import com.music.vivi.utils.rememberPreference
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import com.music.vivi.utils.listItemShape
+import com.music.vivi.ui.component.ExpressiveConnectedButtonGroup
+import com.music.vivi.ui.component.ExpressiveConnectedButtonItem
+import com.music.vivi.ui.component.connectedButtonShape
 import com.music.vivi.viewmodels.AccountSettingsViewModel
 import com.music.vivi.utils.SyncStatus
 import com.music.vivi.viewmodels.HomeViewModel
@@ -102,89 +105,78 @@ fun SettingsDropdownMenu(
             .width(280.dp) // Ensures consistent wide size inspired by Chrome menus
             .background(MaterialTheme.colorScheme.surface),
     ) {
-        // --- 0. Chrome-like Top Icons Row with Circular Backgrounds ---
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val iconButtonModifier = Modifier.size(40.dp)
-            val iconButtonColors = IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
-
-            IconButton(
-                onClick = { 
-                    gitHubViewModel.toggleStar(context) {
-                        uriHandler.openUri("https://github.com/vivizzz007/vivi-music")
-                    }
-                }, 
-                modifier = iconButtonModifier,
-                colors = iconButtonColors,
-                shapes = IconButtonDefaults.shapes()
-            ) {
-                Icon(
-                    painter = painterResource(if (isStarred) R.drawable.star else R.drawable.star_border), 
-                    contentDescription = "Star Repo",
-                    tint = if (isStarred) Color(0xFFFFD700) else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(
-                onClick = { 
-                    onDismissRequest()
-                    onNavigate("settings/update")
-                }, 
-                modifier = iconButtonModifier,
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (isUpdateAvailable) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                ),
-                shapes = IconButtonDefaults.shapes()
-            ) {
-                Icon(
-                    painter = painterResource(if (isUpdateAvailable) R.drawable.update_alert else R.drawable.system_update_uptodate),
-                    contentDescription = "Update",
-                    tint = if (isUpdateAvailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(
-                onClick = { 
-                    onDismissRequest()
-                    onNavigate("settings/changelog")
-                }, 
-                modifier = iconButtonModifier,
-                colors = iconButtonColors,
-                shapes = IconButtonDefaults.shapes()
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.changelog_paper),
-                    contentDescription = "History",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(
-                onClick = { 
-                    onDismissRequest()
-                    val targetApkName = if (BuildConfig.FLAVOR.contains("foss", ignoreCase = true)) "izzydroid-universal-foss-release.apk" else "vivi.apk"
-                    val shareUrl = "https://github.com/vivizzz007/vivi-music/releases/latest/download/$targetApkName"
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        putExtra(Intent.EXTRA_TEXT, shareUrl)
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, null))
-                }, 
-                modifier = iconButtonModifier,
-                colors = iconButtonColors,
-                shapes = IconButtonDefaults.shapes()
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.share_hotspot),
-                    contentDescription = "Share App",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        // --- 0. Connected Top Actions Row ---
+        ExpressiveConnectedButtonGroup(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            items = listOf(
+                ExpressiveConnectedButtonItem(
+                    onClick = {
+                        gitHubViewModel.toggleStar(context) {
+                            uriHandler.openUri("https://github.com/vivizzz007/vivi-music")
+                        }
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(if (isStarred) R.drawable.star else R.drawable.star_border),
+                        contentDescription = "Star Repo",
+                        tint = if (isStarred) Color(0xFFFFD700) else LocalContentColor.current,
+                    )
+                },
+                ExpressiveConnectedButtonItem(
+                    onClick = {
+                        onDismissRequest()
+                        onNavigate("settings/update")
+                    },
+                    containerColor = if (isUpdateAvailable) {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+                    } else {
+                        null
+                    },
+                    contentColor = if (isUpdateAvailable) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        null
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(if (isUpdateAvailable) R.drawable.update_alert else R.drawable.system_update_uptodate),
+                        contentDescription = "Update",
+                    )
+                },
+                ExpressiveConnectedButtonItem(
+                    onClick = {
+                        onDismissRequest()
+                        onNavigate("settings/changelog")
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.changelog_paper),
+                        contentDescription = "History",
+                    )
+                },
+                ExpressiveConnectedButtonItem(
+                    onClick = {
+                        onDismissRequest()
+                        val targetApkName = if (BuildConfig.FLAVOR.contains("foss", ignoreCase = true)) {
+                            "izzydroid-universal-foss-release.apk"
+                        } else {
+                            "vivi.apk"
+                        }
+                        val shareUrl = "https://github.com/vivizzz007/vivi-music/releases/latest/download/$targetApkName"
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            putExtra(Intent.EXTRA_TEXT, shareUrl)
+                            type = "text/plain"
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, null))
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.share_hotspot),
+                        contentDescription = "Share App",
+                    )
+                },
+            ),
+        )
         
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -241,15 +233,59 @@ fun SettingsDropdownMenu(
         }
         
         if (isLoggedIn) {
-            DropdownMenuIconItem(
-                title = if (isSyncing) stringResource(R.string.library_syncing) else stringResource(R.string.library_force_sync),
-                icon = R.drawable.sync,
-                shape = listItemShape(1, section1Count, 16.dp),
-                containerColor = itemContainerColor,
-                onClick = {
-                    if (!isSyncing) accountSettingsViewModel.forceSyncLibrary()
+            val triggerSync = {
+                if (!isSyncing) accountSettingsViewModel.forceSyncLibrary()
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 1.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    onClick = triggerSync,
+                    shape = connectedButtonShape(0, 2, outerRadius = 0.dp, innerRadius = 6.dp),
+                    color = itemContainerColor,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isSyncing) {
+                            LoadingIndicator(modifier = Modifier.size(22.dp))
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.sync),
+                                contentDescription = stringResource(R.string.library_force_sync),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
-            )
+                Surface(
+                    onClick = triggerSync,
+                    shape = connectedButtonShape(1, 2, outerRadius = 0.dp, innerRadius = 6.dp),
+                    color = itemContainerColor,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.CenterStart,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        Text(
+                            text = if (isSyncing) stringResource(R.string.library_syncing) else stringResource(R.string.library_force_sync),
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
         
         DropdownMenuIconItem(
