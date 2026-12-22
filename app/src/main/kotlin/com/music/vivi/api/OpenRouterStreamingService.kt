@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -112,11 +113,15 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                 put("max_tokens", lineCount * 100)
             }
 
+            val targetUrl = baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" }
             val request = Request.Builder()
-                .url(baseUrl.ifBlank { "https://openrouter.ai/api/v1/chat/completions" })
+                .url(targetUrl)
                 .apply {
                     if (apiKey.isNotBlank()) {
                         addHeader("Authorization", "Bearer ${apiKey.trim()}")
+                    }
+                    if (targetUrl.toHttpUrlOrNull()?.host.equals("api.perplexity.ai", ignoreCase = true)) {
+                        addHeader("X-Pplx-Integration", "vivi-music")
                     }
                 }
                 .addHeader("Content-Type", "application/json")
