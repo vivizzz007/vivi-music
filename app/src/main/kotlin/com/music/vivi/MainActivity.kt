@@ -31,6 +31,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,6 +87,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -1075,13 +1077,21 @@ class MainActivity : ComponentActivity() {
                                 Row {
                                     TopAppBar(
                                         navigationIcon = {
+                                            var iconTapCount by remember { mutableIntStateOf(0) }
                                             Box(modifier = Modifier.padding(start = 16.dp)) {
                                                 Image(
                                                     painter = painterResource(R.drawable.icon),
                                                     contentDescription = null,
                                                     modifier = Modifier
                                                         .size(32.dp)
-                                                        .clip(CircleShape),
+                                                        .clip(CircleShape)
+                                                        .clickable {
+                                                            iconTapCount++
+                                                            if (iconTapCount >= 3) {
+                                                                iconTapCount = 0
+                                                                uriHandler.openUri("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1")
+                                                            }
+                                                        },
                                                     contentScale = ContentScale.Crop
                                                 )
                                             }
