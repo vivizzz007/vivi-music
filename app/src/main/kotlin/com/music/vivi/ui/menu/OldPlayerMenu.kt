@@ -69,6 +69,8 @@ import com.music.vivi.ui.component.NewAction
 import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.component.VolumeSlider
 import com.music.vivi.constants.EnableSaavnStreamingKey
+import com.music.vivi.constants.EnableVideoStreamingKey
+import com.music.vivi.constants.VideoModeKey
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.ui.screens.CommentSheet
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +82,7 @@ fun OldPlayerMenu(
     navController: NavController,
     playerBottomSheetState: BottomSheetState,
     onShowDetailsDialog: () -> Unit,
+    onRetryVideo: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     mediaMetadata ?: return
@@ -109,6 +112,8 @@ fun OldPlayerMenu(
 
     val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
     val (saavnEnabled) = rememberPreference(EnableSaavnStreamingKey, defaultValue = false)
+    val (videoStreamingEnabled) = rememberPreference(EnableVideoStreamingKey, defaultValue = true)
+    val (isVideoMode, onVideoModeChange) = rememberPreference(VideoModeKey, defaultValue = false)
 
     val artists = remember(mediaMetadata.artists) {
         mediaMetadata.artists.filter { it.id != null }
@@ -299,6 +304,41 @@ fun OldPlayerMenu(
             Material3MenuGroup(
                 expressive = true,
                 items = buildList {
+                    // Convert to video / audio
+                    val showingVideo = isVideoMode && playerConnection.service.hasVideoFor(mediaMetadata.id)
+                    if (videoStreamingEnabled) {
+                        add(
+                            Material3MenuItemData(
+                                title = {
+                                    Text(
+                                        stringResource(
+                                            if (showingVideo) R.string.convert_to_audio else R.string.convert_to_video
+                                        )
+                                    )
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.slow_motion_video),
+                                        contentDescription = null,
+                                        tint = if (showingVideo) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    // Retry when video mode is already on but this track fell back to audio.
+                                    if (isVideoMode && !showingVideo) {
+                                        onRetryVideo()
+                                    } else {
+                                        onVideoModeChange(!showingVideo)
+                                    }
+                                    onDismiss()
+                                }
+                            )
+                        )
+                    }
                     // Download
                     when (download?.state) {
                         Download.STATE_COMPLETED -> {
