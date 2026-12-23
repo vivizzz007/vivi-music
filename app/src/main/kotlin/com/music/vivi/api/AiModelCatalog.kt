@@ -39,7 +39,7 @@ object AiModelCatalog {
             AimlApiPreset.NAME -> "https://api.aimlapi.com/v1/models"
             "Claude" -> "https://api.anthropic.com/v1/models?limit=1000"
             "Gemini" -> "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
-            "OpenAI", "XAi", "Mistral" ->
+            "OpenAI", "XAi", "Mistral", "WorldRouter" ->
                 baseUrl.takeIf { it.isNotBlank() }?.replace(Regex("/chat/completions$"), "/models")
             else -> null
         }
