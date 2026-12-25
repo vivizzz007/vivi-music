@@ -42,10 +42,10 @@ class AiModelCatalogTest {
             AiModelCatalog.modelsEndpoint(MartLlmPreset.NAME, MartLlmPreset.BASE_URL),
         )
         assertEquals(
-            listOf("anthropic/claude-haiku-5.5"),
+            listOf("deepseek/deepseek-v3.1"),
             AiModelCatalog.parseModels(
                 MartLlmPreset.NAME,
-                """{"data":[{"id":"anthropic/claude-haiku-5.5","type":"chat"}]}""",
+                """{"data":[{"id":"deepseek/deepseek-v3.1","type":"chat"}]}""",
             ),
         )
     }

@@ -26,7 +26,7 @@ class MartLlmPresetTest {
     fun modelsAreMakerSlashModelIds() {
         val models = MartLlmPreset.MODELS
         assertTrue(models.isNotEmpty())
-        assertEquals("anthropic/claude-haiku-5.5", models.first())
+        assertEquals("deepseek/deepseek-v3.1", models.first())
         assertEquals(models.size, models.toSet().size)
         models.forEach { id ->
             assertTrue("model id must be maker/model: $id", Regex("^[a-z0-9-]+/[a-z0-9][a-z0-9.-]*$").matches(id))

@@ -20,8 +20,7 @@ object MartLlmPreset {
 
     val MODELS =
         listOf(
-            "anthropic/claude-haiku-5.5",
-            "google/gemma-4-31b-it",
             "deepseek/deepseek-v3.1",
+            "google/gemma-4-31b-it",
         )
 }
