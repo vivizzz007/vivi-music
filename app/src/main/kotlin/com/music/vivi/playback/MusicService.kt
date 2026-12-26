@@ -7,7 +7,6 @@
 
 package com.music.vivi.playback
 
-import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -4594,6 +4593,17 @@ class MusicService :
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
 
+    override fun startForegroundService(service: Intent?): ComponentName? =
+        safeStartForegroundService(
+            startAction = { super.startForegroundService(service) },
+            onNotAllowed = { e ->
+                Timber.tag(TAG).w(
+                    e,
+                    "startForegroundService not allowed from background; skipping foreground promotion",
+                )
+            },
+        )
+
     override fun onUpdateNotification(
         session: MediaSession,
         startInForegroundRequired: Boolean,
@@ -4601,9 +4611,7 @@ class MusicService :
         try {
             super.onUpdateNotification(session, startInForegroundRequired)
         } catch (e: Exception) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                e is ForegroundServiceStartNotAllowedException
-            ) {
+            if (isForegroundServiceStartNotAllowed(e)) {
                 Timber.tag(TAG).w(
                     e,
                     "Foreground service start not allowed from background; falling back to non-foreground notification"
