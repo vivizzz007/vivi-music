@@ -1,6 +1,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.MartLlmPreset
 import com.music.vivi.constants.WorldRouterPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -32,6 +33,21 @@ class AiModelCatalogTest {
         assertNull(AiModelCatalog.modelsEndpoint("Perplexity", "https://api.perplexity.ai/chat/completions"))
         assertNull(AiModelCatalog.modelsEndpoint("DeepL", ""))
         assertNull(AiModelCatalog.modelsEndpoint("Custom", ""))
+    }
+
+    @Test
+    fun martLlmDiscoveryUsesPublicModelsList() {
+        assertEquals(
+            "https://api.martllm.com/v1/models",
+            AiModelCatalog.modelsEndpoint(MartLlmPreset.NAME, MartLlmPreset.BASE_URL),
+        )
+        assertEquals(
+            listOf("deepseek/deepseek-v3.1"),
+            AiModelCatalog.parseModels(
+                MartLlmPreset.NAME,
+                """{"data":[{"id":"deepseek/deepseek-v3.1","type":"chat"}]}""",
+            ),
+        )
     }
 
     @Test
