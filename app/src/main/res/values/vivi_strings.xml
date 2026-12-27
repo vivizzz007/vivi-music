@@ -216,6 +216,8 @@
     <string name="swipe_song_to_remove">Swipe song to remove it from the playlist</string>
     <string name="lyrics_click_change">Change lyrics on click</string>
     <string name="lyrics_auto_scroll">Auto scroll lyrics</string>
+    <string name="lyrics_scroll_hide_controls">Hide controls only while scrolling</string>
+    <string name="lyrics_scroll_hide_controls_desc">Controls stay visible on lyrics and step aside while you scroll. When off, they hide automatically after a few seconds.</string>
     <string name="lyrics_glow_effect">Enable glowing lyrics effect</string>
     <string name="lyrics_glow_effect_desc">Add glowing animation and bounce effect to active lyrics</string>
     <string name="enable_better_lyrics">Enable Better Lyrics</string>

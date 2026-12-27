@@ -132,6 +132,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.music.vivi.constants.LyricsClickKey
 import com.music.vivi.constants.LyricsScrollKey
+import com.music.vivi.constants.LyricsScrollHideControlsKey
 import com.music.vivi.constants.MiniPlayerBackgroundStyleKey
 import com.music.vivi.constants.ShowCommentButtonKey
 import com.music.vivi.constants.EnableSettingsPopupKey
@@ -277,6 +278,10 @@ fun AppearanceSettings(
     val (lyricsClick, onLyricsClickChange) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsScroll, onLyricsScrollChange) = rememberPreference(
         LyricsScrollKey,
+        defaultValue = true
+    )
+    val (lyricsScrollHideControls, onLyricsScrollHideControlsChange) = rememberPreference(
+        LyricsScrollHideControlsKey,
         defaultValue = true
     )
     val (lyricsAnimationStyle, onLyricsAnimationStyleChange) = rememberEnumPreference(
@@ -1639,6 +1644,28 @@ fun AppearanceSettings(
                         )
                     },
                     onClick = { onLyricsScrollChange(!lyricsScroll) }
+                ),
+                Material3SettingsItem(
+                    icon = painterResource(R.drawable.lyrics),
+                    title = { Text(stringResource(R.string.lyrics_scroll_hide_controls)) },
+                    searchKey = R.string.lyrics_scroll_hide_controls,
+                    description = { Text(stringResource(R.string.lyrics_scroll_hide_controls_desc)) },
+                    trailingContent = {
+                        Switch(
+                            checked = lyricsScrollHideControls,
+                            onCheckedChange = onLyricsScrollHideControlsChange,
+                            thumbContent = {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (lyricsScrollHideControls) R.drawable.check else R.drawable.close
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        )
+                    },
+                    onClick = { onLyricsScrollHideControlsChange(!lyricsScrollHideControls) }
                 ),
                 Material3SettingsItem(
                     icon = painterResource(R.drawable.swipe),

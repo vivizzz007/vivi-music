@@ -247,6 +247,7 @@ import com.music.vivi.constants.SwipeLyricsKey
 import com.music.vivi.constants.ThumbnailCornerRadius
 import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.SwipeThumbnailKey
+import com.music.vivi.constants.LyricsScrollHideControlsKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.db.entities.LyricsEntity
 import com.music.vivi.extensions.SwipeGesture
@@ -367,6 +368,7 @@ fun BottomSheetPlayer(
     val (hidePlayerThumbnail, onHidePlayerThumbnailChange) = rememberPreference(HidePlayerThumbnailKey, false)
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
     val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+    val lyricsScrollHideControls by rememberPreference(LyricsScrollHideControlsKey, true)
     val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
     val showPlayerThumbnailShadow by rememberPreference(ShowPlayerThumbnailShadowKey, defaultValue = false)
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
@@ -3575,11 +3577,28 @@ fun BottomSheetPlayer(
                             showInlineQueue,
                             effectiveIsPlaying,
                             showCompactControls,
-                            lastCompactInteraction
+                            lastCompactInteraction,
+                            lyricsScrollHideControls
                         ) {
-                            if ((showInlineLyrics || showInlineQueue) && effectiveIsPlaying && showCompactControls) {
+                            // Lyrics skip the timed auto-hide when "hide only while scrolling" is on;
+                            // the inline queue always keeps its timer.
+                            val timedHide = showInlineQueue || (showInlineLyrics && !lyricsScrollHideControls)
+                            if (timedHide && effectiveIsPlaying && showCompactControls) {
                                 delay(3500)
                                 showCompactControls = false
+                            }
+                        }
+
+                        // Lyrics: controls hide while scrolling and come back shortly after the
+                        // finger lifts, unless the user touches the lyrics again in the meantime.
+                        var lyricsFingerDown by remember { mutableStateOf(false) }
+                        var lyricsScrollEndTick by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(lyricsScrollEndTick) {
+                            if (lyricsScrollEndTick > 0 && lyricsScrollHideControls) {
+                                delay(700)
+                                if (!lyricsFingerDown && showInlineLyrics) {
+                                    showCompactControls = true
+                                }
                             }
                         }
 
@@ -3664,7 +3683,9 @@ fun BottomSheetPlayer(
                                             showCompactControls = true
                                         }
                                         lastCompactInteraction++
-                                    }
+                                    },
+                                    onPressChange = { down -> lyricsFingerDown = down },
+                                    onScrollEnd = { lyricsScrollEndTick++ }
                                 )
                         ) {
                             val controlsOverlap = if (showCompactControls) {
@@ -5186,7 +5207,9 @@ private fun Modifier.compactPanelGestures(
     key2: Boolean,
     onScrollDown: () -> Unit,
     onScrollUp: () -> Unit,
-    onTapInteraction: () -> Unit
+    onTapInteraction: () -> Unit,
+    onPressChange: (Boolean) -> Unit = {},
+    onScrollEnd: () -> Unit = {}
 ): Modifier = pointerInput(key1, key2) {
     var downPos = Offset.Zero
     var lastPos = Offset.Zero
@@ -5202,6 +5225,7 @@ private fun Modifier.compactPanelGestures(
                 lastPos = change.position
                 dragged = false
                 verticalDragDelta = 0f
+                onPressChange(true)
             } else if (change.pressed) {
                 val deltaY = change.position.y - lastPos.y
                 lastPos = change.position
@@ -5224,8 +5248,11 @@ private fun Modifier.compactPanelGestures(
                     }
                 }
             } else if (change.changedToUp()) {
+                onPressChange(false)
                 if (!dragged) {
                     onTapInteraction()
+                } else {
+                    onScrollEnd()
                 }
             }
         }
