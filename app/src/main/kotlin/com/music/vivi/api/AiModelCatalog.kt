@@ -6,6 +6,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.AnubisRouterPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,7 +40,7 @@ object AiModelCatalog {
             AimlApiPreset.NAME -> "https://api.aimlapi.com/v1/models"
             "Claude" -> "https://api.anthropic.com/v1/models?limit=1000"
             "Gemini" -> "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
-            "OpenAI", "XAi", "Mistral", "WorldRouter" ->
+            "OpenAI", "XAi", "Mistral", "WorldRouter", AnubisRouterPreset.NAME ->
                 baseUrl.takeIf { it.isNotBlank() }?.replace(Regex("/chat/completions$"), "/models")
             else -> null
         }

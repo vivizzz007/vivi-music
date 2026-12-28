@@ -1,6 +1,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.AnubisRouterPreset
 import com.music.vivi.constants.WorldRouterPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -45,6 +46,21 @@ class AiModelCatalogTest {
             AiModelCatalog.parseModels(
                 WorldRouterPreset.NAME,
                 """{"data":[{"id":"sonnet-4-6:value-lite"}]}""",
+            ),
+        )
+    }
+
+    @Test
+    fun anubisRouterDiscoveryKeepsProviderPrefixes() {
+        assertEquals(
+            "https://api.anubisrouter.com/v1/models",
+            AiModelCatalog.modelsEndpoint(AnubisRouterPreset.NAME, AnubisRouterPreset.BASE_URL),
+        )
+        assertEquals(
+            listOf("anthropic/claude-sonnet-4.6"),
+            AiModelCatalog.parseModels(
+                AnubisRouterPreset.NAME,
+                """{"object":"list","data":[{"id":"anthropic/claude-sonnet-4.6","object":"model","owned_by":"anubis"}]}""",
             ),
         )
     }
