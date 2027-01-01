@@ -21,10 +21,12 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
+import coil3.intercept.Interceptor
 import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import coil3.size.Dimension
 import com.music.innertube.SmartDns
 import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
@@ -34,6 +36,8 @@ import com.music.lastfm.LastFM
 import com.music.vivi.constants.*
 import com.music.vivi.di.ApplicationScope
 import com.music.vivi.extensions.toEnum
+import com.music.vivi.ui.utils.resize
+import com.music.vivi.utils.NetworkStreamingProfile
 import com.music.vivi.extensions.toInetSocketAddress
 import com.music.vivi.utils.CrashHandler
 import com.music.vivi.utils.InnerTubeXPlayer
@@ -369,6 +373,28 @@ Configuration.Provider {
         return ImageLoader.Builder(this).apply {
             crossfade(true)
             allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            components {
+                add(
+                    Interceptor { chain ->
+                        val request = chain.request
+                        val url = request.data as? String
+                        if (url != null && (url.contains("googleusercontent.com") || url.contains("ggpht.com"))) {
+                            val networkMax = NetworkStreamingProfile.playerArtworkSize(this@App)
+                            val widthPx = (chain.size.width as? Dimension.Pixels)?.px
+                            val heightPx = (chain.size.height as? Dimension.Pixels)?.px
+                            val viewMax = listOfNotNull(widthPx, heightPx).maxOrNull()
+                            val targetSize = if (viewMax != null) minOf(networkMax, viewMax) else networkMax
+                            val resized = url.resize(targetSize, targetSize)
+                            if (resized != url) {
+                                return@Interceptor chain
+                                    .withRequest(request.newBuilder().data(resized).build())
+                                    .proceed()
+                            }
+                        }
+                        chain.proceed()
+                    }
+                )
+            }
             // Memory cache for fast image loading (prevents network requests on recomposition)
             memoryCache {
                 MemoryCache.Builder()
