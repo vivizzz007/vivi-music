@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.Month
 import javax.inject.Inject
 import kotlin.random.Random
 import com.music.vivi.github.news.network.AnnouncementRepository
@@ -256,11 +257,9 @@ class HomeViewModel @Inject constructor(
     val showWrappedCard: StateFlow<Boolean> = context.dataStore.data.map { prefs ->
         val showWrappedPref = prefs[ShowWrappedCardKey] ?: false
         val seen = (prefs[WrappedSeenKey] ?: 0) >= WrappedConstants.YEAR
-        val isBeforeDate = LocalDate.now().isBefore(
-            LocalDate.of(WrappedConstants.YEAR + 1, 2, 1)
-        )
+        val isWrappedMonth = LocalDate.now().month == Month.DECEMBER
 
-        isBeforeDate && (!seen || showWrappedPref)
+        isWrappedMonth && (!seen || showWrappedPref)
     }.stateIn(viewModelScope, SharingStarted.Lazily, false)
 
     val wrappedSeen: StateFlow<Boolean> = context.dataStore.data.map { prefs ->

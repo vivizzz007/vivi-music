@@ -279,7 +279,9 @@ import com.music.vivi.ui.theme.PlayerColorExtractor
 import com.music.vivi.ui.theme.PlayerSliderColors
 import com.music.vivi.ui.utils.ShowMediaInfo
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
+import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.ShowOffsetDialog
+import com.music.vivi.utils.NetworkStreamingProfile
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.utils.rememberPreference
@@ -1416,9 +1418,10 @@ fun BottomSheetPlayer(
                                                     )
                                                 }
                                         ) {
+                                            val artworkSize = remember(thumbnailUrl) { NetworkStreamingProfile.playerArtworkSize(context) }
                                             AsyncImage(
                                                 model = ImageRequest.Builder(context)
-                                                    .data(thumbnailUrl)
+                                                    .data(thumbnailUrl?.resize(artworkSize, artworkSize))
                                                     .size(CoilSize.ORIGINAL)
                                                     .crossfade(600)
                                                     .build(),
@@ -1582,7 +1585,7 @@ fun BottomSheetPlayer(
                                         isLetterboxedYtThumbnail(mediaMetadata.thumbnailUrl)
                                     }
                                     AsyncImage(
-                                        model = mediaMetadata.thumbnailUrl,
+                                        model = mediaMetadata.thumbnailUrl?.resize(240, 240),
                                         contentDescription = null,
                                         contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
                                         modifier = Modifier
@@ -3050,8 +3053,12 @@ fun BottomSheetPlayer(
                                         animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
                                         label = "landscapeArtworkCrossfade"
                                     ) { (_, thumbnailUrl) ->
-                                        var currentModel by remember(thumbnailUrl) {
-                                            mutableStateOf<Any?>(thumbnailUrl)
+                                        val resizedUrl = remember(thumbnailUrl) {
+                                            val artworkSize = NetworkStreamingProfile.playerArtworkSize(context)
+                                            thumbnailUrl?.resize(artworkSize, artworkSize)
+                                        }
+                                        var currentModel by remember(resizedUrl) {
+                                            mutableStateOf<Any?>(resizedUrl)
                                         }
                                         AsyncImage(
                                             model = ImageRequest.Builder(context)
@@ -3990,8 +3997,12 @@ fun BottomSheetPlayer(
                                     animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
                                     label = "artworkCrossfade"
                                 ) { (_, thumbnailUrl) ->
-                                    var currentModel by remember(thumbnailUrl) {
-                                        mutableStateOf<Any?>(thumbnailUrl)
+                                    val resizedUrl = remember(thumbnailUrl) {
+                                        val artworkSize = NetworkStreamingProfile.playerArtworkSize(context)
+                                        thumbnailUrl?.resize(artworkSize, artworkSize)
+                                    }
+                                    var currentModel by remember(resizedUrl) {
+                                        mutableStateOf<Any?>(resizedUrl)
                                     }
                                     AsyncImage(
                                         model = ImageRequest.Builder(context)

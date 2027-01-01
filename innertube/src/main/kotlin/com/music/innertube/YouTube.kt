@@ -296,7 +296,9 @@ object YouTube {
             
         val items = if (musicShelfContinuation != null) {
             musicShelfContinuation.contents.mapNotNull {
-                SearchPage.toYTItem(it.musicResponsiveListItemRenderer)
+                it.musicResponsiveListItemRenderer?.let { renderer ->
+                    SearchPage.toYTItem(renderer)
+                }
             }
         } else if (sectionListContinuation != null) {
             sectionListContinuation.contents.mapNotNull { content ->

@@ -123,6 +123,7 @@ import com.music.vivi.Motionartwork.normalizeForComparison
 import com.music.vivi.extensions.metadata
 import com.music.vivi.ui.utils.resize
 import com.music.vivi.ui.utils.isLetterboxedYtThumbnail
+import com.music.vivi.utils.NetworkStreamingProfile
 import com.music.vivi.utils.rememberPreference
 import com.music.vivi.utils.isWifiConnected
 import kotlinx.coroutines.Dispatchers
@@ -800,8 +801,11 @@ private fun ThumbnailItem(
                         item.mediaMetadata.artworkUri?.toString()
                     }
 
+                    val artworkSize = remember(artworkUriToUse) {
+                        NetworkStreamingProfile.playerArtworkSize(context)
+                    }
                     ThumbnailImage(
-                        artworkUri = artworkUriToUse?.resize(1200, 1200),
+                        artworkUri = artworkUriToUse?.resize(artworkSize, artworkSize),
                         cropArtwork = cropAlbumArt
                     )
                 }
