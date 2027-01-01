@@ -4,9 +4,11 @@
  */
 
 package com.music.vivi.ui.screens.wrapped
-import java.util.Calendar
+import java.time.LocalDate
 
 object WrappedConstants {
-    val YEAR = Calendar.getInstance().get(Calendar.YEAR)
-    val PLAYLIST_NAME = "vivimusic $YEAR"
+    val YEAR: Int
+        get() = LocalDate.now().year
+    val PLAYLIST_NAME: String
+        get() = "vivimusic $YEAR"
 }
