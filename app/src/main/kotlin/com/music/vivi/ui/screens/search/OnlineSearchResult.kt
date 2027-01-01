@@ -673,13 +673,39 @@ fun OnlineSearchResult(
 
                 if (searchFilter == null && searchSummary == null || searchFilter != null && itemsPage == null) {
                     item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(64.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            LoadingIndicator()
+                        val searchError = viewModel.error
+                        if (searchError != null) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 48.dp)
+                            ) {
+                                Text(
+                                    text = if (searchError is java.net.UnknownHostException) {
+                                        stringResource(R.string.error_no_internet)
+                                    } else {
+                                        searchError.localizedMessage ?: stringResource(R.string.no_results_found)
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Button(onClick = { viewModel.retry() }) {
+                                    Text(stringResource(R.string.retry))
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(64.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                LoadingIndicator()
+                            }
                         }
                     }
                 }

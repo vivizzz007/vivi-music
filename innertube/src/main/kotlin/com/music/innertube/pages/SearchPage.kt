@@ -103,13 +103,15 @@ object SearchPage {
                             ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE" }
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
-                            ?.watchPlaylistEndpoint ?: return null,
+                            ?.watchPlaylistEndpoint,
                     radioEndpoint =
-                        renderer.menu.menuRenderer.items
-                            .find { it.menuNavigationItemRenderer?.icon?.iconType == "MIX" }
+                        renderer.menu
+                            ?.menuRenderer
+                            ?.items
+                            ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MIX" }
                             ?.menuNavigationItemRenderer
                             ?.navigationEndpoint
-                            ?.watchPlaylistEndpoint ?: return null,
+                            ?.watchPlaylistEndpoint,
                     subtext = secondaryLine.map { list -> list.joinToString(separator = "") { it.text } }.joinToString(separator = " • ")
                 )
             }
@@ -124,7 +126,11 @@ object SearchPage {
                             ?.playNavigationEndpoint
                             ?.anyWatchEndpoint
                             ?.playlistId
-                            ?: return null,
+                            ?: renderer.menu
+                                ?.menuRenderer
+                                ?.items
+                                ?.firstNotNullOfOrNull { it.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint?.playlistId }
+                            ?: "",
                     title =
                         renderer.flexColumns
                             .firstOrNull()
