@@ -1420,12 +1420,10 @@ class MusicService :
             .debounce(300)
             .distinctUntilChanged()
             .collect(scope) { (key, enabled) ->
-                if (discordRpc?.isRpcRunning() == true) {
-                    discordRpc?.closeRPC()
-                }
+                discordRpc?.closeRPC()
                 discordRpc = null
                 if (key.isNotEmpty() && enabled) {
-                    discordRpc = DiscordRPC(this, key)
+                    discordRpc = createDiscordRpc(key)
                     if (player.playbackState == Player.STATE_READY && player.playWhenReady) {
                         currentSong.value?.let {
                             updateDiscordRPC(it, true)
@@ -1452,9 +1450,23 @@ class MusicService :
             .debounce(300)
             .distinctUntilChanged()
             .collect(scope) {
-                if (player.playbackState == Player.STATE_READY) {
+                if (player.playbackState == Player.STATE_READY && player.playWhenReady) {
                     currentSong.value?.let { song ->
                         updateDiscordRPC(song, true)
+                    }
+                } else {
+                    val token = dataStore.get(DiscordTokenKey, "")
+                    val enabled = dataStore.get(EnableDiscordRPCKey, true)
+                    val advancedMode = dataStore.get(DiscordAdvancedModeKey, false)
+                    if (enabled && token.isNotEmpty()) {
+                        if (discordRpc == null) {
+                            discordRpc = createDiscordRpc(token)
+                        }
+                        val status = if (advancedMode) dataStore.get(DiscordStatusKey, "online") else "online"
+                        discordUpdateJob?.cancel()
+                        discordUpdateJob = scope.launch {
+                            discordRpc?.setStatus(status)
+                        }
                     }
                 }
             }
@@ -3286,7 +3298,7 @@ class MusicService :
             currentMediaMetadata.value = player.currentMetadata
         }
 
-        // Widget and Discord RPC updates
+        // Widget updates
         if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED)) {
             updateWidgetUI(player.isPlaying)
             if (player.isPlaying) {
@@ -3294,13 +3306,19 @@ class MusicService :
             } else {
                 stopWidgetUpdates()
             }
-            if (!player.isPlaying && !isCrossfading && !events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-                scope.launch {
-                    try {
-                        discordRpc?.close()
-                    } catch (e: Exception) {
-                        Timber.w(e, "Failed to close Discord RPC")
-                    }
+        }
+
+        // Clear Discord RPC when paused
+        if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED) &&
+            !player.playWhenReady &&
+            !isCrossfading
+        ) {
+            discordUpdateJob?.cancel()
+            discordUpdateJob = scope.launch {
+                try {
+                    discordRpc?.close()
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to close Discord RPC")
                 }
             }
         }
@@ -4041,13 +4059,26 @@ class MusicService :
         }
     }
 
+    private fun createDiscordRpc(token: String): DiscordRPC {
+        return DiscordRPC(this, token).apply {
+            setOnExternalStatusChanged { externalStatus ->
+                scope.launch {
+                    if (dataStore.get(DiscordStatusKey, "online") != externalStatus) {
+                        dataStore.edit { it[DiscordStatusKey] = externalStatus }
+                    }
+                }
+            }
+        }
+    }
+
     private fun updateDiscordRPC(song: Song, showFeedback: Boolean = false) {
+        if (!player.playWhenReady) return
         val token = dataStore.get(DiscordTokenKey, "")
         val enabled = dataStore.get(EnableDiscordRPCKey, true)
         if (!enabled || token.isEmpty()) return
 
         if (discordRpc == null) {
-            discordRpc = DiscordRPC(this, token)
+            discordRpc = createDiscordRpc(token)
         }
 
         val useDetails = dataStore.get(DiscordUseDetailsKey, false)
@@ -4507,9 +4538,7 @@ class MusicService :
         if (dataStore.get(PersistentQueueKey, true)) {
             saveQueueToDisk()
         }
-        if (discordRpc?.isRpcRunning() == true) {
-            discordRpc?.closeRPC()
-        }
+        discordRpc?.closeRPC()
         discordRpc = null
         connectivityObserver.unregister()
         abandonAudioFocus()

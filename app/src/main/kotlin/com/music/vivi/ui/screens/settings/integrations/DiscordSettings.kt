@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton as MaterialIconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
@@ -107,13 +108,15 @@ import com.music.vivi.ui.component.ModernSwitch
 import com.music.vivi.ui.component.TextFieldDialog
 import com.music.vivi.ui.component.TitlePill
 import com.music.vivi.ui.component.SquigglySlider
+import com.music.vivi.ui.screens.settings.clearDiscordWebSession
 import com.music.vivi.ui.utils.backToMain
 import com.music.vivi.utils.SuperProperties
 import com.music.vivi.utils.dataStore
 import com.music.vivi.utils.get
 import com.music.vivi.utils.makeTimeString
 import com.music.vivi.utils.rememberPreference
-import com.my.kizzy.rpc.KizzyRPC
+import com.music.vivi.discord.rpc.DiscordAuthException
+import com.music.vivi.discord.rpc.DiscordClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -165,6 +168,8 @@ fun DiscordSettings(
 
     var showTokenDialog by rememberSaveable { mutableStateOf(false) }
     var showInfoSheet by rememberSaveable { mutableStateOf(false) }
+    var connectionError by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeError = connectionError ?: DiscordClient.lastGatewayError
     var showStatusDialog by rememberSaveable { mutableStateOf(false) }
     var showActivityTypeDialog by rememberSaveable { mutableStateOf(false) }
     var showButton1TextDialog by rememberSaveable { mutableStateOf(false) }
@@ -188,24 +193,31 @@ fun DiscordSettings(
     LaunchedEffect(discordToken) {
         val token = discordToken
         if (token.isEmpty()) {
+            connectionError = null
+            DiscordClient.lastGatewayError = null
             discordUsername = ""
             discordName = ""
             discordAvatar = ""
             return@LaunchedEffect
         }
         launch(Dispatchers.IO) {
-            KizzyRPC.getUserInfo(
+            SuperProperties.init(context)
+            DiscordClient.getUserInfo(
                 token,
                 SuperProperties.userAgent,
                 SuperProperties.superPropertiesBase64
             ).onSuccess {
+                connectionError = null
                 discordUsername = it.username
                 discordName = it.name
                 discordAvatar = it.avatar ?: ""
             }.onFailure {
-                discordUsername = ""
-                discordName = ""
-                discordAvatar = ""
+                timber.log.Timber.w(it, "Failed to fetch Discord user info")
+                connectionError = if (it is DiscordAuthException) {
+                    "Discord rejected your token (401). Log out and log in again, or use Advanced Login."
+                } else {
+                    "Could not verify Discord account: ${it.message ?: "network error"}"
+                }
             }
         }
     }
@@ -333,7 +345,7 @@ fun DiscordSettings(
                                 isVerifying = true
                                 error = null
                                 coroutineScope.launch(Dispatchers.IO) {
-                                    KizzyRPC.getUserInfo(
+                                    DiscordClient.getUserInfo(
                                         token,
                                         SuperProperties.userAgent,
                                         SuperProperties.superPropertiesBase64
@@ -402,12 +414,37 @@ fun DiscordSettings(
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (activeError != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = RoundedCornerShape(
+                                topStart = 22.dp, topEnd = 22.dp,
+                                bottomEnd = 5.dp, bottomStart = 5.dp,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                                Text(
+                                    text = "Connection Issue",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                                Text(
+                                    text = activeError,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                    }
+
                     items.forEachIndexed { index, (title, desc) ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             shape = RoundedCornerShape(
-                                topStart = if (index == 0) 22.dp else 5.dp,
-                                topEnd = if (index == 0) 22.dp else 5.dp,
+                                topStart = if (index == 0 && activeError == null) 22.dp else 5.dp,
+                                topEnd = if (index == 0 && activeError == null) 22.dp else 5.dp,
                                 bottomEnd = 5.dp,
                                 bottomStart = 5.dp,
                             ),
@@ -699,6 +736,7 @@ fun DiscordSettings(
                         discordToken = ""
                         discordUsername = ""
                         discordAvatar = ""
+                        clearDiscordWebSession()
                     },
                     shape = RoundedCornerShape(
                         topStart = 5.dp, topEnd = 5.dp,
@@ -1225,6 +1263,7 @@ fun DiscordSettings(
                 Icon(
                     painter = painterResource(R.drawable.info),
                     contentDescription = stringResource(R.string.information),
+                    tint = if (activeError != null) MaterialTheme.colorScheme.error else LocalContentColor.current,
                 )
             }
         },
