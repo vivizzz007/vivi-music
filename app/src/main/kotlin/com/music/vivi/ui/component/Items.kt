@@ -1190,7 +1190,19 @@ fun MediaMetadataListItem(
                 )
             )
         },
-        badges = { if (mediaMetadata.explicit) Icon.Explicit()},
+        badges = {
+            val database = LocalDatabase.current
+            val song by database.song(mediaMetadata.id).collectAsState(initial = null)
+            if (song?.song?.liked ?: mediaMetadata.liked) {
+                Icon.Favorite()
+            }
+            if (mediaMetadata.explicit) {
+                Icon.Explicit()
+            }
+            val download by LocalDownloadUtil.current.getDownload(mediaMetadata.id)
+                .collectAsState(initial = null)
+            Icon.Download(download?.state)
+        },
         thumbnailContent = {
             ItemThumbnail(
                 thumbnailUrl = mediaMetadata.thumbnailUrl,
