@@ -8,18 +8,24 @@ package com.music.vivi.utils
 import android.content.Context
 import com.music.vivi.R
 import com.music.vivi.db.entities.Song
-import com.my.kizzy.rpc.KizzyRPC
-import com.my.kizzy.rpc.RpcImage
+import com.music.vivi.discord.gateway.IdentifyProperties
+import com.music.vivi.discord.presence.RpcImage
+import com.music.vivi.discord.rpc.DiscordClient
 
 class DiscordRPC(
     val context: Context,
     token: String,
-) : KizzyRPC(
+) : DiscordClient(
     token = token,
-    os = "Android",
-    browser = "Discord Android",
-    device = android.os.Build.DEVICE,
-    userAgent = SuperProperties.userAgent,
+    properties = IdentifyProperties(
+        os = SuperProperties.OS,
+        browser = SuperProperties.BROWSER,
+        device = "",
+    ),
+    userAgent = run {
+        SuperProperties.init(context)
+        SuperProperties.userAgent
+    },
     superPropertiesBase64 = SuperProperties.superPropertiesBase64
 ) {
     suspend fun updateSong(
@@ -87,7 +93,7 @@ class DiscordRPC(
             smallText = song.artists.firstOrNull()?.name,
             buttons = if (buttonsList.isNotEmpty()) buttonsList else null,
             type = type,
-            statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.STATE,
+            statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.NAME,
             since = currentTime,
             startTime = calculatedStartTime,
             endTime = currentTime + adjustedRemainingDuration,

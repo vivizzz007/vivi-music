@@ -183,8 +183,10 @@ data class SearchSummaryPage(
                             renderer.onTap.browseEndpoint.browseId
                                 .removePrefix("VL"),
                         title =
-                            renderer.header?.musicCardShelfHeaderBasicRenderer?.title?.runs
+                            renderer.title.runs
                                 ?.joinToString(separator = "") { it.text }
+                                ?: renderer.header?.musicCardShelfHeaderBasicRenderer?.title?.runs
+                                    ?.joinToString(separator = "") { it.text }
                                 ?: return null,
                         author =
                             Artist(
@@ -198,15 +200,13 @@ data class SearchSummaryPage(
                                 .find { it.buttonRenderer.icon?.iconType == "PLAY_ARROW" }
                                 ?.buttonRenderer
                                 ?.command
-                                ?.watchPlaylistEndpoint
-                                ?: return null,
+                                ?.watchPlaylistEndpoint,
                         shuffleEndpoint =
                             renderer.buttons
                                 .find { it.buttonRenderer.icon?.iconType == "MUSIC_SHUFFLE" }
                                 ?.buttonRenderer
                                 ?.command
-                                ?.watchPlaylistEndpoint
-                                ?: return null,
+                                ?.watchPlaylistEndpoint,
                         radioEndpoint = null,
                     )
                 }
@@ -303,13 +303,15 @@ data class SearchSummaryPage(
                                 ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MUSIC_SHUFFLE" }
                                 ?.menuNavigationItemRenderer
                                 ?.navigationEndpoint
-                                ?.watchPlaylistEndpoint ?: return null,
+                                ?.watchPlaylistEndpoint,
                         radioEndpoint =
-                            renderer.menu.menuRenderer.items
-                                .find { it.menuNavigationItemRenderer?.icon?.iconType == "MIX" }
+                            renderer.menu
+                                ?.menuRenderer
+                                ?.items
+                                ?.find { it.menuNavigationItemRenderer?.icon?.iconType == "MIX" }
                                 ?.menuNavigationItemRenderer
                                 ?.navigationEndpoint
-                                ?.watchPlaylistEndpoint ?: return null,
+                                ?.watchPlaylistEndpoint,
                         subtext = secondaryLine.map { list -> list.joinToString(separator = "") { it.text } }.joinToString(separator = " • ")
                     )
                 }
@@ -325,7 +327,11 @@ data class SearchSummaryPage(
                                 ?.playNavigationEndpoint
                                 ?.anyWatchEndpoint
                                 ?.playlistId
-                                ?: return null,
+                                ?: renderer.menu
+                                    ?.menuRenderer
+                                    ?.items
+                                    ?.firstNotNullOfOrNull { it.menuNavigationItemRenderer?.navigationEndpoint?.watchPlaylistEndpoint?.playlistId }
+                                ?: "",
                         title =
                             renderer.flexColumns
                                 .firstOrNull()

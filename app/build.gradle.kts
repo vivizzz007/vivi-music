@@ -283,7 +283,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     implementation(project(":innertube"))
-    implementation(project(":kizzy"))
+    implementation(project(":discord"))
     implementation(project(":lastfm"))
     implementation(project(":Motionartwork"))
     implementation(project(":shazamkit"))

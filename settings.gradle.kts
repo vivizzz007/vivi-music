@@ -28,7 +28,7 @@ rootProject.name = "vivimusic"
 include(":app")
 // Previous canvas included below
 include(":innertube")
-include(":kizzy")
+include(":discord")
 include(":lastfm")
 include(":shazamkit")
 include(":artistvideo")

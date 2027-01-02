@@ -4,8 +4,10 @@
  */
 package com.music.vivi.utils
 
+import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.core.content.getSystemService
 import com.vivimusic.tubex.extraction.AudioQuality as InnerTubeXAudioQuality
 
 /**
@@ -58,6 +60,18 @@ object NetworkStreamingProfile {
             downKbps in 1..1_500 || (isMetered && !isWifiOrEthernet && downKbps in 1..3_000) -> LOW_CONFIG
             (!isMetered && isWifiOrEthernet) || downKbps >= 15_000 -> HIGH_CONFIG
             else -> NORMAL_CONFIG
+        }
+    }
+
+    /**
+     * Returns the target player artwork dimension (px) adapted to the current network tier.
+     */
+    fun playerArtworkSize(context: Context): Int {
+        val cm = context.getSystemService<ConnectivityManager>() ?: return 1200
+        return when (current(cm).tier) {
+            Tier.HIGH -> 1200
+            Tier.NORMAL -> 800
+            Tier.LOW -> 400
         }
     }
 }
