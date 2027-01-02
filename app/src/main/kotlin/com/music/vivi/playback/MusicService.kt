@@ -4623,6 +4623,24 @@ class MusicService :
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
 
+    override fun startForegroundService(service: Intent?): ComponentName? {
+        return try {
+            super.startForegroundService(service)
+        } catch (e: Exception) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                e is ForegroundServiceStartNotAllowedException
+            ) {
+                Timber.tag(TAG).w(
+                    e,
+                    "startForegroundService not allowed from background; skipping"
+                )
+                null
+            } else {
+                throw e
+            }
+        }
+    }
+
     override fun onUpdateNotification(
         session: MediaSession,
         startInForegroundRequired: Boolean,
