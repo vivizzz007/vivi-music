@@ -6,6 +6,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.TrustedRouterPreset
 import com.music.vivi.constants.MartLlmPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -40,13 +41,14 @@ object AiModelCatalog {
             AimlApiPreset.NAME -> "https://api.aimlapi.com/v1/models"
             "Claude" -> "https://api.anthropic.com/v1/models?limit=1000"
             "Gemini" -> "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
-            "OpenAI", "XAi", "Mistral", "WorldRouter", MartLlmPreset.NAME ->
+            "OpenAI", "XAi", "Mistral", "WorldRouter", TrustedRouterPreset.NAME, MartLlmPreset.NAME ->
                 baseUrl.takeIf { it.isNotBlank() }?.replace(Regex("/chat/completions$"), "/models")
             else -> null
         }
 
     private fun requiresApiKey(provider: String): Boolean =
-        provider != "OpenRouter" && provider != AimlApiPreset.NAME && provider != MartLlmPreset.NAME
+        provider != "OpenRouter" && provider != AimlApiPreset.NAME &&
+            provider != TrustedRouterPreset.NAME && provider != MartLlmPreset.NAME
 
     suspend fun fetchModels(
         provider: String,
@@ -70,7 +72,7 @@ object AiModelCatalog {
         return withContext(Dispatchers.IO) {
             runCatching {
                 val requestBuilder = Request.Builder().url(url).get()
-                if (provider == "OpenRouter") {
+                if (provider == "OpenRouter" || provider == TrustedRouterPreset.NAME) {
                     requestBuilder
                         .addHeader("HTTP-Referer", "https://github.com/vivizzz007/vivi-music")
                         .addHeader("X-Title", "vivimusic")
@@ -106,7 +108,7 @@ object AiModelCatalog {
         when (provider) {
             "Claude" -> parseAnthropicModels(body)
             "Gemini" -> parseGeminiModels(body)
-            "OpenRouter" -> parseOpenAiModels(body, requireTextModality = true)
+            "OpenRouter", TrustedRouterPreset.NAME -> parseOpenAiModels(body, requireTextModality = true)
             AimlApiPreset.NAME -> parseAimlApiModels(body)
             else -> parseOpenAiModels(body, requireTextModality = false)
         }

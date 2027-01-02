@@ -1,6 +1,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.TrustedRouterPreset
 import com.music.vivi.constants.MartLlmPreset
 import com.music.vivi.constants.WorldRouterPreset
 import org.junit.Assert.assertEquals
@@ -62,6 +63,29 @@ class AiModelCatalogTest {
                 WorldRouterPreset.NAME,
                 """{"data":[{"id":"sonnet-4-6:value-lite"}]}""",
             ),
+        )
+    }
+
+    @Test
+    fun trustedRouterUsesItsModelListAndKeepsTextModels() {
+        assertEquals(
+            "https://api.trustedrouter.com/v1/models",
+            AiModelCatalog.modelsEndpoint(TrustedRouterPreset.NAME, TrustedRouterPreset.BASE_URL),
+        )
+        val json = """
+            {
+              "data": [
+                {"id": "deepseek/deepseek-v4-flash", "architecture": {"output_modalities": ["text"]}},
+                {"id": "openai/text-embedding-3-small", "architecture": {"output_modalities": ["text"]}},
+                {"id": "google/veo-3.1", "architecture": {"output_modalities": ["video"]}},
+                {"id": "qwen/qwen3-reranker-4b", "architecture": {"output_modalities": ["scores"]}}
+              ]
+            }
+        """.trimIndent()
+
+        assertEquals(
+            listOf("deepseek/deepseek-v4-flash"),
+            AiModelCatalog.parseModels(TrustedRouterPreset.NAME, json),
         )
     }
 

@@ -51,6 +51,7 @@ import com.music.vivi.R
 import com.music.vivi.api.AiModelCatalog
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.TrustedRouterPreset
 import com.music.vivi.constants.WorldRouterPreset
 import com.music.vivi.constants.MartLlmPreset
 import com.music.vivi.constants.AutoTranslateLyricsKey
@@ -97,6 +98,7 @@ fun AiSettings(
         "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
         AimlApiPreset.NAME to AimlApiPreset.BASE_URL,
         WorldRouterPreset.NAME to WorldRouterPreset.BASE_URL,
+        TrustedRouterPreset.NAME to TrustedRouterPreset.BASE_URL,
         MartLlmPreset.NAME to MartLlmPreset.BASE_URL,
         "OpenAI" to "https://api.openai.com/v1/chat/completions",
         "Perplexity" to "https://api.perplexity.ai/chat/completions",
@@ -112,6 +114,7 @@ fun AiSettings(
         "OpenRouter" to stringResource(R.string.ai_provider_openrouter_help),
         AimlApiPreset.NAME to stringResource(R.string.ai_provider_aimlapi_help),
         WorldRouterPreset.NAME to stringResource(R.string.ai_provider_worldrouter_help),
+        TrustedRouterPreset.NAME to stringResource(R.string.ai_provider_trustedrouter_help),
         MartLlmPreset.NAME to stringResource(R.string.ai_provider_martllm_help),
         "OpenAI" to stringResource(R.string.ai_provider_openai_help),
         "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
@@ -135,6 +138,7 @@ fun AiSettings(
         ),
         AimlApiPreset.NAME to AimlApiPreset.MODELS,
         WorldRouterPreset.NAME to WorldRouterPreset.MODELS,
+        TrustedRouterPreset.NAME to TrustedRouterPreset.MODELS,
         MartLlmPreset.NAME to MartLlmPreset.MODELS,
         "OpenAI" to listOf(
             "gpt-6-luna",
