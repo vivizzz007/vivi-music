@@ -206,6 +206,8 @@ import com.music.vivi.constants.LyricsTextPositionKey
 import com.music.vivi.constants.UseNewPlayerDesignKey
 import com.music.vivi.constants.PlayerBackgroundStyle
 import com.music.vivi.constants.OpenRouterApiKey
+import com.music.vivi.constants.LlmHubApiKey
+import com.music.vivi.constants.LlmHubPreset
 import com.music.vivi.constants.AutoTranslateLyricsKey
 import com.music.vivi.constants.TranslateLyricsKey
 import com.music.vivi.constants.DeeplApiKey
@@ -325,9 +327,12 @@ fun Lyrics(
     val lyricsLineSpacing = 1.3f
     
     val openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
+    val llmHubApiKey by rememberPreference(LlmHubApiKey, "")
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
     val aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
     val openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
+    val translationApiKey by rememberUpdatedState(if (aiProvider == LlmHubPreset.NAME) llmHubApiKey else openRouterApiKey)
+    val translationUrl by rememberUpdatedState(if (aiProvider == LlmHubPreset.NAME) LlmHubPreset.BASE_URL else openRouterBaseUrl)
     val openRouterModel by rememberPreference(OpenRouterModelKey, "qwen/qwen3.7-flash")
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
     val translateMode by rememberPreference(TranslateModeKey, "Literal")
@@ -450,15 +455,15 @@ fun Lyrics(
                 mode = translateMode
             )
             if (autoTranslateLyrics && showLyrics && !LyricsTranslationHelper.hasActiveTranslations.value) {
-                val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
+                val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else translationApiKey
                 val songId = currentSong?.id.orEmpty()
                 if (effectiveApiKey.isNotBlank() && songId.isNotBlank() && songId != lastAutoTranslatedSongId) {
                     lastAutoTranslatedSongId = songId
                     LyricsTranslationHelper.translateLyrics(
                         lyrics = lines,
                         targetLanguage = translateLanguage,
-                        apiKey = openRouterApiKey,
-                        baseUrl = openRouterBaseUrl,
+                        apiKey = translationApiKey,
+                        baseUrl = translationUrl,
                         model = openRouterModel,
                         mode = translateMode,
                         scope = scope,
@@ -479,13 +484,13 @@ fun Lyrics(
     LaunchedEffect(showLyrics, lines.size) {
         LyricsTranslationHelper.manualTrigger.collect {
             if (!translateLyricsEnabled) return@collect
-            val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else openRouterApiKey
+            val effectiveApiKey = if (aiProvider == "DeepL") deeplApiKey else translationApiKey
             if (showLyrics && lines.isNotEmpty() && effectiveApiKey.isNotBlank()) {
                 LyricsTranslationHelper.translateLyrics(
                     lyrics = lines,
                     targetLanguage = translateLanguage,
-                    apiKey = openRouterApiKey,
-                    baseUrl = openRouterBaseUrl,
+                    apiKey = translationApiKey,
+                    baseUrl = translationUrl,
                     model = openRouterModel,
                     mode = translateMode,
                     scope = scope,

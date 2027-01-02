@@ -1,8 +1,10 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.LlmHubPreset
 import com.music.vivi.constants.MartLlmPreset
 import com.music.vivi.constants.WorldRouterPreset
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -33,6 +35,46 @@ class AiModelCatalogTest {
         assertNull(AiModelCatalog.modelsEndpoint("Perplexity", "https://api.perplexity.ai/chat/completions"))
         assertNull(AiModelCatalog.modelsEndpoint("DeepL", ""))
         assertNull(AiModelCatalog.modelsEndpoint("Custom", ""))
+    }
+
+    @Test
+    fun llmHubUsesTheChatEndpointAndRequiresAKeyForDiscovery() = runBlocking {
+        assertEquals("LLM Hub", LlmHubPreset.NAME)
+        assertEquals("qwen4-max", LlmHubPreset.MODELS.first())
+        assertEquals("https://api.llmhub.com.cn/v1/chat/completions", LlmHubPreset.BASE_URL)
+        assertEquals(
+            "https://api.llmhub.com.cn/v1/models",
+            AiModelCatalog.modelsEndpoint(LlmHubPreset.NAME, LlmHubPreset.BASE_URL),
+        )
+        assertEquals(
+            "https://api.llmhub.com.cn/v1/models",
+            AiModelCatalog.modelsEndpoint(LlmHubPreset.NAME, "https://previous.invalid/v1/chat/completions"),
+        )
+        val result = AiModelCatalog.fetchModels(LlmHubPreset.NAME, "   ", LlmHubPreset.BASE_URL)
+        assertEquals("API key required", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun llmHubListsOnlyChatRoutesAndPreservesBareIds() {
+        val json = """
+            {"data": [
+              {"id": "qwen4-max", "supported_endpoint_types": ["openai"]},
+              {"id": "mixed", "supported_endpoint_types": ["openai-response", "openai"]},
+              {"id": "other", "supported_endpoint_types": ["openai-response"]},
+              {"id": "gemini-nano-banana-pro", "supported_endpoint_types": ["openai"]},
+              {"id": "gemini-3-pro-image", "supported_endpoint_types": ["openai"]},
+              {"id": "visual", "supported_endpoint_types": ["openai"], "architecture": {"output_modalities": ["image"]}},
+              {"id": null, "supported_endpoint_types": ["openai"]},
+              {"id": "missing-types"},
+              {"id": "qwen4-max", "supported_endpoint_types": ["openai"]}
+            ]}
+        """.trimIndent()
+        assertEquals(listOf("qwen4-max", "mixed"), AiModelCatalog.parseModels(LlmHubPreset.NAME, json))
+        assertEquals(emptyList<String>(), AiModelCatalog.parseModels(LlmHubPreset.NAME, """{"data":[]}"""))
+        assertEquals(
+            listOf("missing-types"),
+            AiModelCatalog.parseModels("OpenAI", """{"data":[{"id":"missing-types"}]}"""),
+        )
     }
 
     @Test

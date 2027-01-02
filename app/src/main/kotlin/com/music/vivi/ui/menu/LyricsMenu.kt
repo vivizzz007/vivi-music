@@ -75,6 +75,8 @@ import com.music.vivi.ui.component.NewActionGrid
 import com.music.vivi.ui.component.TextFieldDialog
 import com.music.vivi.viewmodels.LyricsMenuViewModel
 import com.music.vivi.constants.OpenRouterApiKey
+import com.music.vivi.constants.LlmHubApiKey
+import com.music.vivi.constants.LlmHubPreset
 import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.AiProviderKey
 import com.music.vivi.constants.TranslateLanguageKey
@@ -102,6 +104,7 @@ fun LyricsMenu(
     val database = LocalDatabase.current
     
     val openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
+    val llmHubApiKey by rememberPreference(LlmHubApiKey, "")
     val deeplApiKey by rememberPreference(DeeplApiKey, "")
     val aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
     val translateLanguage by rememberPreference(TranslateLanguageKey, "en")
@@ -111,7 +114,11 @@ fun LyricsMenu(
     val deeplFormality by rememberPreference(DeeplFormalityKey, "default")
     val translateLyricsEnabled by rememberPreference(TranslateLyricsKey, defaultValue = false)
 
-    val hasApiKey = if (aiProvider == "DeepL") deeplApiKey.isNotBlank() else openRouterApiKey.isNotBlank()
+    val hasApiKey = when (aiProvider) {
+        "DeepL" -> deeplApiKey
+        LlmHubPreset.NAME -> llmHubApiKey
+        else -> openRouterApiKey
+    }.isNotBlank()
 
     // Observe the authoritative translation-active state from the singleton; this persists
     // correctly across menu open/close cycles and avoids the lyricsProvider() race condition.

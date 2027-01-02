@@ -6,6 +6,7 @@
 package com.music.vivi.api
 
 import com.music.vivi.constants.AimlApiPreset
+import com.music.vivi.constants.LlmHubPreset
 import com.music.vivi.constants.MartLlmPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -38,6 +39,7 @@ object AiModelCatalog {
         when (provider) {
             "OpenRouter" -> "https://openrouter.ai/api/v1/models"
             AimlApiPreset.NAME -> "https://api.aimlapi.com/v1/models"
+            LlmHubPreset.NAME -> LlmHubPreset.MODELS_URL
             "Claude" -> "https://api.anthropic.com/v1/models?limit=1000"
             "Gemini" -> "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
             "OpenAI", "XAi", "Mistral", "WorldRouter", MartLlmPreset.NAME ->
@@ -106,17 +108,23 @@ object AiModelCatalog {
         when (provider) {
             "Claude" -> parseAnthropicModels(body)
             "Gemini" -> parseGeminiModels(body)
-            "OpenRouter" -> parseOpenAiModels(body, requireTextModality = true)
             AimlApiPreset.NAME -> parseAimlApiModels(body)
-            else -> parseOpenAiModels(body, requireTextModality = false)
+            else -> parseOpenAiModels(body, provider)
         }
 
-    internal fun parseOpenAiModels(body: String, requireTextModality: Boolean): List<String> {
+    private fun parseOpenAiModels(body: String, provider: String): List<String> {
         val data = JSONObject(body).optJSONArray("data") ?: return emptyList()
+        val requireTextModality = provider == "OpenRouter" || provider == LlmHubPreset.NAME
         return buildList {
             for (i in 0 until data.length()) {
                 val obj = data.optJSONObject(i) ?: continue
                 val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                if (provider == LlmHubPreset.NAME) {
+                    // LLM Hub lists Responses-only routes and image generators in the same catalog.
+                    if (obj.opt("id") !is String) continue
+                    if (!obj.optJSONArray("supported_endpoint_types").containsString("openai")) continue
+                    if (id.startsWith("gemini-nano-banana", ignoreCase = true)) continue
+                }
                 if (excludedModelPattern.containsMatchIn(id)) continue
                 if (requireTextModality && !hasTextOutputModality(obj)) continue
                 add(id)
