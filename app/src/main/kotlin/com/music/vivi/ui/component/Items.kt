@@ -595,51 +595,74 @@ fun ExpressiveSongRow(
                     modifier = Modifier.width(28.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (isPlaying && isActive) {
-                        AnimatedVisualizer(color = MaterialTheme.colorScheme.primary)
-                    } else {
-                        Text(
-                            text = "${albumIndex}.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Normal,
-                            color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                        )
+                    when {
+                        isActive && isPlaying -> {
+                            AnimatedVisualizer(color = MaterialTheme.colorScheme.primary)
+                        }
+                        isActive -> {
+                            Icon(
+                                painter = painterResource(R.drawable.play),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        song.song.liked -> {
+                            Icon.Favorite()
+                        }
+                        else -> {
+                            Text(
+                                text = "${albumIndex}.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
                     }
                 }
             }
         }
 
         // 2. Song Name
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
-        ) {
+        Text(
+            text = song.song.title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Normal,
+            color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .then(if (isActive && isPlaying) Modifier.basicMarquee() else Modifier)
+        )
+
+        // 3. Total Time (duration)
+        val durationText = if (song.song.duration > 0) makeTimeString(song.song.duration * 1000L) else ""
+        if (durationText.isNotEmpty()) {
+            Spacer(Modifier.width(12.dp))
             Text(
-                text = song.song.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = durationText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .then(if (isActive) Modifier.basicMarquee() else Modifier)
+                softWrap = false
             )
         }
 
-        Spacer(Modifier.width(12.dp))
-
-        // 3. Total Time (duration)
-        Text(
-            text = makeTimeString(song.song.duration * 1000L),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.offset(x = 4.dp)
-        )
-
-        if (showDownloadIcon) {
+        val hasDownloadIcon = showDownloadIcon && (
+            downloadState?.state == Download.STATE_COMPLETED ||
+                downloadState?.state == Download.STATE_QUEUED ||
+                downloadState?.state == Download.STATE_DOWNLOADING
+            )
+        val hasTrailingFavorite = expressiveSongAlbumImage && song.song.liked
+        if (hasTrailingFavorite || hasDownloadIcon) {
             Spacer(Modifier.width(8.dp))
-            Icon.Download(downloadState?.state)
+            if (hasTrailingFavorite) {
+                Icon.Favorite()
+            }
+            if (hasDownloadIcon) {
+                Icon.Download(downloadState?.state)
+            }
         }
 
         // 4. Trailing Content (more_vert or Checkbox)

@@ -128,7 +128,6 @@ import com.music.vivi.db.entities.Album
 import com.music.vivi.playback.ExoDownloadService
 import com.music.vivi.playback.queues.LocalAlbumRadio
 import com.music.vivi.constants.UseExpressiveAlbumDesignKey
-import com.music.vivi.ui.component.AlbumGradient
 import com.music.vivi.ui.component.ExpandableText
 import com.music.vivi.ui.component.ExpressiveConnectedButtonGroup
 import com.music.vivi.ui.component.ExpressiveConnectedButtonItem
@@ -485,29 +484,9 @@ fun AlbumScreen(
                     // Right side: songs list
                     Column(modifier = Modifier.weight(0.55f)) {
                         if (filteredSongs.isNotEmpty()) {
-                            if (useExpressiveAlbumDesign) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 1.dp)
-                                        .padding(horizontal = 16.dp)
-                                        .clip(listItemShape(0, filteredSongs.size + 1))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.songs),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            } else {
-                                NavigationTitle(
-                                    title = stringResource(R.string.songs),
-                                )
-                            }
+                            NavigationTitle(
+                                title = stringResource(R.string.songs),
+                            )
 
                             filteredSongs.forEachIndexed { index, song ->
                                 val download by LocalDownloadUtil.current.getDownload(song.id).collectAsState(initial = null)
@@ -556,7 +535,7 @@ fun AlbumScreen(
                                         isPlaying = isPlaying,
                                         isSelected = song.id in selection,
                                         downloadState = download,
-                                        shape = listItemShape(index + 1, filteredSongs.size + 1),
+                                        shape = listItemShape(index, filteredSongs.size),
                                         trailingContent = songTrailing,
                                         modifier = songModifier,
                                     )
@@ -736,7 +715,7 @@ fun AlbumScreen(
                                     }
                                 }
                             )
-                            .padding(bottom = 24.dp),
+                            .padding(bottom = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
 
@@ -1127,30 +1106,10 @@ fun AlbumScreen(
 
             if (filteredSongs.isNotEmpty()) {
                 item(key = "songs_title") {
-                    if (useExpressiveAlbumDesign) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 1.dp)
-                                .padding(horizontal = 16.dp)
-                                .clip(listItemShape(0, filteredSongs.size + 1))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.songs),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    } else {
-                        NavigationTitle(
-                            title = stringResource(R.string.songs),
-                            modifier = Modifier.animateItem()
-                        )
-                    }
+                    NavigationTitle(
+                        title = stringResource(R.string.songs),
+                        modifier = Modifier.animateItem()
+                    )
                 }
 
                 itemsIndexed(
@@ -1175,7 +1134,7 @@ fun AlbumScreen(
                             isPlaying = isPlaying,
                             isSelected = song.id in selection,
                             downloadState = download,
-                            shape = listItemShape(index + 1, filteredSongs.size + 1),
+                            shape = listItemShape(index, filteredSongs.size),
                             trailingContent = {
                                 if (inSelectMode) {
                                     Checkbox(
