@@ -58,6 +58,8 @@ import com.music.vivi.constants.DeeplApiKey
 import com.music.vivi.constants.DeeplFormalityKey
 import com.music.vivi.constants.LanguageCodeToName
 import com.music.vivi.constants.OpenRouterApiKey
+import com.music.vivi.constants.LlmHubApiKey
+import com.music.vivi.constants.LlmHubPreset
 import com.music.vivi.constants.OpenRouterBaseUrlKey
 import com.music.vivi.constants.OpenRouterModelKey
 import com.music.vivi.constants.TranslateLanguageKey
@@ -77,7 +79,9 @@ fun AiSettings(
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     var aiProvider by rememberPreference(AiProviderKey, "OpenRouter")
-    var openRouterApiKey by rememberPreference(OpenRouterApiKey, "")
+    val sharedKey = rememberPreference(OpenRouterApiKey, "")
+    val llmHubKey = rememberPreference(LlmHubApiKey, "")
+    var translationApiKey by (if (aiProvider == LlmHubPreset.NAME) llmHubKey else sharedKey)
     var openRouterBaseUrl by rememberPreference(OpenRouterBaseUrlKey, "https://openrouter.ai/api/v1/chat/completions")
     var openRouterModel by rememberPreference(OpenRouterModelKey, "qwen/qwen3.7-flash")
     var translateLanguage by rememberPreference(TranslateLanguageKey, "en")
@@ -98,6 +102,7 @@ fun AiSettings(
         AimlApiPreset.NAME to AimlApiPreset.BASE_URL,
         WorldRouterPreset.NAME to WorldRouterPreset.BASE_URL,
         MartLlmPreset.NAME to MartLlmPreset.BASE_URL,
+        LlmHubPreset.NAME to LlmHubPreset.BASE_URL,
         "OpenAI" to "https://api.openai.com/v1/chat/completions",
         "Perplexity" to "https://api.perplexity.ai/chat/completions",
         "Claude" to "https://api.anthropic.com/v1/messages",
@@ -113,6 +118,7 @@ fun AiSettings(
         AimlApiPreset.NAME to stringResource(R.string.ai_provider_aimlapi_help),
         WorldRouterPreset.NAME to stringResource(R.string.ai_provider_worldrouter_help),
         MartLlmPreset.NAME to stringResource(R.string.ai_provider_martllm_help),
+        LlmHubPreset.NAME to stringResource(R.string.ai_provider_llmhub_help),
         "OpenAI" to stringResource(R.string.ai_provider_openai_help),
         "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
         "Claude" to stringResource(R.string.ai_provider_claude_help),
@@ -136,6 +142,7 @@ fun AiSettings(
         AimlApiPreset.NAME to AimlApiPreset.MODELS,
         WorldRouterPreset.NAME to WorldRouterPreset.MODELS,
         MartLlmPreset.NAME to MartLlmPreset.MODELS,
+        LlmHubPreset.NAME to LlmHubPreset.MODELS,
         "OpenAI" to listOf(
             "gpt-6-luna",
         ),
@@ -187,15 +194,15 @@ fun AiSettings(
     var showBaseUrlDialog by rememberSaveable { mutableStateOf(false) }
     var showModelDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomModelInput by rememberSaveable { mutableStateOf(false) }
-    var dynamicModels by remember(aiProvider, openRouterApiKey, openRouterBaseUrl) {
+    var dynamicModels by remember(aiProvider, translationApiKey, openRouterBaseUrl) {
         mutableStateOf<List<String>?>(null)
     }
 
-    LaunchedEffect(showModelDialog, aiProvider, openRouterApiKey, openRouterBaseUrl) {
+    LaunchedEffect(showModelDialog, aiProvider, translationApiKey, openRouterBaseUrl) {
         if (showModelDialog && aiProvider != "Custom" && aiProvider != "DeepL") {
             AiModelCatalog.fetchModels(
                 provider = aiProvider,
-                apiKey = openRouterApiKey,
+                apiKey = translationApiKey,
                 baseUrl = openRouterBaseUrl,
             ).onSuccess { fetched ->
                 dynamicModels = fetched
@@ -294,11 +301,7 @@ fun AiSettings(
             onDismiss = { showProviderDialog = false },
             onSelect = {
                 aiProvider = it
-                if (it != "Custom" && it != "DeepL") {
-                    openRouterBaseUrl = aiProviders[it] ?: ""
-                } else {
-                    openRouterBaseUrl = ""
-                }
+                openRouterBaseUrl = if (it == "Custom" || it == "DeepL") "" else aiProviders[it].orEmpty()
                 // Set model to first available model for the selected provider
                 val modelsForProvider = modelsByProvider[it] ?: listOf()
                 openRouterModel = if (modelsForProvider.isNotEmpty()) {
@@ -353,9 +356,9 @@ fun AiSettings(
         TextFieldDialog(
             title = { Text(stringResource(R.string.ai_api_key)) },
             icon = { Icon(painterResource(R.drawable.key), null) },
-            initialTextFieldValue = TextFieldValue(text = openRouterApiKey),
+            initialTextFieldValue = TextFieldValue(text = translationApiKey),
             onDone = {
-                openRouterApiKey = it
+                translationApiKey = it
                 showApiKeyDialog = false
             },
             onDismiss = { showApiKeyDialog = false }
@@ -597,8 +600,8 @@ fun AiSettings(
                             searchKey = R.string.ai_api_key,
                             trailingContent = {
                                 Text(
-                                    if (openRouterApiKey.isNotEmpty()) 
-                                        "•".repeat(minOf(openRouterApiKey.length, 8))
+                                    if (translationApiKey.isNotEmpty())
+                                        "•".repeat(minOf(translationApiKey.length, 8))
                                     else 
                                         stringResource(R.string.not_set)
                                 )

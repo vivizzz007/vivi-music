@@ -868,6 +868,7 @@
     <string name="ai_provider_aimlapi_help">Visit aimlapi.com/app/keys</string>
     <string name="ai_provider_worldrouter_help">Visit router.worldclaw.ai</string>
     <string name="ai_provider_martllm_help">Visit martllm.com/dashboard/keys</string>
+    <string name="ai_provider_llmhub_help">Get a key at www.llmhub.com.cn/keys. Translation sends lyrics to LLM Hub. API charges may apply.</string>
     <string name="ai_provider_mistral_help">Visit console.mistral.ai/api-keys</string>
     <string name="ai_provider_openai_help">Visit platform.openai.com/api-keys</string>
     <string name="ai_provider_claude_help">Visit console.anthropic.com/settings/keys</string>
